@@ -39,7 +39,10 @@ func run(ctx context.Context, args []string) error {
 		if os.Getenv("APP_ENV") != "development" {
 			return fmt.Errorf("seed-dev runs only with APP_ENV=development")
 		}
-		return seed.Dev(ctx, db)
+		if err := seed.Dev(ctx, db); err != nil {
+			return err
+		}
+		return seed.Demo(ctx, db)
 	}
 
 	goose.SetBaseFS(migrations.FS)

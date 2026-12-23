@@ -309,7 +309,8 @@ func (s *Service) Leads(w http.ResponseWriter, r *http.Request) error {
 		out.PMs, err = db.List[Lead](ctx, tx, `
 			WITH work AS (
 			  SELECT p.pm_id, c.original_value + c.approved_vo_value AS value,
-			    coalesce((SELECT sum(t.weight_pct * t.physical_pct) / nullif(sum(t.weight_pct), 0) FROM project.schedule_tasks t WHERE t.project_id = p.id), 0) AS pct,
+			    coalesce((SELECT sum(bt.weight_pct * t.physical_pct) / nullif(sum(bt.weight_pct), 0) FROM project.schedule_baselines b
+			      JOIN project.baseline_tasks bt ON bt.baseline_id = b.id JOIN project.schedule_tasks t ON t.id = bt.task_id WHERE b.project_id = p.id AND b.status = 'ACTIVE'), 0) AS pct,
 			    p.end_date < $1::date OR EXISTS (
 			      SELECT 1 FROM project.schedule_baselines b JOIN project.baseline_tasks bt ON bt.baseline_id = b.id JOIN project.schedule_tasks t ON t.id = bt.task_id
 			      WHERE b.project_id = p.id AND b.status = 'ACTIVE' AND bt.planned_finish < $1::date AND t.physical_pct < 100) AS delayed
