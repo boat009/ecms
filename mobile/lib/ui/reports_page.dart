@@ -7,8 +7,8 @@ import '../data/sync.dart';
 import 'approval_panel.dart';
 import 'draft_page.dart';
 import 'format.dart';
+import 'local_doc_row.dart';
 import 'photos.dart';
-import 'theme.dart';
 import 'widgets.dart';
 
 class ReportsTab extends StatelessWidget {
@@ -17,20 +17,34 @@ class ReportsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    if (!app.me!.can('timeline', 'READ')) return const EmptyText('บทบาทของคุณไม่มีสิทธิ์ดูรายงานประจำวัน');
     final drafts = app.phase == Phase.active ? app.store.drafts().reversed.toList() : const <Draft>[];
     return LoadedView(
       // คิวส่งสำเร็จหนึ่งฉบับ รายการบนเซิร์ฟเวอร์ก็เปลี่ยน
       key: ValueKey(drafts.length),
       load: app.reports,
+      top: [
+        if (drafts.isNotEmpty) ...[
+          Panel(
+            title: 'อยู่ในเครื่องนี้',
+            divided: true,
+            children: [
+              for (final d in drafts)
+                LocalDocRow(
+                  doc: d,
+                  title: formatDate(d.reportDate),
+                  lines: [d.projectName],
+                  count: '${d.entries.length} งาน',
+                  page: (_) => DraftPage(draftId: d.id),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+        ],
+      ],
       builder: (context, reports, reload) {
         final local = {for (final d in drafts) d.id};
         final others = reports.where((r) => !local.contains(r.id)).toList();
         return [
-          if (drafts.isNotEmpty) ...[
-            Panel(title: 'อยู่ในเครื่องนี้', divided: true, children: [for (final d in drafts) _DraftRow(d)]),
-            const SizedBox(height: 16),
-          ],
           if (others.isEmpty && drafts.isEmpty) EmptyText(app.me!.canReport ? 'ยังไม่มีรายงาน เปิดโครงการแล้วกดเขียนรายงานประจำวัน' : 'ยังไม่มีรายงานใน 30 วันล่าสุด'),
           if (others.isNotEmpty)
             Panel(
@@ -66,63 +80,6 @@ class ReportsTab extends StatelessWidget {
             ),
         ];
       },
-    );
-  }
-}
-
-class _DraftRow extends StatelessWidget {
-  const _DraftRow(this.draft);
-  final Draft draft;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.read(context);
-    final d = draft;
-    final sending = app.sync.activeDraft == d.id;
-    final (label, tone) = switch (d.state) {
-      _ when sending => ('กำลังส่ง', Tone.warn),
-      DraftState.queued => ('รอส่ง', Tone.warn),
-      DraftState.editing when d.problem != null => ('ต้องแก้ไข', Tone.bad),
-      DraftState.editing => ('กำลังเขียน', Tone.plain),
-    };
-    return InkWell(
-      onTap: sending
-          ? null
-          : () async {
-              if (d.state == DraftState.queued) {
-                if (!await confirm(context, title: 'รายงานนี้รอส่งอยู่', detail: 'ถ้าแก้ไข ต้องกดส่งอีกครั้ง', action: 'แก้ไข')) return;
-                final fresh = app.store.draft(d.id);
-                if (!context.mounted) return;
-                if (fresh == null || !app.reopenDraft(fresh)) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('รายงานนี้ส่งขึ้นระบบแล้วหรือกำลังส่งอยู่')));
-                  return;
-                }
-              }
-              if (context.mounted) await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DraftPage(draftId: d.id)));
-            },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(formatDate(d.reportDate), style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
-                Tag(label, tone: tone),
-              ],
-            ),
-            Text(d.projectName),
-            Text('${d.entries.length} งาน · ${app.store.photos(d.id, withBytes: false).length} รูป', style: Theme.of(context).textTheme.bodySmall),
-            if (d.problem != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(d.problem!, style: TextStyle(color: Tones.of(context).bad)),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -212,30 +169,7 @@ class ReportPage extends StatelessWidget {
             const SizedBox(height: 20),
             Text('รูปถ่าย ${r.photos.length} รูป', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            for (final p in r.photos)
-              Padding(
-                key: ValueKey(p.id),
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 4 / 3,
-                      child: SitePhoto(reportId: r.id, photoId: p.id, label: names[p.taskId] ?? 'ภาพรวมหน้างาน'),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(names[p.taskId] ?? 'ภาพรวมหน้างาน'),
-                    Text(
-                      [formatDateTime(p.deviceCapturedAt), if (p.latitude != null) 'พิกัด ${p.latitude!.toStringAsFixed(5)}, ${p.longitude!.toStringAsFixed(5)}'].join(' · '),
-                      style: small,
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      children: syncTags(delayedSync: p.delayedSync, clockSuspect: p.clockSuspect),
-                    ),
-                  ],
-                ),
-              ),
+            for (final p in r.photos) EvidencePhotoView(key: ValueKey(p.id), docPath: '${SyncEngine.reportsPath}/${r.id}', photo: p, label: names[p.taskId] ?? 'ภาพรวมหน้างาน'),
             if (r.route != null) ApprovalPanel(route: r.route!, onDecided: reload),
           ];
         },

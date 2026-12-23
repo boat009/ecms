@@ -1,92 +1,16 @@
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:ecms_mobile/data/api.dart';
 import 'package:ecms_mobile/data/app_state.dart';
 import 'package:ecms_mobile/data/draft.dart';
 import 'package:ecms_mobile/data/models.dart';
 import 'package:ecms_mobile/data/pct.dart';
-import 'package:ecms_mobile/device/device.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 
-import 'fakes.dart';
+import 'orders.dart';
+import 'phone.dart';
 
 /// ทดสอบกับ API จริงที่มีข้อมูลตัวอย่าง (make api) ข้ามเมื่อไม่ได้ตั้ง TEST_API_URL
 final String? _url = Platform.environment['TEST_API_URL'];
-
-const _siteEngineer = '10000000-0000-0000-0000-000000000014';
-const _pm = '10000000-0000-0000-0000-000000000006';
-
-final _jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 0, 16, ...'JFIF'.codeUnits, 0, ...List.filled(500, 1)]);
-
-enum Fault { beforeServer, afterServer }
-
-/// สัญญาณที่หลุดได้ทั้งก่อนคำขอถึงเซิร์ฟเวอร์ และหลังเซิร์ฟเวอร์ทำงานเสร็จแล้ว
-class FlakyNetwork extends http.BaseClient {
-  final _inner = http.Client();
-  bool down = false;
-
-  /// หลุดที่คำขอลำดับนี้ นับจาก 0
-  int? failAt;
-  Fault fault = Fault.beforeServer;
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    final fail = failAt != null && failAt! == 0;
-    if (failAt != null) failAt = failAt! - 1;
-    if (down || (fail && fault == Fault.beforeServer)) throw const SocketException('test');
-    final res = await _inner.send(request);
-    if (!fail) return res;
-    await res.stream.drain<void>();
-    throw const SocketException('test');
-  }
-}
-
-class Phone {
-  Phone(this.app, this.network, this.clock, this.vault, this.directory);
-  final AppState app;
-  final FlakyNetwork network;
-  final FakeClock clock;
-  final FakeVault vault;
-  final Directory directory;
-
-  static Future<Phone> start({FakeVault? vault, Directory? directory, FakeClock? clock}) async {
-    final dir = directory ?? Directory.systemTemp.createTempSync('ecms');
-    final v = vault ?? FakeVault();
-    final c = clock ?? FakeClock();
-    final net = FlakyNetwork();
-    final app = AppState(fakeDevice(dir.path, vault: v, clock: c), Api(Uri.parse(_url!), net), devLogin: true);
-    addTearDown(app.dispose);
-    await app.start();
-    return Phone(app, net, c, v, dir);
-  }
-
-  Future<void> login(String user) => app.loginAsDevUser(user, mfa: true);
-
-  Future<SiteProject> project() async => (await app.projects()).value.firstWhere((p) => p.code == 'P-2601');
-
-  /// รายงานหนึ่งงานที่คืบหน้า 1% พร้อมรูปของงานและรูปภาพรวม
-  Future<Draft> write(PlanTask task, SiteProject p, {String note = ''}) async {
-    final d = await app.newDraft(p);
-    d
-      ..note = note
-      ..entries = [DraftEntry(taskId: task.id, wbsCode: task.wbsCode, name: task.name, approvedPct: task.physicalPct, newPct: task.physicalPct.step(1))];
-    app.saveDraft(d);
-    await shoot(d, task.id);
-    await shoot(d, null);
-    return d;
-  }
-
-  Future<void> shoot(Draft d, String? task) => app.addShot(d, task, Shot(bytes: _jpeg, takenAt: clock.now(), latitude: 13.7, longitude: 100.5));
-
-  Future<void> send(Draft d) async {
-    app.queueDraft(d);
-    await app.sync.settled;
-  }
-
-  Future<Report> report(String id) async => Report.fromJson(await app.api.get('/api/v1/daily-reports/$id') as Json);
-}
 
 void main() {
   group('against the real API', skip: _url == null ? 'set TEST_API_URL' : null, () {
@@ -95,8 +19,9 @@ void main() {
     late PlanTask task;
 
     setUp(() async {
-      phone = await Phone.start();
-      await phone.login(_siteEngineer);
+      phone = await Phone.start(_url!);
+      await phone.login(siteEngineer);
+      await phone.app.prepared; // เทสต์นับลำดับคำขอ
       project = await phone.project();
       task = project.tasks.firstWhere((t) => t.physicalPct < Pct.parse('90'));
     });
@@ -201,11 +126,11 @@ void main() {
     test('PM returns a report from the app and the engineer fixes it', () async {
       final d = await phone.write(task, project);
       await phone.send(d);
-      final pm = await Phone.start();
-      await pm.login(_pm);
-      final route = (await pm.report(d.id)).route!;
+      final boss = await Phone.start(_url!);
+      await boss.login(pm);
+      final route = (await boss.report(d.id)).route!;
       expect(route.canDecide, isTrue);
-      await pm.app.api.post('/api/v1/approvals/${route.id}/decision', {'decision': 'RETURNED', 'comment': 'ขอรูปเพิ่ม'});
+      await boss.app.api.post('/api/v1/approvals/${route.id}/decision', {'decision': 'RETURNED', 'comment': 'ขอรูปเพิ่ม'});
 
       final returned = await phone.report(d.id);
       expect(returned.canEdit, isTrue);
@@ -234,10 +159,10 @@ void main() {
 
       await phone.app.logout();
       expect(phone.vault.values.keys, [startsWith('db_key_')]); // ยังมีรายงานค้าง จึงเก็บเฉพาะกุญแจฐานข้อมูล
-      await phone.login(_pm);
+      await phone.login(pm);
       expect(phone.app.store.drafts(), isEmpty);
       await phone.app.logout();
-      await phone.login(_siteEngineer);
+      await phone.login(siteEngineer);
       expect(phone.app.store.draft(d.id), isNotNull);
       phone.app.discardDraft(d);
       await phone.app.logout();
@@ -247,7 +172,7 @@ void main() {
 
     test('a restarted app unlocks with the saved session and still syncs', () async {
       final d = await phone.write(task, project);
-      final restarted = await Phone.start(vault: phone.vault, directory: phone.directory, clock: phone.clock);
+      final restarted = await Phone.start(_url!, vault: phone.vault, directory: phone.directory, clock: phone.clock);
       expect(restarted.app.phase, Phase.locked);
       expect(await restarted.app.unlock(), isTrue);
       await restarted.send(restarted.app.store.draft(d.id)!);

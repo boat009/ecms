@@ -95,17 +95,21 @@ class Store {
     [path, body, at.millisecondsSinceEpoch],
   );
 
-  static Draft _draft(Row r) => Draft.fromJson(jsonDecode(r['body'] as String) as Map<String, dynamic>);
+  static LocalDoc _doc(Row r) => LocalDoc.parse(jsonDecode(r['body'] as String) as Map<String, dynamic>);
 
-  /// เรียงตามที่สร้าง รายงานที่เขียนก่อนจึงขึ้นระบบก่อน
-  List<Draft> drafts() => [for (final r in _db.select('SELECT body FROM drafts ORDER BY seq')) _draft(r)];
+  /// เรียงตามที่สร้าง เอกสารที่เขียนก่อนจึงขึ้นระบบก่อน
+  List<LocalDoc> documents() => [for (final r in _db.select('SELECT body FROM drafts ORDER BY seq')) _doc(r)];
+  List<Draft> drafts() => documents().whereType<Draft>().toList();
+  List<ReceiptDraft> receiptDrafts() => documents().whereType<ReceiptDraft>().toList();
 
-  Draft? draft(String id) {
+  LocalDoc? document(String id) {
     final rows = _db.select('SELECT body FROM drafts WHERE id = ?', [id]);
-    return rows.isEmpty ? null : _draft(rows.first);
+    return rows.isEmpty ? null : _doc(rows.first);
   }
 
-  void saveDraft(Draft d) => _db.execute(
+  Draft? draft(String id) => document(id) as Draft?;
+
+  void saveDraft(LocalDoc d) => _db.execute(
     'INSERT INTO drafts (id, seq, body) VALUES (?, (SELECT coalesce(max(seq), 0) + 1 FROM drafts), ?) ON CONFLICT (id) DO UPDATE SET body = excluded.body',
     [d.id, jsonEncode(d.toJson())],
   );

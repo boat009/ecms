@@ -159,6 +159,7 @@ class AppState extends ChangeNotifier {
     _lastTouchMs = (await device.clock.uptime()).elapsedMs;
     _setPhase(Phase.active);
     unawaited(syncNow());
+    prepared = _prepareOffline(user);
   }
 
   Future<void> _refreshMe() async {
@@ -260,7 +261,7 @@ class AppState extends ChangeNotifier {
     _store = null;
     _sync = null;
     await engine.close();
-    if (wipeIfEmpty && s.drafts().isEmpty) {
+    if (wipeIfEmpty && s.documents().isEmpty) {
       await s.destroy(device.vault, device.dataDirectory, _userId!);
     } else {
       s.close();
@@ -272,7 +273,7 @@ class AppState extends ChangeNotifier {
     _store?.writeValue('clock', anchor.toJson());
   }
 
-  int get pendingCount => _store?.drafts().where((d) => d.state == DraftState.queued).length ?? 0;
+  int get pendingCount => _store?.documents().where((d) => d.state == DraftState.queued).length ?? 0;
 
   Future<void> syncNow() async {
     if (phase != Phase.active || needsLogin || _sync == null) return;
@@ -299,6 +300,49 @@ class AppState extends ChangeNotifier {
 
   Future<Loaded<List<SiteProject>>> projects() => load(timelinePath, (j) => listOf(j, SiteProject.fromJson));
   Future<Loaded<List<ReportSummary>>> reports() => load(SyncEngine.reportsPath, (j) => listOf(j, ReportSummary.fromJson));
+
+  static const receivablePath = '${SyncEngine.receiptsPath}/receivable-orders';
+
+  Future<Loaded<List<Receivable>>> receivable() => load(receivablePath, (j) => listOf(j, Receivable.fromJson));
+  Future<Loaded<List<ReceiptSummary>>> receipts() => load(SyncEngine.receiptsPath, (j) => listOf(j, ReceiptSummary.fromJson));
+
+  /// จบเมื่อเก็บข้อมูลที่ต้องใช้ตอนออฟไลน์ครบหรือสัญญาณหลุด
+  Future<void> prepared = Future.value();
+
+  /// โหลดไว้ก่อน ผู้ใช้จึงเขียนรายงานและรับของในจุดที่ไม่มีสัญญาณได้ แม้ยังไม่เคยเปิดหน้านั้น
+  Future<void> _prepareOffline(Me user) async {
+    try {
+      if (user.can('timeline', 'READ')) await Future.wait([projects(), reports()]);
+      if (user.canReceive) await Future.wait([receivable(), receipts()]);
+    } on AppException {
+      // โหลดใหม่เมื่อเปิดหน้านั้น
+    }
+  }
+
+  // ---- ใบรับของบนเครื่อง
+
+  Future<ReceiptDraft> newReceipt(Receivable po) async {
+    final d = ReceiptDraft(
+      id: const Uuid().v4(),
+      capture: await clock.capture(device.clock.now()),
+      poId: po.poId,
+      poDocNo: po.docNo,
+      vendorName: po.vendorName,
+      warehouseName: po.warehouseName,
+      substitute: po.substitute,
+      documentDate: clock.today(),
+      lines: [for (final l in po.lines) ReceiptDraftLine(poLineId: l.poLineId, itemCode: l.itemCode, itemName: l.itemName, unit: l.unit, maxQty: l.maxQty)],
+    );
+    saveDraft(d);
+    return d;
+  }
+
+  bool get online => api.online.value && !needsLogin;
+
+  void queueReceipt(ReceiptDraft d) {
+    d.offline = !online;
+    queueDraft(d);
+  }
 
   // ---- รายงานบนเครื่อง
 
@@ -333,17 +377,17 @@ class AppState extends ChangeNotifier {
     return d;
   }
 
-  void saveDraft(Draft d) {
+  void saveDraft(LocalDoc d) {
     store.saveDraft(d);
     notifyListeners();
   }
 
-  void discardDraft(Draft d) {
+  void discardDraft(LocalDoc d) {
     store.deleteDraft(d.id);
     notifyListeners();
   }
 
-  Future<void> addShot(Draft d, String? taskId, Shot shot) async {
+  Future<void> addShot(LocalDoc d, String? taskId, Shot shot) async {
     final meta = {...await clock.capture(shot.takenAt), 'source': 'IN_APP_CAMERA', 'mockLocation': false, 'latitude': shot.latitude, 'longitude': shot.longitude};
     store.addPhoto(DraftPhoto(id: const Uuid().v4(), draftId: d.id, taskId: taskId, sent: false, meta: meta, bytes: shot.bytes));
     notifyListeners();
@@ -354,7 +398,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void queueDraft(Draft d) {
+  void queueDraft(LocalDoc d) {
     d
       ..state = DraftState.queued
       ..problem = null;
@@ -362,9 +406,9 @@ class AppState extends ChangeNotifier {
     unawaited(syncNow());
   }
 
-  /// ดึงรายงานที่รอส่งกลับมาแก้ ทำไม่ได้ขณะกำลังส่งฉบับนั้น
-  bool reopenDraft(Draft d) {
-    if (sync.activeDraft == d.id) return false;
+  /// ดึงเอกสารที่รอส่งกลับมาแก้ ทำไม่ได้ขณะกำลังส่งหรืออาจถึงระบบแล้ว
+  bool reopenDraft(LocalDoc d) {
+    if (sync.activeDraft == d.id || d.locked) return false;
     d.state = DraftState.editing;
     saveDraft(d);
     return true;

@@ -90,6 +90,8 @@ ThemeData appTheme(Brightness brightness) {
       titleTextStyle: TextStyle(fontFamily: 'IBM Plex Sans Thai', fontSize: 19, fontWeight: FontWeight.w600, color: ink),
     ),
     navigationBarTheme: NavigationBarThemeData(backgroundColor: surface, height: 72),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: surface),
+    dialogTheme: DialogThemeData(backgroundColor: surface),
     dividerTheme: DividerThemeData(color: line, space: 1, thickness: 1),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(minimumSize: button, shape: shape, textStyle: label),

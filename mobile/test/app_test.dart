@@ -13,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'fakes.dart';
+import 'orders.dart';
 
 /// เดินเส้นทางหลักทั้งแอปกับ API จริงที่มีข้อมูลตัวอย่าง (make api) ใช้กล้องและ biometric จำลอง ข้ามเมื่อไม่ได้ตั้ง TEST_API_URL
 final String? _url = Platform.environment['TEST_API_URL'];
@@ -126,7 +127,7 @@ void main() {
       await tester.pumpAndSettle();
       await shot('6-draft');
       await tap('ส่งให้ PM อนุมัติ');
-      await until(find.textContaining('มี 1 รายงานรอส่ง'));
+      await until(find.textContaining('มี 1 รายการรอส่ง'));
       await tester.pump(const Duration(seconds: 5)); // รอข้อความแจ้งด้านล่างหาย
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -157,6 +158,7 @@ void main() {
       await tap('อนุมัติ');
       await until(find.textContaining('สมศักดิ์ ลงพื้นที่'));
       await shot('a-inbox');
+      await tester.ensureVisible(find.textContaining('สมศักดิ์ ลงพื้นที่').last);
       await tester.tap(find.textContaining('สมศักดิ์ ลงพื้นที่').last);
       await until(find.text('ทดสอบเส้นทางหลัก ${brightness.name}'));
       await shot('b-report');
@@ -175,6 +177,44 @@ void main() {
       await until(find.text('อนุมัติแล้ว'));
       final saved = await state.api.get('/api/v1/daily-reports/$id') as Map<String, dynamic>;
       expect(saved['status'], 'APPROVED');
+
+      // สโตร์สนามรับของที่จุดไม่มีสัญญาณ
+      await state.logout();
+      await approvedOrder(Uri.parse(_url!), qty: 1200);
+      await tap('บุญมี เก็บของ');
+      await tester.runAsync(() => state.prepared);
+      network.down = true;
+      await tap('รับของ');
+      await until(find.text('รอรับของ'));
+      await shot('d-orders');
+      await tester.tap(find.textContaining('กระเบื้องแกรนิตโต้').first);
+      await until(find.text('ตรวจรับของ'));
+      await tester.pump(const Duration(seconds: 5)); // รอข้อความแจ้งด้านล่างหาย
+      await tester.pumpAndSettle();
+      await tap('รับของ');
+      expect(find.textContaining('ใส่เลขที่ใบส่งของ'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextFormField, 'เลขที่ใบส่งของ'), 'DN-2569/118');
+      await tester.enterText(find.widgetWithText(TextField, 'จำนวนที่รับ'), '1300');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('เกินที่รับได้'), findsOneWidget);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tap('ถ่ายรูป');
+      await shot('e-receipt-draft');
+      final receipt = state.store.receiptDrafts().single.id;
+      await tap('รับของ');
+      await until(find.textContaining('ส่วนเกินจะรอผู้จัดการตรวจ'));
+      await shot('f-confirm');
+      await tester.tap(find.widgetWithText(TextButton, 'รับของ'));
+      await until(find.text('รอส่ง'));
+      await tester.pump(const Duration(seconds: 5));
+      await shot('g-receipt-queued');
+      network.down = false;
+      await state.syncNow();
+      expect(state.store.documents(), isEmpty);
+      await tap('มีส่วนเกินรอตรวจ');
+      await until(find.text('ส่วนที่รับเกิน PO'));
+      await shot('h-receipt');
+      expect((await state.api.get('/api/v1/goods-receipts/$receipt') as Map<String, dynamic>)['status'], 'EXCEPTION');
       await tester.pumpWidget(const SizedBox());
       state.dispose();
     }, skip: _url == null);

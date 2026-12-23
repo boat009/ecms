@@ -44,6 +44,8 @@ const _statuses = <String, (String, Tone)>{
   'APPROVED': ('อนุมัติแล้ว', Tone.ok),
   'ORDERED': ('ออก PO แล้ว', Tone.ok),
   'CANCELLED': ('ยกเลิก', Tone.plain),
+  'POSTED': ('เข้าสต็อกแล้ว', Tone.ok),
+  'EXCEPTION': ('มีส่วนเกินรอตรวจ', Tone.warn),
   'WAITING': ('รออนุมัติ', Tone.warn),
   'ON_HOLD': ('พักงาน', Tone.warn),
   'CLOSED': ('ปิดโครงการ', Tone.plain),
@@ -194,9 +196,12 @@ class ProgressBar extends StatelessWidget {
 
 /// โหลดข้อมูล แสดงฉบับในเครื่องเมื่อออฟไลน์ และดึงใหม่ได้ด้วยการลากลง
 class LoadedView<T> extends StatefulWidget {
-  const LoadedView({required this.load, required this.builder, super.key});
+  const LoadedView({required this.load, required this.builder, this.top = const [], super.key});
   final Future<Loaded<T>> Function() load;
   final List<Widget> Function(BuildContext context, T value, Future<void> Function() reload) builder;
+
+  /// ข้อมูลในเครื่องที่ต้องเห็นเสมอ แม้ยังโหลดจากเซิร์ฟเวอร์ไม่ได้
+  final List<Widget> top;
 
   @override
   State<LoadedView<T>> createState() => LoadedViewState<T>();
@@ -229,13 +234,18 @@ class LoadedViewState<T> extends State<LoadedView<T>> {
   @override
   Widget build(BuildContext context) {
     final data = _data;
-    if (data == null && _error == null) return const Center(child: CircularProgressIndicator());
     return RefreshIndicator(
       onRefresh: reload,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
+          ...widget.top,
+          if (data == null && _error == null)
+            const Padding(
+              padding: EdgeInsets.all(48),
+              child: Center(child: CircularProgressIndicator()),
+            ),
           if (_error != null)
             Note(
               errorText(_error!),

@@ -56,6 +56,9 @@ void main() {
     ('DailyReport', Report.fromJson),
     ('InboxItem', InboxItem.fromJson),
     ('Requisition', Requisition.fromJson),
+    ('Receivable', Receivable.fromJson),
+    ('ReceiptSummary', ReceiptSummary.fromJson),
+    ('Receipt', Receipt.fromJson),
   ]) {
     test('$name matches openapi.yaml', () {
       for (final nulls in [false, true]) {

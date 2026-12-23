@@ -2,6 +2,7 @@
 library;
 
 import 'pct.dart';
+import 'qty.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -37,6 +38,10 @@ class Me {
 
   /// เฉพาะวิศวกรสนามและโฟร์แมนบันทึกรายงานได้ เซิร์ฟเวอร์ตรวจซ้ำว่าอยู่ในทีมของโครงการ (FR-2.2)
   bool get canReport => roleCodes.contains('SITE_ENGINEER') || roleCodes.contains('FOREMAN');
+
+  /// ผู้รับของปกติและผู้รับแทนตาม SOD-02 เซิร์ฟเวอร์กรอง PO ตามโครงการและคลังให้อีกชั้น
+  bool get canReceive => can('gr', 'READ') && roleCodes.any(_receivers.contains);
+  static const _receivers = {'SITE_STORE', 'SITE_ENGINEER', 'FOREMAN', 'QC_ENGINEER', 'PM', 'WAREHOUSE_OFFICER', 'WAREHOUSE_MANAGER'};
   bool get canApprove => permissions.values.any((a) => a.contains('APPROVE'));
   bool can(String resource, String action) => permissions[resource]?.contains(action) ?? false;
 }
@@ -133,8 +138,8 @@ class ReportEntry {
   final String? reason;
 }
 
-class ReportPhoto {
-  ReportPhoto.fromJson(Json j)
+class EvidencePhoto {
+  EvidencePhoto.fromJson(Json j)
     : id = j['id'] as String,
       taskId = j['taskId'] as String?,
       latitude = (j['latitude'] as num?)?.toDouble(),
@@ -161,7 +166,7 @@ class Report extends ReportSummary {
       version = j['version'] as int,
       canEdit = j['canEdit'] as bool,
       entries = listOf(j['entries'], ReportEntry.fromJson),
-      photos = listOf(j['photos'], ReportPhoto.fromJson),
+      photos = listOf(j['photos'], EvidencePhoto.fromJson),
       route = j['route'] == null ? null : ApprovalRoute.fromJson(j['route'] as Json),
       super.fromJson();
   final String? weather;
@@ -172,8 +177,111 @@ class Report extends ReportSummary {
   final int version;
   final bool canEdit;
   final List<ReportEntry> entries;
-  final List<ReportPhoto> photos;
+  final List<EvidencePhoto> photos;
   final ApprovalRoute? route;
+}
+
+class ReceivableLine {
+  ReceivableLine.fromJson(Json j)
+    : poLineId = j['poLineId'] as String,
+      itemCode = j['itemCode'] as String,
+      itemName = j['itemName'] as String,
+      unit = j['unit'] as String,
+      qty = Qty.parse(j['qty'] as String),
+      receivedQty = Qty.parse(j['receivedQty'] as String),
+      maxQty = Qty.parse(j['maxQty'] as String);
+  final String poLineId;
+  final String itemCode;
+  final String itemName;
+  final String unit;
+  final Qty qty;
+  final Qty receivedQty;
+  final Qty maxQty;
+}
+
+class Receivable {
+  Receivable.fromJson(Json j)
+    : poId = j['poId'] as String,
+      docNo = j['docNo'] as String,
+      vendorName = j['vendorName'] as String,
+      warehouseName = j['warehouseName'] as String,
+      projectCode = j['projectCode'] as String?,
+      deliveryDate = j['deliveryDate'] as String,
+      substitute = j['substitute'] as bool,
+      blocked = j['blocked'] as bool,
+      lines = listOf(j['lines'], ReceivableLine.fromJson);
+  final String poId;
+  final String docNo;
+  final String vendorName;
+  final String warehouseName;
+  final String? projectCode;
+  final String deliveryDate;
+  final bool substitute;
+
+  /// ผู้ใช้เป็นผู้สร้างใบขอซื้อ จึงรับของใบนี้ไม่ได้ (SOD-02)
+  final bool blocked;
+  final List<ReceivableLine> lines;
+}
+
+class ReceiptSummary {
+  ReceiptSummary.fromJson(Json j)
+    : id = j['id'] as String,
+      docNo = j['docNo'] as String,
+      kind = j['kind'] as String,
+      poDocNo = j['poDocNo'] as String,
+      vendorName = j['vendorName'] as String,
+      warehouseName = j['warehouseName'] as String,
+      deliveryNoteNo = j['deliveryNoteNo'] as String,
+      documentDate = j['documentDate'] as String,
+      status = j['status'] as String,
+      receivedBy = j['receivedBy'] as String,
+      createdAt = DateTime.parse(j['createdAt'] as String);
+  final String id;
+  final String docNo;
+  final String kind;
+  final String poDocNo;
+  final String vendorName;
+  final String warehouseName;
+  final String deliveryNoteNo;
+  final String documentDate;
+  final String status;
+  final String receivedBy;
+  final DateTime createdAt;
+}
+
+class ReceiptLine {
+  ReceiptLine.fromJson(Json j) : itemCode = j['itemCode'] as String, itemName = j['itemName'] as String, unit = j['unit'] as String, qty = j['qty'] as String;
+  final String itemCode;
+  final String itemName;
+  final String unit;
+  final String qty;
+}
+
+class ReceiptExcess {
+  ReceiptExcess.fromJson(Json j) : itemName = j['itemName'] as String, unit = j['unit'] as String, excessQty = j['excessQty'] as String, resolution = j['resolution'] as String?;
+  final String itemName;
+  final String unit;
+  final String excessQty;
+  final String? resolution;
+}
+
+class Receipt extends ReceiptSummary {
+  Receipt.fromJson(super.j)
+    : note = j['note'] as String,
+      substituteReason = j['substituteReason'] as String?,
+      delayedSync = j['delayedSync'] as bool,
+      clockSuspect = j['clockSuspect'] as bool,
+      lines = listOf(j['lines'], ReceiptLine.fromJson),
+      exceptions = listOf(j['exceptions'], ReceiptExcess.fromJson),
+      photos = listOf(j['photos'], EvidencePhoto.fromJson),
+      super.fromJson();
+  final String note;
+  final String? substituteReason;
+  final bool delayedSync;
+  final bool clockSuspect;
+  final List<ReceiptLine> lines;
+  final List<ReceiptExcess> exceptions;
+  final List<EvidencePhoto> photos;
 }
 
 class InboxItem {

@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/api.dart';
 import '../data/app_state.dart';
+import '../data/draft.dart';
 import '../data/models.dart';
 import 'approvals_page.dart';
 import 'format.dart';
 import 'project_page.dart';
+import 'receiving_page.dart';
 import 'reports_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -27,10 +29,14 @@ class _HomePageState extends State<HomePage> {
     final app = AppScope.of(context);
     final me = app.me;
     if (me == null) return const SizedBox.shrink();
-    final pending = app.pendingCount;
+    int queued(Iterable<LocalDoc> docs) => docs.where((d) => d.state == DraftState.queued).length;
+    final local = app.phase == Phase.active ? app.store.documents() : const <LocalDoc>[];
     final tabs = [
-      ('โครงการ', Icons.apartment_outlined, const ProjectsTab(), 0),
-      ('รายงาน', Icons.assignment_outlined, const ReportsTab(), pending),
+      if (me.can('timeline', 'READ')) ...[
+        ('โครงการ', Icons.apartment_outlined, const ProjectsTab(), 0),
+        ('รายงาน', Icons.assignment_outlined, const ReportsTab(), queued(local.whereType<Draft>())),
+      ],
+      if (me.canReceive) ('รับของ', Icons.inventory_2_outlined, const ReceivingTab(), queued(local.whereType<ReceiptDraft>())),
       if (me.canApprove) ('อนุมัติ', Icons.fact_check_outlined, const ApprovalsTab(), 0),
       ('บัญชี', Icons.person_outline, const AccountTab(), 0),
     ];
@@ -71,13 +77,13 @@ class SyncBanner extends StatelessWidget {
       valueListenable: app.api.online,
       builder: (context, online, _) {
         final pending = app.pendingCount;
-        final waiting = pending > 0 ? ' มี $pending รายงานรอส่ง' : '';
+        final waiting = pending > 0 ? ' มี $pending รายการรอส่ง' : '';
         final progress = app.phase == Phase.active ? app.sync.photoProgress : null;
         final (text, action) = switch ((app.needsLogin, online)) {
           (true, _) => ('หมดเวลาเข้าสู่ระบบ$waiting', TextButton(onPressed: () => unawaited(_login(context)), child: const Text('เข้าสู่ระบบ'))),
           (_, false) => ('ออฟไลน์$waiting ระบบจะส่งให้เองเมื่อมีสัญญาณ', null),
           _ when progress != null => ('กำลังส่งรูป ${progress.done + 1} จาก ${progress.total}', null),
-          _ when app.phase == Phase.active && app.sync.activeDraft != null => ('กำลังส่งรายงาน', null),
+          _ when app.phase == Phase.active && app.sync.activeDraft != null => ('กำลังส่งข้อมูล', null),
           _ => (null, null),
         };
         if (text == null) return const SizedBox.shrink();
@@ -119,7 +125,6 @@ class ProjectsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.read(context);
-    if (!app.me!.can('timeline', 'READ')) return const EmptyText('บทบาทของคุณไม่มีสิทธิ์ดูแผนงาน');
     return LoadedView(
       load: app.projects,
       builder: (context, projects, _) => [
@@ -185,7 +190,7 @@ class AccountTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final me = app.me!;
-    final unsent = app.store.drafts().length;
+    final unsent = app.store.documents().length;
     final synced = app.clock.anchor?.serverTime;
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -196,7 +201,7 @@ class AccountTab extends StatelessWidget {
             Fact('ชื่อ', me.name),
             Fact('บทบาท', me.roleNames.join(', ')),
             Fact('ติดต่อระบบล่าสุด', synced == null ? '-' : formatDateTime(synced)),
-            Fact('ค้างในเครื่อง', unsent == 0 ? 'ไม่มี' : '$unsent รายงาน'),
+            Fact('ค้างในเครื่อง', unsent == 0 ? 'ไม่มี' : '$unsent รายการ'),
             const SizedBox(height: 8),
           ],
         ),
@@ -206,7 +211,7 @@ class AccountTab extends StatelessWidget {
         OutlinedButton(
           onPressed: () async {
             final detail = unsent > 0
-                ? 'ยังมี $unsent รายงานค้างในเครื่อง ข้อมูลจะเก็บแบบเข้ารหัสไว้จนกว่าคุณจะเข้าสู่ระบบในเครื่องนี้อีกครั้ง'
+                ? 'ยังมี $unsent รายการค้างในเครื่อง ข้อมูลจะเก็บแบบเข้ารหัสไว้จนกว่าคุณจะเข้าสู่ระบบในเครื่องนี้อีกครั้ง'
                 : 'ข้อมูลโครงการที่บันทึกไว้ในเครื่องจะถูกลบ';
             if (await confirm(context, title: 'ออกจากระบบ', detail: detail, action: 'ออกจากระบบ')) await app.logout();
           },

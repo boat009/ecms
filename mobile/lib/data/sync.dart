@@ -8,7 +8,7 @@ import 'draft.dart';
 import 'models.dart';
 import 'store.dart';
 
-/// ส่งรายงานที่ผู้ใช้กดส่งแล้วขึ้นระบบทีละฉบับ
+/// ส่งเอกสารที่ผู้ใช้กดส่งแล้วขึ้นระบบทีละฉบับ
 ///
 /// ทุกขั้นส่งซ้ำได้ ถ้าสัญญาณหลุดกลางทาง รอบถัดไปทำต่อโดยไม่เกิดเอกสารหรือรูปซ้ำ
 class SyncEngine extends ChangeNotifier {
@@ -22,7 +22,7 @@ class SyncEngine extends ChangeNotifier {
   bool _again = false;
   bool _closed = false;
 
-  /// รายงานที่กำลังส่ง ผู้ใช้แก้ฉบับนี้ไม่ได้จนกว่าจะจบ
+  /// เอกสารที่กำลังส่ง ผู้ใช้แก้ฉบับนี้ไม่ได้จนกว่าจะจบ
   String? activeDraft;
   ({int done, int total})? photoProgress;
 
@@ -30,6 +30,7 @@ class SyncEngine extends ChangeNotifier {
   Future<void> get settled => _running;
 
   static const reportsPath = '/api/v1/daily-reports';
+  static const receiptsPath = '/api/v1/goods-receipts';
 
   Future<void> run() {
     if (_busy) {
@@ -59,16 +60,19 @@ class SyncEngine extends ChangeNotifier {
   }
 
   Future<void> _sendQueued() async {
-    for (final d in _store.drafts().where((d) => d.state == DraftState.queued)) {
+    for (final d in _store.documents().where((d) => d.state == DraftState.queued)) {
       if (_closed) return;
       activeDraft = d.id;
       notifyListeners();
       try {
-        await _push(d);
+        await switch (d) {
+          Draft() => _pushReport(d),
+          ReceiptDraft() => _pushReceipt(d),
+        };
         _store.deleteDraft(d.id);
       } on ApiException catch (e) {
         // 5xx คือระบบขัดข้อง ให้ลองใหม่รอบหน้า นอกนั้นผู้ใช้ต้องแก้ข้อมูลก่อน
-        if (e.status < 500) d.state = DraftState.editing;
+        if (e.status < 500 && !d.locked) d.state = DraftState.editing;
         d.problem = errorText(e);
         _store.saveDraft(d);
       } on AppException {
@@ -89,7 +93,7 @@ class SyncEngine extends ChangeNotifier {
 
   Future<Report> _fetch(String path) async => Report.fromJson(await _api.get(path) as Json);
 
-  Future<void> _push(Draft d) async {
+  Future<void> _pushReport(Draft d) async {
     final path = '$reportsPath/${d.id}';
     if (!await _sendContent(d, path)) return;
 
@@ -103,16 +107,7 @@ class SyncEngine extends ChangeNotifier {
       _store.forgetPhoto(id);
     }
 
-    final photos = _store.photos(d.id, withBytes: false);
-    var done = photos.where((p) => p.sent).length;
-    for (final p in photos.where((p) => !p.sent)) {
-      photoProgress = (done: done++, total: photos.length);
-      notifyListeners();
-      _store.markPhotoTried(p.id);
-      await _api.putPhoto('$path/photos/${p.id}', {...p.meta!, 'taskId': p.taskId}, _store.photoBytes(p.id)!);
-      _check();
-      _store.markPhotoSent(p.id);
-    }
+    await _sendPhotos(d.id, path);
 
     try {
       await _api.post('$path/submit', {'version': d.serverVersion});
@@ -124,6 +119,44 @@ class SyncEngine extends ChangeNotifier {
       await _api.post('$path/submit', {'version': now.version});
     }
     _check();
+  }
+
+  Future<void> _sendPhotos(String docId, String path) async {
+    final photos = _store.photos(docId, withBytes: false);
+    var done = photos.where((p) => p.sent).length;
+    for (final p in photos.where((p) => !p.sent)) {
+      photoProgress = (done: done++, total: photos.length);
+      notifyListeners();
+      _store.markPhotoTried(p.id);
+      await _api.putPhoto('$path/photos/${p.id}', {...p.meta!, 'taskId': p.taskId}, _store.photoBytes(p.id)!);
+      _check();
+      _store.markPhotoSent(p.id);
+    }
+  }
+
+  /// ใบรับของลงบัญชีและเข้าสต็อกทันทีที่เซิร์ฟเวอร์รับ จึงแก้ไม่ได้อีกตั้งแต่เริ่มส่ง จนกว่าเซิร์ฟเวอร์จะตอบว่าไม่รับ
+  Future<void> _pushReceipt(ReceiptDraft d) async {
+    if (!d.posted) {
+      d.tried = true;
+      _store.saveDraft(d);
+      try {
+        // เนื้อหาเปลี่ยนเมื่อกลายเป็นฉบับออฟไลน์ จึงใช้คนละ key ส่วนใบซ้ำกันด้วย id ของเอกสาร
+        await _api.post(receiptsPath, d.content(), idempotencyKey: '${d.id}-${d.offline ? 'offline' : 'online'}');
+      } on ApiException catch (e) {
+        if (e.status < 500) d.tried = false;
+        rethrow;
+      } on OfflineException {
+        d.offline = true;
+        if (!_closed) _store.saveDraft(d);
+        rethrow;
+      }
+      _check();
+      d
+        ..posted = true
+        ..problem = null;
+      _store.saveDraft(d);
+    }
+    await _sendPhotos(d.id, '$receiptsPath/${d.id}');
   }
 
   /// คืน false เมื่อรายงานส่งอนุมัติไปแล้วจากรอบก่อน

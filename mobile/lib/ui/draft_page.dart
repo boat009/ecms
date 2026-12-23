@@ -8,6 +8,7 @@ import '../data/app_state.dart';
 import '../data/draft.dart';
 import '../data/models.dart';
 import '../data/pct.dart';
+import '../data/sync.dart';
 import 'format.dart';
 import 'photos.dart';
 import 'project_page.dart';
@@ -238,48 +239,8 @@ class _DraftPageState extends State<DraftPage> {
     ),
   );
 
-  Widget _strip(List<DraftPhoto> photos, String? taskId, String subject) => SizedBox(
-    height: 96,
-    child: ListView(
-      scrollDirection: Axis.horizontal,
-      children: [
-        for (final p in photos)
-          Padding(
-            key: ValueKey(p.id),
-            padding: const EdgeInsets.only(right: 8),
-            child: SizedBox(
-              width: 96,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  SitePhoto(reportId: _draft.id, photoId: p.id, label: subject, bytes: p.bytes),
-                  Align(
-                    alignment: Alignment.topRight,
-                    child: IconButton(
-                      tooltip: 'ลบรูป',
-                      onPressed: () => _removePhoto(p),
-                      icon: const CircleAvatar(
-                        radius: 13,
-                        backgroundColor: Colors.black54,
-                        child: Icon(Icons.close, size: 18, color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        SizedBox(
-          width: 112,
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () => _takePhotos(taskId, subject),
-            child: const Column(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.photo_camera_outlined), SizedBox(height: 4), Text('ถ่ายรูป')]),
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget _strip(List<DraftPhoto> photos, String? taskId, String subject) =>
+      PhotoStrip(docPath: '${SyncEngine.reportsPath}/${_draft.id}', photos: photos, subject: subject, onTake: () => _takePhotos(taskId, subject), onRemove: _removePhoto);
 }
 
 class _EntryEditor extends StatefulWidget {
