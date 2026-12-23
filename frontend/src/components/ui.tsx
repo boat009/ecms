@@ -60,10 +60,13 @@ export type StatusCode =
   | Schemas['MRStatus']
   | Schemas['TransferStatus']
   | Schemas['CountStatus']
+  | Schemas['BaselineStatus']
+  | Schemas['DailyReportStatus']
 
 const STATUS: Record<StatusCode, [label: string, tone: string]> = {
   DRAFT: ['ฉบับร่าง', ''],
   PENDING_APPROVAL: ['รออนุมัติ', 'warn'],
+  PENDING_L1_APPROVAL: ['รอ PM อนุมัติ', 'warn'],
   RETURNED: ['ส่งกลับแก้ไข', 'warn'],
   REJECTED: ['ไม่อนุมัติ', 'bad'],
   APPROVED: ['อนุมัติแล้ว', 'ok'],
@@ -102,6 +105,14 @@ export function Status({ value }: { value: StatusCode }) {
   return <span className={`tag ${tone}`}>{label}</span>
 }
 
-const TAGS: Record<string, string> = { OVER_BUDGET: 'เกินงบ', SPLIT_SUSPECTED: 'รวมยอดตามกฎ Anti-Splitting', OVER_PRICE: 'งบสูงกว่าราคาเสนอขาย', NOT_LOWEST: 'ไม่ใช่ราคาต่ำสุด', AMENDED: 'แก้ไขหลังอนุมัติ', OVER_PR: 'เกินจำนวนในใบขอซื้อ' }
+const TAGS: Record<string, string> = {
+  OVER_BUDGET: 'เกินงบ',
+  SPLIT_SUSPECTED: 'รวมยอดตามกฎ Anti-Splitting',
+  OVER_PRICE: 'งบสูงกว่าราคาเสนอขาย',
+  NOT_LOWEST: 'ไม่ใช่ราคาต่ำสุด',
+  AMENDED: 'แก้ไขหลังอนุมัติ',
+  OVER_PR: 'เกินจำนวนในใบขอซื้อ',
+  DELIVERY_IMPACT: 'กระทบวันส่งมอบ',
+}
 
 export const Flags = ({ tags }: { tags: string[] }) => tags.map((t) => <span key={t} className="tag bad">{TAGS[t] ?? t}</span>)

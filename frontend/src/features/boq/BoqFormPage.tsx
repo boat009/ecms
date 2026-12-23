@@ -1,11 +1,13 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { api, ApiError, unwrap, type Schemas } from '../../api/client'
+import { api, unwrap, type Schemas } from '../../api/client'
+import { FileImport, rawFile } from '../../components/FileImport'
 import { ErrorNote, Field, Loading, PageHeader } from '../../components/ui'
 import { decimalOnly, sum } from '../../lib/decimal'
 import { formatBaht } from '../../lib/format'
 import { usePaged } from '../../lib/usePaged'
+import { useRowErrors } from '../../lib/useRowErrors'
 import { useSave } from '../../lib/useSave'
 import { useProjects } from '../projects/useProjects'
 import { useWbsCodes } from '../wbs/useWbsCodes'
@@ -50,7 +52,9 @@ function BoqForm({ existing }: { existing: Schemas['BOQ'] | undefined }) {
   return (
     <>
       <PageHeader title={existing ? `แก้ไข ${existing.docNo}` : 'สร้าง BOQ'} detail="นำเข้าจาก Excel แล้วตรวจแก้ในตารางก่อนบันทึก หรือกรอกทีละบรรทัด" />
-      <Import hasLines={!lines.every(isBlank)} onImport={(imported) => setLines(imported.map(keyed))} />
+      <FileImport detail={`ไม่เกิน 5 MB และ 5,000 บรรทัด${lines.every(isBlank) ? '' : ' รายการในตารางด้านล่างจะถูกแทนที่'}`} templateHref="/api/v1/boqs/template"
+        parse={async (file) => { const { lines: rows, errors } = await unwrap(api.POST('/api/v1/boqs/parse', rawFile(file))); return { rows, errors } }}
+        onImport={(imported) => setLines(imported.map(keyed))} />
       <form className="card form" noValidate onSubmit={(e) => { e.preventDefault(); onSubmit() }}>
         <ErrorNote error={projects.error ?? error} withFields />
         <div className="grid">
@@ -81,62 +85,11 @@ function BoqForm({ existing }: { existing: Schemas['BOQ'] | undefined }) {
   )
 }
 
-function Import({ hasLines, onImport }: { hasLines: boolean; onImport: (lines: Schemas['BOQLine'][]) => void }) {
-  const parse = useMutation({
-    mutationFn: (file: File) =>
-      unwrap(api.POST('/api/v1/boqs/parse', {
-        body: file as unknown as string, // ส่งไฟล์ดิบ ชนิดที่สร้างจาก OpenAPI ใช้ string แทนข้อมูล binary
-        bodySerializer: (body) => body as unknown as File,
-        headers: { 'Content-Type': 'application/octet-stream' },
-      })),
-    onSuccess: (result) => { if (result.errors.length === 0) onImport(result.lines) },
-  })
-  const problems = parse.data?.errors ?? []
-  return (
-    <section className="card">
-      <h2>นำเข้าจากไฟล์</h2>
-      <p className="muted">ไม่เกิน 5 MB และ 5,000 บรรทัด{hasLines && ' รายการในตารางด้านล่างจะถูกแทนที่'}</p>
-      <div className="filters">
-        <Field label="ไฟล์ .xlsx หรือ .csv">
-          <input type="file" accept=".xlsx,.csv" disabled={parse.isPending}
-            onChange={(e) => { const file = e.target.files?.[0]; if (file) parse.mutate(file); e.target.value = '' }} />
-        </Field>
-        <a className="button" href="/api/v1/boqs/template" download>ดาวน์โหลดไฟล์แม่แบบ</a>
-      </div>
-      {parse.isPending && <p role="status" className="muted">กำลังอ่านไฟล์</p>}
-      <ErrorNote error={parse.error} />
-      {parse.data && problems.length === 0 && <p role="status">อ่านได้ {parse.data.lines.length} บรรทัด ตรวจในตารางด้านล่างแล้วบันทึก</p>}
-      {problems.length > 0 && (
-        <div role="alert">
-          <p className="note bad">ยังไม่นำเข้า พบข้อผิดพลาด {problems.length} จุด แก้ในไฟล์แล้วเลือกใหม่</p>
-          <div className="table-wrap error-list">
-            <table>
-              <thead><tr><th>แถวในไฟล์</th><th>ปัญหา</th></tr></thead>
-              <tbody>{problems.map((p, i) => <tr key={i}><td>{p.row}</td><td>{p.message}</td></tr>)}</tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </section>
-  )
-}
-
 function LineTable({ lines, setLines, error }: { lines: Line[]; setLines: (lines: Line[]) => void; error: Error | null }) {
   const wbs = useWbsCodes()
   const items = useQuery({ queryKey: ['items'], queryFn: () => unwrap(api.GET('/api/v1/items')) })
   const { visible, offset, pager, showRow } = usePaged(lines)
-
-  const problems = new Map<number, string[]>()
-  for (const [field, message] of Object.entries(error instanceof ApiError ? error.fields : {})) {
-    const row = /^lines\.(\d+)\./.exec(field)
-    if (row) problems.set(Number(row[1]), [...(problems.get(Number(row[1])) ?? []), message])
-  }
-  // เมื่อบันทึกไม่ผ่าน เปิดหน้าที่มีบรรทัดผิดบรรทัดแรกให้หนึ่งครั้ง
-  const [shownError, setShownError] = useState(error)
-  if (shownError !== error) {
-    setShownError(error)
-    if (problems.size > 0) showRow(Math.min(...problems.keys()))
-  }
+  const problems = useRowErrors(error, 'lines', showRow)
 
   const setLine = (key: string, change: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...change } : l)))
   const setItem = (line: Line, itemCode: string) => {

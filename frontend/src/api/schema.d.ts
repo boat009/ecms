@@ -1381,6 +1381,583 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * แผนหลักของทุกโครงการในขอบเขตพร้อมความคืบหน้า
+         * @description โครงการที่ปิดแล้วดูได้เมื่อระบุ projectId
+         */
+        get: {
+            parameters: {
+                query?: {
+                    projectId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimelineProject"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedule-baselines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** แผนหลักทุกฉบับ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BaselineSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างแผนหลักหรือคำขอปรับแผนฉบับร่าง เฉพาะ PM ของโครงการ */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BaselineInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Baseline"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedule-baselines/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์ Excel แม่แบบ เติมแผนที่ใช้งานอยู่ให้แล้ว */
+        get: {
+            parameters: {
+                query: {
+                    projectId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedule-baselines/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** อ่านไฟล์ .xlsx หรือ .csv เป็นรายการงานโดยยังไม่บันทึก */
+        post: {
+            parameters: {
+                query: {
+                    projectId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlanFile"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedule-baselines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดแผน เทียบฉบับก่อนหน้า และเส้นทางอนุมัติ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Baseline"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขแผนฉบับร่างหรือที่ถูกส่งกลับ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BaselineInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Baseline"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedule-baselines/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งแผนขออนุมัติตาม TOA 15A หรือ 15B */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Baseline"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/daily-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * รายงานประจำวัน
+         * @description ค่าเริ่มต้นคือ 30 วันล่าสุด รายงานที่ยังไม่จบแสดงเสมอ
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    projectId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DailyReportSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * รับรายงานจากแอปมือถือ
+         * @description แอปสร้าง id เองขณะออฟไลน์ ตอบ 409 ALREADY_SYNCED เมื่อ id นี้ขึ้นระบบแล้ว
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DailyReportInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DailyReport"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/daily-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดรายงานและเส้นทางอนุมัติ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DailyReport"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขรายงานฉบับร่างหรือที่ถูกส่งกลับ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DailyReportContent"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DailyReport"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/daily-reports/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งรายงานให้ PM อนุมัติ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DailyReport"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/daily-reports/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์รูป */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /**
+         * ส่งรูปหนึ่งรูป ส่งซ้ำได้
+         * @description รูป JPEG หรือ PNG ไม่เกิน 5 MB ต้องถ่ายจากกล้องในแอปและพิกัดต้องไม่ใช่พิกัดจำลอง
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        meta: components["schemas"]["PhotoMeta"];
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /** ลบรูปก่อนส่งอนุมัติ */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vendors": {
         parameters: {
             query?: never;
@@ -4591,6 +5168,229 @@ export interface components {
             boqQty: components["schemas"]["Decimal"];
             requestedQty: components["schemas"]["Decimal"];
             remainingQty: components["schemas"]["Decimal"];
+        };
+        /** @enum {string} */
+        BaselineStatus: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "ACTIVE" | "SUPERSEDED";
+        /** @enum {string} */
+        DailyReportStatus: "DRAFT" | "PENDING_L1_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED";
+        ScheduleTask: {
+            /** Format: uuid */
+            id: string;
+            seq: number;
+            wbsCode: string;
+            name: string;
+            weightPct: components["schemas"]["Decimal"];
+            /** Format: date */
+            plannedStart: string;
+            /** Format: date */
+            plannedFinish: string;
+            isCritical: boolean;
+            physicalPct: components["schemas"]["Decimal"];
+            /** Format: date */
+            actualStart: string | null;
+            /** Format: date */
+            actualFinish: string | null;
+        };
+        TimelineTask: components["schemas"]["ScheduleTask"] & {
+            plannedPct: components["schemas"]["Decimal"];
+            isLate: boolean;
+        };
+        TimelineProject: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            status: "DRAFT" | "READY_TO_ASSIGN" | "ACTIVE" | "ON_HOLD" | "CLOSED";
+            /** Format: uuid */
+            pmId: string | null;
+            pm: string | null;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: date */
+            endDate: string | null;
+            /** Format: date */
+            deliveryDate: string | null;
+            /** Format: uuid */
+            baselineId: string | null;
+            revision: number | null;
+            /** Format: date */
+            plannedStart: string | null;
+            /** Format: date */
+            plannedFinish: string | null;
+            plannedPct: components["schemas"]["Decimal"];
+            physicalPct: components["schemas"]["Decimal"];
+            lateTasks: number;
+            tasks: components["schemas"]["TimelineTask"][];
+        };
+        BaselineSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            revision: number;
+            reason: string;
+            taskCount: number;
+            /** Format: date */
+            plannedStart: string | null;
+            /** Format: date */
+            plannedFinish: string | null;
+            /** Format: date */
+            deliveryDate: string | null;
+            affectsDelivery: boolean;
+            status: components["schemas"]["BaselineStatus"];
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BaselineTask: components["schemas"]["ScheduleTask"] & {
+            predecessors: string;
+            /** Format: date */
+            previousStart: string | null;
+            /** Format: date */
+            previousFinish: string | null;
+        };
+        Baseline: components["schemas"]["BaselineSummary"] & {
+            version: number;
+            canEdit: boolean;
+            previousRevision: number | null;
+            /** Format: date */
+            previousPlannedFinish: string | null;
+            tasks: components["schemas"]["BaselineTask"][];
+            removedTasks: {
+                wbsCode: string;
+                name: string;
+            }[];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        PlanTask: {
+            /**
+             * Format: uuid
+             * @description ว่างเมื่อเป็นงานใหม่ งานเดิมต้องส่ง id เพื่อให้ความคืบหน้าติดไปกับแผน
+             */
+            id: string | null;
+            wbsCode: string;
+            name: string;
+            weightPct: components["schemas"]["Decimal"];
+            /** Format: date */
+            plannedStart: string;
+            /** Format: date */
+            plannedFinish: string;
+            /** @example 3, 5SS+2 */
+            predecessors: string;
+        };
+        BaselineInput: {
+            /** Format: uuid */
+            projectId: string;
+            reason: string;
+            tasks: components["schemas"]["PlanTask"][];
+        };
+        PlanFile: {
+            tasks: components["schemas"]["PlanTask"][];
+            errors: components["schemas"]["BOQFileError"][];
+        };
+        DailyReportSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: date */
+            reportDate: string;
+            taskCount: number;
+            photoCount: number;
+            delayedSync: boolean;
+            clockSuspect: boolean;
+            status: components["schemas"]["DailyReportStatus"];
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DailyReportEntry: {
+            /** Format: uuid */
+            taskId: string;
+            wbsCode: string;
+            name: string;
+            previousPct: components["schemas"]["Decimal"];
+            newPct: components["schemas"]["Decimal"];
+            reason: string | null;
+        };
+        DailyReportPhoto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            taskId: string | null;
+            latitude: number | null;
+            longitude: number | null;
+            /** Format: date-time */
+            deviceCapturedAt: string;
+            /** Format: date-time */
+            serverSyncedAt: string;
+            delayedSync: boolean;
+            clockSuspect: boolean;
+        };
+        DailyReport: components["schemas"]["DailyReportSummary"] & {
+            weather: string | null;
+            manpower: number | null;
+            obstacles: string | null;
+            note: string | null;
+            /** Format: date-time */
+            deviceCapturedAt: string | null;
+            /** Format: date-time */
+            serverSyncedAt: string;
+            version: number;
+            canEdit: boolean;
+            entries: components["schemas"]["DailyReportEntry"][];
+            photos: components["schemas"]["DailyReportPhoto"][];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        DailyReportContent: {
+            /** Format: date */
+            reportDate: string;
+            weather?: string;
+            manpower?: number | null;
+            obstacles?: string;
+            note?: string;
+            entries: {
+                /** Format: uuid */
+                taskId: string;
+                newPct: components["schemas"]["Decimal"];
+                reason?: string;
+            }[];
+        };
+        Capture: {
+            /** Format: date-time */
+            deviceCapturedAt: string;
+            /**
+             * Format: int64
+             * @description เวลาที่ผ่านไปนับจากซิงค์ล่าสุด วัดด้วยนาฬิกาที่ผู้ใช้ตั้งไม่ได้
+             */
+            monotonicElapsedMs: number;
+            /**
+             * Format: int64
+             * @description เวลาเซิร์ฟเวอร์ลบเวลาเครื่องตอนซิงค์ล่าสุด
+             */
+            lastServerOffsetMs: number;
+        };
+        DailyReportInput: components["schemas"]["DailyReportContent"] & components["schemas"]["Capture"] & {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projectId: string;
+        };
+        PhotoMeta: components["schemas"]["Capture"] & {
+            /** Format: uuid */
+            taskId?: string | null;
+            /** @enum {string} */
+            source: "IN_APP_CAMERA";
+            mockLocation: boolean;
+            latitude?: number | null;
+            longitude?: number | null;
         };
         /** @enum {string} */
         VendorStatus: "REQUESTED" | "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "ACTIVE" | "ON_HOLD_BANK" | "REJECTED" | "INACTIVE";
