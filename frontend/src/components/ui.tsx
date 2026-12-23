@@ -55,6 +55,11 @@ export type StatusCode =
   | Schemas['VendorStatus']
   | Schemas['BankAccountStatus']
   | Schemas['Project']['status']
+  | Schemas['OrderStatus']
+  | Schemas['ReceiptStatus']
+  | Schemas['MRStatus']
+  | Schemas['TransferStatus']
+  | Schemas['CountStatus']
 
 const STATUS: Record<StatusCode, [label: string, tone: string]> = {
   DRAFT: ['ฉบับร่าง', ''],
@@ -73,7 +78,21 @@ const STATUS: Record<StatusCode, [label: string, tone: string]> = {
   SUPERSEDED: ['ถูกแทนที่', ''],
   READY_TO_ASSIGN: ['รอมอบหมาย PM', 'warn'],
   ON_HOLD: ['พักงาน', 'warn'],
-  CLOSED: ['ปิดโครงการ', ''],
+  CLOSED: ['ปิดแล้ว', ''],
+  PARTIALLY_RECEIVED: ['รับของบางส่วน', 'warn'],
+  SHORT_CLOSED: ['ปิดยอดก่อนครบ', ''],
+  VOIDED: ['ยกเลิก (Void)', 'bad'],
+  POSTED: ['บันทึกแล้ว', 'ok'],
+  EXCEPTION: ['รอตรวจส่วนที่รับเกิน', 'bad'],
+  APPROVED_RESERVED: ['อนุมัติและจองแล้ว', 'ok'],
+  SHIPPED: ['จัดส่งแล้ว', 'warn'],
+  IN_TRANSIT: ['ระหว่างทาง', 'warn'],
+  RECEIVED: ['รับครบแล้ว', 'ok'],
+  DISCREPANCY_ON_HOLD: ['ของขาด รอตัดบัญชี', 'bad'],
+  AUTO_RELEASED: ['หมดเวลาจอง ปล่อยของแล้ว', ''],
+  COUNTING: ['กำลังนับ', 'warn'],
+  SUBMITTED: ['รอผู้ร่วมนับยืนยัน', 'warn'],
+  RECONCILED: ['ยืนยันผลแล้ว', 'ok'],
 }
 
 export const statusLabel = (value: StatusCode) => STATUS[value][0]
@@ -83,6 +102,6 @@ export function Status({ value }: { value: StatusCode }) {
   return <span className={`tag ${tone}`}>{label}</span>
 }
 
-const TAGS: Record<string, string> = { OVER_BUDGET: 'เกินงบ', SPLIT_SUSPECTED: 'รวมยอดตามกฎ Anti-Splitting', OVER_PRICE: 'งบสูงกว่าราคาเสนอขาย' }
+const TAGS: Record<string, string> = { OVER_BUDGET: 'เกินงบ', SPLIT_SUSPECTED: 'รวมยอดตามกฎ Anti-Splitting', OVER_PRICE: 'งบสูงกว่าราคาเสนอขาย', NOT_LOWEST: 'ไม่ใช่ราคาต่ำสุด', AMENDED: 'แก้ไขหลังอนุมัติ', OVER_PR: 'เกินจำนวนในใบขอซื้อ' }
 
 export const Flags = ({ tags }: { tags: string[] }) => tags.map((t) => <span key={t} className="tag bad">{TAGS[t] ?? t}</span>)

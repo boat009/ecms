@@ -16,3 +16,8 @@ export function useMe(): Me {
 
 /** ใช้ซ่อนเมนูและปุ่มเท่านั้น เซิร์ฟเวอร์ตรวจสิทธิ์ซ้ำทุกครั้ง */
 export const can = (me: Me, resource: string, action: Me['permissions'][string][number]) => me.permissions[resource]?.includes(action) ?? false
+
+export const hasRole = (me: Me, ...codes: string[]) => me.roles.some((r) => codes.includes(r.code))
+
+/** คลังไซต์และหน้างาน ผู้ดูแลของในคลังไซต์ */
+export const isSiteStaff = (me: Me) => hasRole(me, 'SITE_STORE', 'SITE_ENGINEER', 'FOREMAN')

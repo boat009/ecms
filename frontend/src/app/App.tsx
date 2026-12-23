@@ -1,6 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { ApiError } from '../api/client'
 import { Empty, ErrorNote, Loading, PageHeader } from '../components/ui'
+import { AdjustmentFormPage } from '../features/adjustments/AdjustmentFormPage'
+import { AdjustmentListPage } from '../features/adjustments/AdjustmentListPage'
+import { AdjustmentPage } from '../features/adjustments/AdjustmentPage'
 import { ApprovalsPage } from '../features/approvals/ApprovalsPage'
 import { BoqFormPage } from '../features/boq/BoqFormPage'
 import { BoqListPage } from '../features/boq/BoqListPage'
@@ -8,15 +11,41 @@ import { BoqPage } from '../features/boq/BoqPage'
 import { ContractFormPage } from '../features/contracts/ContractFormPage'
 import { ContractListPage } from '../features/contracts/ContractListPage'
 import { ContractPage } from '../features/contracts/ContractPage'
+import { CountListPage } from '../features/counts/CountListPage'
+import { CountPage } from '../features/counts/CountPage'
+import { HQBudgetFormPage } from '../features/hqBudgets/HQBudgetFormPage'
+import { HQBudgetListPage } from '../features/hqBudgets/HQBudgetListPage'
+import { HQBudgetPage } from '../features/hqBudgets/HQBudgetPage'
+import { HQRequisitionFormPage } from '../features/hqRequisitions/HQRequisitionFormPage'
+import { HQRequisitionListPage } from '../features/hqRequisitions/HQRequisitionListPage'
+import { HQRequisitionPage } from '../features/hqRequisitions/HQRequisitionPage'
+import { IssueFormPage } from '../features/issues/IssueFormPage'
+import { IssueListPage } from '../features/issues/IssueListPage'
 import { ItemFormPage } from '../features/items/ItemFormPage'
 import { ItemListPage } from '../features/items/ItemListPage'
 import { ItemPage } from '../features/items/ItemPage'
+import { MaterialRequisitionFormPage } from '../features/materialRequisitions/MaterialRequisitionFormPage'
+import { MaterialRequisitionListPage } from '../features/materialRequisitions/MaterialRequisitionListPage'
+import { MaterialRequisitionPage } from '../features/materialRequisitions/MaterialRequisitionPage'
+import { OrderFormPage } from '../features/orders/OrderFormPage'
+import { OrderListPage } from '../features/orders/OrderListPage'
+import { OrderPage } from '../features/orders/OrderPage'
 import { ProjectFormPage } from '../features/projects/ProjectFormPage'
 import { ProjectPage } from '../features/projects/ProjectPage'
 import { ProjectsPage } from '../features/projects/ProjectsPage'
+import { ReceiptFormPage } from '../features/receipts/ReceiptFormPage'
+import { ReceiptListPage } from '../features/receipts/ReceiptListPage'
+import { ReceiptPage } from '../features/receipts/ReceiptPage'
 import { RequisitionFormPage } from '../features/requisitions/RequisitionFormPage'
 import { RequisitionListPage } from '../features/requisitions/RequisitionListPage'
 import { RequisitionPage } from '../features/requisitions/RequisitionPage'
+import { StockAgingPage } from '../features/stock/StockAgingPage'
+import { StockMovementsPage } from '../features/stock/StockMovementsPage'
+import { StockPage } from '../features/stock/StockPage'
+import { InTransitPage } from '../features/transfers/InTransitPage'
+import { TransferFormPage } from '../features/transfers/TransferFormPage'
+import { TransferListPage } from '../features/transfers/TransferListPage'
+import { TransferPage } from '../features/transfers/TransferPage'
 import { VendorFormPage } from '../features/vendors/VendorFormPage'
 import { VendorListPage } from '../features/vendors/VendorListPage'
 import { VendorPage } from '../features/vendors/VendorPage'
@@ -74,6 +103,62 @@ export function App() {
             <Route path="new" element={<RequisitionFormPage />} />
             <Route path=":id" element={<RequisitionPage />} />
             <Route path=":id/edit" element={<RequisitionFormPage />} />
+          </Route>
+          <Route path="hq-budgets">
+            <Route index element={<HQBudgetListPage />} />
+            <Route path="new" element={<HQBudgetFormPage />} />
+            <Route path=":id" element={<HQBudgetPage />} />
+            <Route path=":id/edit" element={<HQBudgetFormPage />} />
+          </Route>
+          <Route path="hq-requisitions">
+            <Route index element={<HQRequisitionListPage />} />
+            <Route path="new" element={<HQRequisitionFormPage />} />
+            <Route path=":id" element={<HQRequisitionPage />} />
+            <Route path=":id/edit" element={<HQRequisitionFormPage />} />
+          </Route>
+          <Route path="purchase-orders">
+            <Route index element={<OrderListPage />} />
+            <Route path="new" element={<OrderFormPage />} />
+            <Route path=":id" element={<OrderPage />} />
+            <Route path=":id/edit" element={<OrderFormPage />} />
+            <Route path=":id/amend" element={<OrderFormPage amend />} />
+          </Route>
+          <Route path="goods-receipts">
+            <Route index element={<ReceiptListPage />} />
+            <Route path="new" element={<ReceiptFormPage />} />
+            <Route path=":id" element={<ReceiptPage />} />
+          </Route>
+          <Route path="material-requisitions">
+            <Route index element={<MaterialRequisitionListPage />} />
+            <Route path="new" element={<MaterialRequisitionFormPage />} />
+            <Route path=":id" element={<MaterialRequisitionPage />} />
+            <Route path=":id/edit" element={<MaterialRequisitionFormPage />} />
+          </Route>
+          <Route path="transfers">
+            <Route index element={<TransferListPage />} />
+            <Route path="in-transit" element={<InTransitPage />} />
+            <Route path="new" element={<TransferFormPage />} />
+            <Route path=":id" element={<TransferPage />} />
+            <Route path=":id/edit" element={<TransferFormPage />} />
+          </Route>
+          <Route path="material-issues">
+            <Route index element={<IssueListPage />} />
+            <Route path="new" element={<IssueFormPage />} />
+          </Route>
+          <Route path="stock-counts">
+            <Route index element={<CountListPage />} />
+            <Route path=":id" element={<CountPage />} />
+          </Route>
+          <Route path="stock-adjustments">
+            <Route index element={<AdjustmentListPage />} />
+            <Route path="new" element={<AdjustmentFormPage />} />
+            <Route path=":id" element={<AdjustmentPage />} />
+            <Route path=":id/edit" element={<AdjustmentFormPage />} />
+          </Route>
+          <Route path="stock">
+            <Route index element={<StockPage />} />
+            <Route path="aging" element={<StockAgingPage />} />
+            <Route path=":warehouseId/:itemId" element={<StockMovementsPage />} />
           </Route>
           {MENU.flatMap((g) => g.items).filter((i) => i.planned).map((i) => <Route key={i.path} path={i.path} element={<PlannedPage item={i} />} />)}
           <Route path="*" element={<Empty>ไม่พบหน้านี้</Empty>} />
