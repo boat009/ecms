@@ -62,7 +62,7 @@ make erd      # สร้าง docs/er ใหม่หลังแก้ migrat
 
 เทสต์ที่ใช้ฐานข้อมูลจะถูกข้ามถ้าไม่ได้ตั้ง `TEST_DATABASE_URL` คำสั่ง `make test` ตั้งให้แล้ว
 
-ตรวจแล้วบน PostgreSQL 16 ส่วน PostgreSQL 17, Docker Compose, Dockerfile, คำสั่งใน Makefile และ GitHub Actions
+เทสต์ผ่านแล้วบน PostgreSQL 16 และ 17 (GitHub Actions) ส่วน Docker Compose, Dockerfile และคำสั่งใน Makefile
 เขียนไว้แล้วแต่ยังไม่เคยรันจริง
 
 ## ค่าตั้งของ Production
