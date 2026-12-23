@@ -13,12 +13,28 @@ import { ContractListPage } from '../features/contracts/ContractListPage'
 import { ContractPage } from '../features/contracts/ContractPage'
 import { CountListPage } from '../features/counts/CountListPage'
 import { CountPage } from '../features/counts/CountPage'
+import { EquipmentPage } from '../features/equipment/EquipmentPage'
+import { EquipmentTransferFormPage } from '../features/equipment/EquipmentTransferFormPage'
+import { EquipmentTransferListPage } from '../features/equipment/EquipmentTransferListPage'
+import { EquipmentTransferPage } from '../features/equipment/EquipmentTransferPage'
+import { LossFormPage } from '../features/equipment/LossFormPage'
+import { LossListPage } from '../features/equipment/LossListPage'
+import { LossPage } from '../features/equipment/LossPage'
+import { RentalRateFormPage } from '../features/equipment/RentalRateFormPage'
+import { RentalRateListPage } from '../features/equipment/RentalRateListPage'
+import { RentalRatePage } from '../features/equipment/RentalRatePage'
 import { HQBudgetFormPage } from '../features/hqBudgets/HQBudgetFormPage'
 import { HQBudgetListPage } from '../features/hqBudgets/HQBudgetListPage'
 import { HQBudgetPage } from '../features/hqBudgets/HQBudgetPage'
 import { HQRequisitionFormPage } from '../features/hqRequisitions/HQRequisitionFormPage'
 import { HQRequisitionListPage } from '../features/hqRequisitions/HQRequisitionListPage'
 import { HQRequisitionPage } from '../features/hqRequisitions/HQRequisitionPage'
+import { InspectionFormPage } from '../features/inspections/InspectionFormPage'
+import { InspectionListPage } from '../features/inspections/InspectionListPage'
+import { InspectionPage } from '../features/inspections/InspectionPage'
+import { IpcFormPage } from '../features/ipcs/IpcFormPage'
+import { IpcListPage } from '../features/ipcs/IpcListPage'
+import { IpcPage } from '../features/ipcs/IpcPage'
 import { IssueFormPage } from '../features/issues/IssueFormPage'
 import { IssueListPage } from '../features/issues/IssueListPage'
 import { ItemFormPage } from '../features/items/ItemFormPage'
@@ -41,6 +57,9 @@ import { ReportPage } from '../features/reports/ReportPage'
 import { RequisitionFormPage } from '../features/requisitions/RequisitionFormPage'
 import { RequisitionListPage } from '../features/requisitions/RequisitionListPage'
 import { RequisitionPage } from '../features/requisitions/RequisitionPage'
+import { SafetyFormPage } from '../features/safety/SafetyFormPage'
+import { SafetyListPage } from '../features/safety/SafetyListPage'
+import { SafetyPage } from '../features/safety/SafetyPage'
 import { BaselineFormPage } from '../features/schedule/BaselineFormPage'
 import { BaselineListPage } from '../features/schedule/BaselineListPage'
 import { BaselinePage } from '../features/schedule/BaselinePage'
@@ -48,10 +67,20 @@ import { TimelinePage } from '../features/schedule/TimelinePage'
 import { StockAgingPage } from '../features/stock/StockAgingPage'
 import { StockMovementsPage } from '../features/stock/StockMovementsPage'
 import { StockPage } from '../features/stock/StockPage'
+import { ReleasePage } from '../features/subcontracts/ReleasePage'
+import { SubcontractFormPage } from '../features/subcontracts/SubcontractFormPage'
+import { SubcontractListPage } from '../features/subcontracts/SubcontractListPage'
+import { SubcontractPage } from '../features/subcontracts/SubcontractPage'
+import { TimesheetFormPage } from '../features/timesheets/TimesheetFormPage'
+import { TimesheetListPage } from '../features/timesheets/TimesheetListPage'
+import { TimesheetPage } from '../features/timesheets/TimesheetPage'
 import { InTransitPage } from '../features/transfers/InTransitPage'
 import { TransferFormPage } from '../features/transfers/TransferFormPage'
 import { TransferListPage } from '../features/transfers/TransferListPage'
 import { TransferPage } from '../features/transfers/TransferPage'
+import { VariationFormPage } from '../features/variations/VariationFormPage'
+import { VariationListPage } from '../features/variations/VariationListPage'
+import { VariationPage } from '../features/variations/VariationPage'
 import { VendorFormPage } from '../features/vendors/VendorFormPage'
 import { VendorListPage } from '../features/vendors/VendorListPage'
 import { VendorPage } from '../features/vendors/VendorPage'
@@ -178,6 +207,64 @@ export function App() {
             <Route index element={<StockPage />} />
             <Route path="aging" element={<StockAgingPage />} />
             <Route path=":warehouseId/:itemId" element={<StockMovementsPage />} />
+          </Route>
+          <Route path="subcontracts">
+            <Route index element={<SubcontractListPage />} />
+            <Route path="new" element={<SubcontractFormPage />} />
+            <Route path=":id" element={<SubcontractPage />} />
+            <Route path=":id/edit" element={<SubcontractFormPage />} />
+            <Route path=":id/amend" element={<SubcontractFormPage amend />} />
+          </Route>
+          <Route path="ipcs">
+            <Route index element={<IpcListPage />} />
+            <Route path="new" element={<IpcFormPage />} />
+            <Route path=":id" element={<IpcPage />} />
+            <Route path=":id/edit" element={<IpcFormPage />} />
+          </Route>
+          <Route path="retention-releases/:id" element={<ReleasePage />} />
+          <Route path="variation-orders">
+            <Route index element={<VariationListPage />} />
+            <Route path="new" element={<VariationFormPage />} />
+            <Route path=":id" element={<VariationPage />} />
+            <Route path=":id/edit" element={<VariationFormPage />} />
+          </Route>
+          <Route path="inspections">
+            <Route index element={<InspectionListPage />} />
+            <Route path="new" element={<InspectionFormPage />} />
+            <Route path=":id" element={<InspectionPage />} />
+            <Route path=":id/edit" element={<InspectionFormPage />} />
+          </Route>
+          <Route path="safety-reports">
+            <Route index element={<SafetyListPage />} />
+            <Route path="new" element={<SafetyFormPage />} />
+            <Route path=":id" element={<SafetyPage />} />
+          </Route>
+          <Route path="timesheets">
+            <Route index element={<TimesheetListPage />} />
+            <Route path="new" element={<TimesheetFormPage />} />
+            <Route path=":id" element={<TimesheetPage />} />
+            <Route path=":id/edit" element={<TimesheetFormPage />} />
+          </Route>
+          <Route path="equipment">
+            <Route index element={<EquipmentPage />} />
+            <Route path="transfers">
+              <Route index element={<EquipmentTransferListPage />} />
+              <Route path="new" element={<EquipmentTransferFormPage />} />
+              <Route path=":id" element={<EquipmentTransferPage />} />
+              <Route path=":id/edit" element={<EquipmentTransferFormPage />} />
+            </Route>
+            <Route path="losses">
+              <Route index element={<LossListPage />} />
+              <Route path="new" element={<LossFormPage />} />
+              <Route path=":id" element={<LossPage />} />
+              <Route path=":id/edit" element={<LossFormPage />} />
+            </Route>
+            <Route path="rates">
+              <Route index element={<RentalRateListPage />} />
+              <Route path="new" element={<RentalRateFormPage />} />
+              <Route path=":id" element={<RentalRatePage />} />
+              <Route path=":id/edit" element={<RentalRateFormPage />} />
+            </Route>
           </Route>
           {MENU.flatMap((g) => g.items).filter((i) => i.planned).map((i) => <Route key={i.path} path={i.path} element={<PlannedPage item={i} />} />)}
           <Route path="*" element={<Empty>ไม่พบหน้านี้</Empty>} />

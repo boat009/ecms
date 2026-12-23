@@ -8,6 +8,9 @@ import { Empty, ErrorNote, Field, Loading, PageHeader } from '../../components/u
 import { sum } from '../../lib/decimal'
 import { formatBaht, formatDate, formatQty, todayInBangkok } from '../../lib/format'
 
+/** อุปกรณ์หมุนเวียนใช้คลังระหว่างทางเดียวกัน แต่มีหน้าเอกสารของตัวเอง */
+const movementPath = (x: { transferId: string; reusable: boolean }) => `${x.reusable ? '/equipment/transfers' : '/transfers'}/${x.transferId}`
+
 export function InTransitPage() {
   const me = useMe()
   const [asOf, setAsOf] = useState(todayInBangkok())
@@ -25,7 +28,7 @@ export function InTransitPage() {
       {!!list.data?.length && (
         <Table rows={list.data} rowKey={(x) => x.transferId + x.itemCode}
           columns={[
-            { head: 'ใบโอน', cell: (x) => <Link to={`/transfers/${x.transferId}`}>{x.docNo}</Link> },
+            { head: 'ใบโอน', cell: (x) => <Link to={movementPath(x)}>{x.docNo}</Link> },
             { head: 'เส้นทาง', cell: (x) => <>{x.fromName}<div className="muted">ไป {x.toName}</div></> },
             { head: 'สินค้า', cell: (x) => <ItemCell name={x.itemName} code={x.itemCode} /> },
             { head: 'จำนวน', num: true, cell: (x) => `${formatQty(x.qty)} ${x.unit}` },
@@ -39,7 +42,7 @@ export function InTransitPage() {
           <h2>ของขาดจากการรับโอน</h2>
           <Table rows={missing.data} rowKey={(d) => d.id}
             columns={[
-              { head: 'ใบโอน', cell: (d) => <><Link to={`/transfers/${d.transferId}`}>{d.docNo}</Link><div className="muted">{d.fromName} ไป {d.toName}</div></> },
+              { head: 'ใบโอน', cell: (d) => <><Link to={movementPath(d)}>{d.docNo}</Link><div className="muted">{d.fromName} ไป {d.toName}</div></> },
               { head: 'สินค้า', cell: (d) => <ItemCell name={d.itemName} code={d.itemCode} /> },
               { head: 'ขาด', num: true, cell: (d) => `${formatQty(d.missingQty)} ${d.unit}` },
               !me.hidesCost && { head: 'มูลค่า (บาท)', num: true, cell: (d) => d.value && formatBaht(d.value) },

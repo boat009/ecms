@@ -16,6 +16,17 @@ const PATHS: Record<string, string> = {
   WRITE_DOWN: '/stock-adjustments',
   REBASELINE: '/timeline/baselines',
   DAILY_REPORT: '/daily-reports',
+  SUBCON_CONTRACT: '/subcontracts',
+  SUBCON_IPC: '/ipcs',
+  RETENTION_RELEASE: '/retention-releases',
+  VO: '/variation-orders',
+  UNAPPROVED_VO: '/variation-orders',
+  REWORK: '/variation-orders',
+  INSPECTION: '/inspections',
+  TIMESHEET: '/timesheets',
+  EQUIPMENT_REQUEST: '/equipment/transfers',
+  EQUIPMENT_LOSS: '/equipment/losses',
+  RENTAL_RATE: '/equipment/rates',
 }
 
 export const docPath = (docType: string, docId: string) => `${PATHS[docType] ?? '/approvals'}/${docId}`

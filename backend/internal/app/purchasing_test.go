@@ -114,7 +114,7 @@ func (e *env) approvedPO(body m) order {
 func (e *env) approveAll(path string) {
 	e.t.Helper()
 	for range 2 {
-		for _, who := range []string{pm, pmB, seniorPM, procMgr, whsMgr, costMgr, accMgr, cfo, md} {
+		for _, who := range []string{pm, pmB, seniorPM, procMgr, whsMgr, costMgr, qsMgr, accMgr, cfo, md} {
 			c := e.login(who, true)
 			var d struct{ Route *struct{ CanDecide bool } }
 			if status, _ := c.send("GET", path, nil, nil); status != 200 {

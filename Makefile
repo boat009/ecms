@@ -12,7 +12,7 @@ setup:
 	docker compose up -d --wait db
 	cd backend && MIGRATE_DATABASE_URL="$(OWNER_URL)" go run ./cmd/migrate up
 	docker compose exec -T db psql -U postgres -d ecms < deploy/dev-roles.sql
-	cd backend && APP_ENV=development MIGRATE_DATABASE_URL="$(OWNER_URL)" go run ./cmd/migrate seed-dev
+	cd backend && APP_ENV=development DATA_KEYS="$(DEV_DATA_KEYS)" MIGRATE_DATABASE_URL="$(OWNER_URL)" go run ./cmd/migrate seed-dev
 	cd frontend && npm ci
 
 api:

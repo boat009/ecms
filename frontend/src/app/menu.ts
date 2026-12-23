@@ -22,7 +22,7 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
       { path: '/daily-reports', label: 'รายงานประจำวัน', resource: 'timeline' },
       { path: '/boq', label: 'BOQ และ Control Budget', resource: 'boq' },
       { path: '/wbs', label: 'รหัส WBS', resource: 'wbs' },
-      { path: '/variation-orders', label: 'งานเพิ่ม-ลด (VO)', resource: 'vo', planned: 'FR-4.1' },
+      { path: '/variation-orders', label: 'งานเพิ่ม-ลด (VO)', resource: 'vo', creators: true },
     ],
   },
   {
@@ -32,7 +32,16 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
       { path: '/hq-requisitions', label: 'ใบขอซื้อเติมคลัง HQ', resource: 'hq_pr' },
       { path: '/purchase-orders', label: 'ใบสั่งซื้อ', resource: 'po' },
       { path: '/vendors', label: 'คู่ค้า', resource: 'vendor', creators: true },
-      { path: '/subcontracts', label: 'ผู้รับเหมาช่วงและ IPC', resource: 'subcon_ipc', planned: 'FR-3.6' },
+      { path: '/subcontracts', label: 'สัญญาผู้รับเหมาช่วง', resource: 'subcon_contract', creators: true },
+      { path: '/ipcs', label: 'งวดงานผู้รับเหมาช่วง (IPC)', resource: 'subcon_ipc' },
+    ],
+  },
+  {
+    group: 'หน้างาน',
+    items: [
+      { path: '/inspections', label: 'ตรวจคุณภาพ (QC)', resource: 'inspection' },
+      { path: '/safety-reports', label: 'ความปลอดภัย', resource: 'safety' },
+      { path: '/timesheets', label: 'ลงเวลาแรงงานและเครื่องจักร', resource: 'timesheet' },
     ],
   },
   {
@@ -45,6 +54,7 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
       { path: '/material-issues', label: 'เบิกใช้หน้างาน', resource: 'stock' },
       { path: '/stock-counts', label: 'ตรวจนับ', resource: 'stock' },
       { path: '/stock-adjustments', label: 'ของสูญหายและค่าเผื่อ', resource: 'stock' },
+      { path: '/equipment', label: 'อุปกรณ์หมุนเวียน', resource: 'equipment' },
       { path: '/hq-budgets', label: 'งบคลังกลาง', resource: 'hq_budget' },
       { path: '/items', label: 'รหัสสินค้า', resource: 'item' },
     ],

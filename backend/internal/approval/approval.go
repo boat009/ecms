@@ -3,6 +3,7 @@
 package approval
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -44,6 +45,7 @@ var (
 
 type Submission struct {
 	DocType       string
+	RuleType      string // ชนิดเอกสารในตาราง TOA เมื่อเอกสารหลายชนิดใช้เส้นทางเดียวกัน ว่างแปลว่าใช้ DocType
 	DocID         uuid.UUID
 	DocNo         string
 	Title         string
@@ -91,7 +93,7 @@ func (s *Service) Submit(ctx context.Context, tx pgx.Tx, in Submission) error {
 	if s.handlers[in.DocType] == nil {
 		return errors.New("no approval handler registered for " + in.DocType)
 	}
-	ruleID, code, err := findRule(ctx, tx, in.DocType, in.Variant, in.RoutedAmount)
+	ruleID, code, err := findRule(ctx, tx, cmp.Or(in.RuleType, in.DocType), in.Variant, in.RoutedAmount)
 	if err != nil {
 		return err
 	}

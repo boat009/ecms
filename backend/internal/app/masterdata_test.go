@@ -154,8 +154,8 @@ func TestItemMaster(t *testing.T) {
 	}
 	var active []struct{ ID string }
 	padm.do("GET", "/api/v1/items", nil, 200, &active)
-	if len(active) != 3 {
-		t.Errorf("active items = %d, want 3", len(active))
+	if len(active) != 4 {
+		t.Errorf("active items = %d, want 4", len(active))
 	}
 }
 

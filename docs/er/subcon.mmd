@@ -1,10 +1,24 @@
 erDiagram
+  contract_commitments {
+    uuid contract_id PK,FK
+    uuid wbs_id PK,FK
+    numeric amount 
+  }
   contract_lines {
     uuid id PK
     uuid contract_id FK
     uuid wbs_id FK
     text description 
     numeric amount 
+    integer line_no 
+  }
+  contract_revisions {
+    uuid contract_id PK,FK
+    integer revision PK
+    jsonb snapshot 
+    text reason 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
   }
   contracts {
     uuid id PK
@@ -23,11 +37,14 @@ erDiagram
     uuid created_by FK
     timestamp_with_time_zone created_at 
     integer version 
+    integer revision 
+    text close_reason 
   }
   ipc_lines {
     uuid ipc_id PK,FK
     uuid contract_line_id PK,FK
     numeric amount 
+    numeric cumulative_pct 
   }
   ipcs {
     uuid id PK
@@ -47,6 +64,8 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    integer version 
+    text note 
   }
   retention_releases {
     uuid id PK
@@ -56,9 +75,15 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    uuid project_id FK
+    text note 
+    integer version 
   }
+  "project.wbs_codes" ||--o{ contract_commitments : "wbs_id"
+  contracts ||--o{ contract_commitments : "contract_id"
   "project.wbs_codes" ||--o{ contract_lines : "wbs_id"
   contracts ||--o{ contract_lines : "contract_id"
+  contracts ||--o{ contract_revisions : "contract_id"
   "procurement.vendors" ||--o{ contracts : "vendor_id"
   "project.projects" ||--o{ contracts : "project_id"
   contract_lines ||--o{ ipc_lines : "contract_line_id"
@@ -66,4 +91,5 @@ erDiagram
   "project.projects" ||--o{ ipcs : "project_id"
   "site.inspection_requests" |o--o{ ipcs : "inspection_id"
   contracts ||--o{ ipcs : "contract_id"
+  "project.projects" ||--o{ retention_releases : "project_id"
   contracts ||--o{ retention_releases : "contract_id"

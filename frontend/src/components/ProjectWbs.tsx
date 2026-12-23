@@ -1,5 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
-import { api, unwrap } from '../api/client'
+import { useProjects, useProjectWbs } from '../features/projects/useProjects'
 import { ErrorNote, Field } from './ui'
 
 export interface ProjectWbsValue {
@@ -16,21 +15,11 @@ export function ProjectWbsFields({ value, onChange, fields, names = { projectId:
   prefix?: string
 }) {
   const { projectId, wbsId } = value
-  const projects = useQuery({ queryKey: ['projects'], queryFn: () => unwrap(api.GET('/api/v1/projects')) })
-  const wbs = useQuery({
-    queryKey: ['wbs', projectId],
-    queryFn: () => unwrap(api.GET('/api/v1/projects/{id}/wbs', { params: { path: { id: projectId } } })),
-    enabled: projectId !== '',
-  })
+  const wbs = useProjectWbs(projectId)
   return (
     <>
-      <ErrorNote error={projects.error ?? wbs.error} />
-      <Field label={`${prefix}โครงการ`} error={fields[names.projectId]}>
-        <select value={projectId} onChange={(e) => onChange({ projectId: e.target.value, wbsId: '' })} required>
-          <option value="">เลือกโครงการ</option>
-          {projects.data?.map((p) => <option key={p.id} value={p.id}>{p.code} {p.name}</option>)}
-        </select>
-      </Field>
+      <ErrorNote error={wbs.error} />
+      <ProjectField label={`${prefix}โครงการ`} value={projectId} onChange={(id) => onChange({ projectId: id, wbsId: '' })} error={fields[names.projectId]} />
       <Field label={`${prefix}WBS`} error={fields[names.wbsId]}>
         <select value={wbsId} onChange={(e) => onChange({ projectId, wbsId: e.target.value })} disabled={!projectId} required>
           <option value="">{projectId ? 'เลือก WBS' : 'เลือกโครงการก่อน'}</option>
@@ -38,5 +27,31 @@ export function ProjectWbsFields({ value, onChange, fields, names = { projectId:
         </select>
       </Field>
     </>
+  )
+}
+
+export function ProjectField({ label = 'โครงการ', value, onChange, error, disabled = false }: { label?: string; value: string; onChange: (id: string) => void; error?: string | undefined; disabled?: boolean }) {
+  const projects = useProjects()
+  return (
+    <>
+      <ErrorNote error={projects.error} />
+      <Field label={label} error={error}>
+        <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} required>
+          <option value="">เลือกโครงการ</option>
+          {projects.data?.map((p) => <option key={p.id} value={p.id}>{p.code} {p.name}</option>)}
+        </select>
+      </Field>
+    </>
+  )
+}
+
+/** ช่องเลือก WBS ในบรรทัดของฟอร์มที่เลือกโครงการไว้แล้ว */
+export function WbsSelect({ projectId, value, onChange }: { projectId: string; value: string; onChange: (id: string) => void }) {
+  const wbs = useProjectWbs(projectId)
+  return (
+    <select value={value} disabled={!projectId} onChange={(e) => onChange(e.target.value)} required>
+      <option value="">{projectId ? 'เลือก WBS' : 'เลือกโครงการก่อน'}</option>
+      {wbs.data?.map((w) => <option key={w.id} value={w.id}>{w.code} {w.name}</option>)}
+    </select>
   )
 }

@@ -4871,6 +4871,2648 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subcontracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการสัญญาผู้รับเหมาช่วง */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SubcontractSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างสัญญาผู้รับเหมาช่วง */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubcontractInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subcontract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subcontracts/contractors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รหัสและชื่อผู้รับเหมาช่วงที่เปิดใช้งาน */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subcontractor"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subcontracts/billable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** สัญญาที่ยังทำงานอยู่ พร้อมผลงานสะสมและผลตรวจที่ใช้เบิกงวดได้ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillableSubcontract"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subcontracts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดสัญญาผู้รับเหมาช่วง */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subcontract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubcontractInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subcontract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subcontracts/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม TOA 5 หรือ 6 เมื่อเกินงบ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subcontract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subcontracts/{id}/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** แก้สัญญาที่อนุมัติแล้วและส่งอนุมัติใหม่ทั้งรอบ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubcontractInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subcontract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subcontracts/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกฉบับร่าง หรือถอนการแก้ไข */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subcontract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subcontracts/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกสัญญาที่ยังไม่เบิกงวดและคืนงบ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"] & {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subcontract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subcontracts/{id}/short-close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ปิดยอดงานที่เหลือและคืนงบ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"] & {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subcontract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subcontracts/{id}/retention-releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** สร้างใบคืนเงินประกันผลงาน */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RetentionReleaseInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RetentionRelease"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipcs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการใบเบิกงวด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IPCSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างใบเบิกงวด */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["IPCInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IPC"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipcs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดใบเบิกงวด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IPC"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["IPCInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IPC"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipcs/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม TOA 7 ต้องมีผลตรวจ QC และไม่มี NCR ค้าง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IPC"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipcs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IPC"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/retention-releases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดใบคืนเงินประกัน */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RetentionRelease"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RetentionReleaseInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RetentionRelease"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/retention-releases/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม TOA 12 หลังพ้นประกัน */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RetentionRelease"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variation-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการงานเพิ่ม-ลดและงานแก้ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VariationSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างงานเพิ่ม-ลดและงานแก้ */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VariationInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Variation"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variation-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดงานเพิ่ม-ลดและงานแก้ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Variation"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VariationInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Variation"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variation-orders/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม TOA 9 หรือ 10 สำหรับงานแก้ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Variation"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variation-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Variation"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variation-orders/{id}/client-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** บันทึกผลจากลูกค้า ถ้าอนุมัติจะปรับงบ มูลค่าสัญญา และวันส่งมอบ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClientDecisionInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Variation"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variation-orders/{id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** เสนอประมาณการ Unapproved VO ตาม TOA 21 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClaimInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Variation"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการใบตรวจ QC */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างใบตรวจ QC */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InspectionInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Inspection"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดใบตรวจ QC */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Inspection"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InspectionInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Inspection"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งผลตรวจให้ PM อนุมัติ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Inspection"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{id}/close-ncr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ปิด NCR หลังตรวจการแก้ไข */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"] & {
+                        correctiveAction: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Inspection"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์รูป */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** ส่งรูปจากกล้องในแอป ส่งซ้ำได้ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        meta: components["schemas"]["PhotoMeta"];
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /** ลบรูปก่อนเอกสารถูกส่งหรือปิด */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการรายงานความปลอดภัย */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SafetySummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** บันทึกจุดเสี่ยง id สร้างจากแอป เสี่ยงสูงแจ้ง PM ทันที */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SafetyInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SafetyReport"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดรายงานความปลอดภัย */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SafetyReport"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-reports/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ปิดจุดเสี่ยงหลังแก้ไข */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        actionTaken: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SafetyReport"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-reports/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์รูป */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** ส่งรูปจากกล้องในแอป ส่งซ้ำได้ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        meta: components["schemas"]["PhotoMeta"];
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /** ลบรูปก่อนเอกสารถูกส่งหรือปิด */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** คนงานและเครื่องจักรจาก HR Feed ไม่มีอัตราค่าจ้าง */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Worker"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการใบลงเวลา */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimesheetSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างใบลงเวลา */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TimesheetInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Timesheet"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดใบลงเวลา */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Timesheet"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TimesheetInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Timesheet"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งให้ PM อนุมัติ เมื่ออนุมัติจะลงต้นทุนตาม WBS */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Timesheet"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Timesheet"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-holdings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ทะเบียนอุปกรณ์หมุนเวียนรายไซต์ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentHolding"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการใบยืมและใบคืนอุปกรณ์ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentTransferSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างใบยืมและใบคืนอุปกรณ์ */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EquipmentTransferInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-transfers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดใบยืมและใบคืนอุปกรณ์ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EquipmentTransferInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-transfers/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งใบยืมอนุมัติตาม TOA 24 หรือ 2 เมื่อค่าเช่าประมาณการเกินงบ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-transfers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกและปล่อยจอง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-transfers/{id}/inspection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** QC บันทึกผลประเมินสภาพก่อนส่งคืน */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"] & {
+                        passed: boolean;
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-transfers/{id}/ship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** จัดส่งจากคลัง HQ หรือส่งคืนจากไซต์ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"] & {
+                        /** Format: date */
+                        documentDate: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-transfers/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** รับอุปกรณ์ปลายทาง ค่าเช่าเริ่มและจบด้วยวันที่รับ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EquipmentReceiptInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-losses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการรายงานอุปกรณ์สูญหายหรือชำรุด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentLoss"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างรายงานอุปกรณ์สูญหายหรือชำรุด */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EquipmentLossInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentLossDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-losses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดรายงานอุปกรณ์สูญหายหรือชำรุด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentLossDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EquipmentLossInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentLossDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-losses/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม TOA 10 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentLossDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rental-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการอัตราค่าเช่าอุปกรณ์ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RentalRate"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างอัตราค่าเช่าอุปกรณ์ */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RentalRateInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RentalRateDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rental-rates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดอัตราค่าเช่าอุปกรณ์ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RentalRateDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RentalRateInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RentalRateDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rental-rates/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งให้ MD อนุมัติ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RentalRateDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6067,6 +8709,8 @@ export interface components {
             unit: string;
             qty: components["schemas"]["Decimal"];
             value: components["schemas"]["NullableDecimal"];
+            /** @description อุปกรณ์หมุนเวียน เปิดที่หน้าอุปกรณ์แทนหน้าใบโอน */
+            reusable: boolean;
             /** Format: date */
             shippedOn: string;
         };
@@ -6085,6 +8729,7 @@ export interface components {
             value: components["schemas"]["NullableDecimal"];
             /** Format: uuid */
             adjustmentId: string | null;
+            reusable: boolean;
             /** Format: date-time */
             resolvedAt: string | null;
         };
@@ -6219,6 +8864,664 @@ export interface components {
         Adjustment: components["schemas"]["AdjustmentSummary"] & {
             canEdit: boolean;
             route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        SubcontractLineInput: {
+            /** Format: uuid */
+            id?: string | null;
+            /** Format: uuid */
+            wbsId: string;
+            description: string;
+            amount: components["schemas"]["Decimal"];
+        };
+        SubcontractInput: {
+            /** Format: uuid */
+            projectId: string;
+            /** Format: uuid */
+            vendorId: string;
+            scope: string;
+            advancePct: components["schemas"]["Decimal"];
+            retentionPct: components["schemas"]["Decimal"];
+            vatPct: components["schemas"]["Decimal"];
+            whtPct: components["schemas"]["Decimal"];
+            /** Format: date */
+            warrantyUntil?: string | null;
+            lines: components["schemas"]["SubcontractLineInput"][];
+            reason?: string;
+        };
+        SubcontractSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            revision: number;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            vendorName: string;
+            scope: string;
+            total: components["schemas"]["Decimal"];
+            certified: components["schemas"]["Decimal"];
+            overBudget: boolean;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED" | "PARTIALLY_CERTIFIED" | "CLOSED" | "SHORT_CLOSED" | "VOIDED" | "CANCELLED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        SubcontractLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            wbsId: string;
+            wbsCode: string;
+            wbsName: string;
+            description: string;
+            amount: components["schemas"]["Decimal"];
+            certified: components["schemas"]["Decimal"];
+        };
+        SubcontractRevision: {
+            revision: number;
+            total: components["schemas"]["Decimal"];
+            reason: string;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        SubcontractBudget: {
+            wbsCode: string;
+            wbsName: string;
+            remaining: components["schemas"]["Decimal"];
+            required: components["schemas"]["Decimal"];
+        };
+        Subcontract: components["schemas"]["SubcontractSummary"] & {
+            /** Format: uuid */
+            vendorId: string;
+            advancePct: components["schemas"]["Decimal"];
+            retentionPct: components["schemas"]["Decimal"];
+            vatPct: components["schemas"]["Decimal"];
+            whtPct: components["schemas"]["Decimal"];
+            /** Format: date */
+            warrantyUntil: string | null;
+            closeReason: string | null;
+            version: number;
+            advanceLeft: components["schemas"]["Decimal"];
+            retentionHeld: components["schemas"]["Decimal"];
+            retentionReleasable: components["schemas"]["Decimal"];
+            lines: components["schemas"]["SubcontractLine"][];
+            revisions: components["schemas"]["SubcontractRevision"][];
+            certificates: components["schemas"]["IPCSummary"][];
+            releases: components["schemas"]["RetentionReleaseSummary"][];
+            budget: components["schemas"]["SubcontractBudget"][];
+            actions: ("EDIT" | "CANCEL" | "SUBMIT" | "WITHDRAW_AMENDMENT" | "AMEND" | "VOID" | "SHORT_CLOSE" | "CREATE_IPC" | "RELEASE_RETENTION")[];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        Subcontractor: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+        };
+        IPCLineInput: {
+            /** Format: uuid */
+            contractLineId: string;
+            cumulativePct: components["schemas"]["Decimal"];
+        };
+        IPCInput: {
+            /** Format: uuid */
+            contractId: string;
+            /** Format: uuid */
+            inspectionId?: string | null;
+            /** Format: date */
+            documentDate: string;
+            note?: string;
+            lines: components["schemas"]["IPCLineInput"][];
+        };
+        IPCSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            contractId: string;
+            contractDocNo: string;
+            projectCode: string;
+            projectName: string;
+            vendorName: string;
+            periodNo: number;
+            /** Format: date */
+            documentDate: string;
+            gross: components["schemas"]["NullableDecimal"];
+            net: components["schemas"]["NullableDecimal"];
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "CERTIFIED" | "POSTED_TO_AP" | "CANCELLED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        IPCLine: {
+            /** Format: uuid */
+            contractLineId: string;
+            wbsCode: string;
+            description: string;
+            cumulativePct: components["schemas"]["Decimal"];
+            amount: components["schemas"]["NullableDecimal"];
+        };
+        IPC: components["schemas"]["IPCSummary"] & {
+            /** Format: uuid */
+            inspectionId: string | null;
+            inspectionDocNo: string | null;
+            advance: components["schemas"]["NullableDecimal"];
+            retention: components["schemas"]["NullableDecimal"];
+            vat: components["schemas"]["NullableDecimal"];
+            wht: components["schemas"]["NullableDecimal"];
+            /** Format: date */
+            postingDate: string | null;
+            /** Format: date */
+            dueDate: string | null;
+            note: string;
+            version: number;
+            lines: components["schemas"]["IPCLine"][];
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        BillableLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            wbsId: string;
+            wbsCode: string;
+            description: string;
+            certifiedPct: components["schemas"]["Decimal"];
+            amount: components["schemas"]["NullableDecimal"];
+            certified: components["schemas"]["NullableDecimal"];
+        };
+        BillableInspection: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            description: string;
+            /** @enum {string} */
+            status: "QC_PASSED" | "NCR_CLOSED";
+        };
+        BillableSubcontract: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            vendorName: string;
+            scope: string;
+            openIpc: boolean;
+            openNcr: boolean;
+            lines: components["schemas"]["BillableLine"][];
+            inspections: components["schemas"]["BillableInspection"][];
+        };
+        RetentionReleaseInput: {
+            amount: components["schemas"]["Decimal"];
+            note?: string;
+        };
+        RetentionReleaseSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            contractId: string;
+            contractDocNo: string;
+            projectCode: string;
+            vendorName: string;
+            amount: components["schemas"]["Decimal"];
+            note: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RetentionRelease: components["schemas"]["RetentionReleaseSummary"] & {
+            /** Format: date */
+            warrantyUntil: string | null;
+            version: number;
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        VariationLineInput: {
+            /** Format: uuid */
+            wbsId: string;
+            description: string;
+            selling: components["schemas"]["Decimal"];
+            control: components["schemas"]["Decimal"];
+        };
+        VariationInput: {
+            /** Format: uuid */
+            projectId: string;
+            /** @enum {string} */
+            kind: "ADDITION" | "OMISSION" | "REWORK";
+            reason: string;
+            deliveryDays?: number;
+            lines: components["schemas"]["VariationLineInput"][];
+        };
+        VariationSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** @enum {string} */
+            kind: "ADDITION" | "OMISSION" | "REWORK";
+            reason: string;
+            selling: components["schemas"]["NullableDecimal"];
+            control: components["schemas"]["NullableDecimal"];
+            deliveryDays: number;
+            estimate: components["schemas"]["NullableDecimal"];
+            estimateApproved: boolean;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_INTERNAL_APPROVAL" | "RETURNED" | "REJECTED" | "SUBMITTED_TO_CLIENT" | "UNAPPROVED_CLAIM" | "CLIENT_APPROVED" | "CLIENT_REJECTED" | "APPROVED" | "CANCELLED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        VariationLine: {
+            /** Format: uuid */
+            wbsId: string;
+            wbsCode: string;
+            wbsName: string;
+            description: string;
+            selling: components["schemas"]["NullableDecimal"];
+            control: components["schemas"]["NullableDecimal"];
+        };
+        VariationBudget: {
+            wbsCode: string;
+            wbsName: string;
+            control: components["schemas"]["Decimal"];
+            spent: components["schemas"]["Decimal"];
+            after: components["schemas"]["Decimal"];
+        };
+        Variation: components["schemas"]["VariationSummary"] & {
+            claimBasis: string | null;
+            clientReference: string | null;
+            /** Format: date */
+            clientDecidedOn: string | null;
+            clientNote: string | null;
+            version: number;
+            lines: components["schemas"]["VariationLine"][];
+            budget: components["schemas"]["VariationBudget"][];
+            actions: ("EDIT" | "CANCEL" | "SUBMIT" | "CLIENT_DECISION" | "CLAIM")[];
+            route: components["schemas"]["ApprovalRoute"] | null;
+            claimRoute: components["schemas"]["ApprovalRoute"] | null;
+        };
+        ClientDecisionInput: {
+            approved: boolean;
+            /** Format: date */
+            decidedOn: string;
+            reference: string;
+            note?: string;
+        };
+        ClaimInput: {
+            estimate: components["schemas"]["Decimal"];
+            basis: string;
+        };
+        SitePhoto: {
+            /** Format: uuid */
+            id: string;
+            latitude: number | null;
+            longitude: number | null;
+            /** Format: date-time */
+            deviceCapturedAt: string;
+            /** Format: date-time */
+            serverSyncedAt: string;
+            delayedSync: boolean;
+            clockSuspect: boolean;
+        };
+        InspectionInput: {
+            /** @enum {string} */
+            purpose: "SUBCON_WORK" | "MATERIAL_SPEC";
+            /** Format: uuid */
+            projectId: string;
+            /** Format: uuid */
+            contractId?: string | null;
+            /** Format: uuid */
+            wbsId?: string | null;
+            description: string;
+            /** @enum {string} */
+            result: "PASSED" | "FAILED";
+            note?: string;
+        };
+        InspectionSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** @enum {string} */
+            purpose: "SUBCON_WORK" | "CONSUMABLE_RETURN" | "EQUIPMENT_RETURN" | "MATERIAL_SPEC";
+            /** Format: uuid */
+            contractId: string | null;
+            contractDocNo: string | null;
+            vendorName: string | null;
+            /** Format: uuid */
+            wbsId: string | null;
+            wbsCode: string | null;
+            description: string;
+            /** @enum {string|null} */
+            result: "PASSED" | "FAILED" | null;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "QC_PASSED" | "NCR_OPEN" | "NCR_CLOSED";
+            inspectedBy: string | null;
+            /** Format: date-time */
+            inspectedAt: string | null;
+        };
+        NCR: {
+            description: string;
+            /** Format: date-time */
+            openedAt: string;
+            correctiveAction: string | null;
+            closedBy: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        Inspection: components["schemas"]["InspectionSummary"] & {
+            note: string;
+            version: number;
+            ncr: components["schemas"]["NCR"] | null;
+            photos: components["schemas"]["SitePhoto"][];
+            actions: ("EDIT" | "SUBMIT" | "CLOSE_NCR")[];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        SafetyInput: components["schemas"]["Capture"] & {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projectId: string;
+            /** Format: date */
+            reportDate: string;
+            location: string;
+            /** @enum {string} */
+            riskLevel: "LOW" | "MEDIUM" | "HIGH";
+            finding: string;
+            actionTaken?: string;
+        };
+        SafetySummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: date */
+            reportDate: string;
+            location: string;
+            /** @enum {string} */
+            riskLevel: "LOW" | "MEDIUM" | "HIGH";
+            finding: string;
+            /** @enum {string} */
+            status: "OPEN" | "RESOLVED";
+            photoCount: number;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        SafetyReport: components["schemas"]["SafetySummary"] & {
+            actionTaken: string | null;
+            resolvedBy: string | null;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            photos: components["schemas"]["SitePhoto"][];
+            canResolve: boolean;
+        };
+        Worker: {
+            /** Format: uuid */
+            id: string;
+            employeeId: string;
+            name: string;
+            /** @enum {string} */
+            kind: "LABOR" | "MACHINE";
+        };
+        TimesheetLineInput: {
+            /** Format: uuid */
+            workerId: string;
+            /** Format: uuid */
+            wbsId: string;
+            hours: components["schemas"]["Decimal"];
+        };
+        TimesheetInput: {
+            /** Format: uuid */
+            projectId: string;
+            /** Format: date */
+            workDate: string;
+            note?: string;
+            lines: components["schemas"]["TimesheetLineInput"][];
+        };
+        TimesheetSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: date */
+            workDate: string;
+            workers: number;
+            hours: components["schemas"]["Decimal"];
+            cost: components["schemas"]["NullableDecimal"];
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_L1_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED" | "CANCELLED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TimesheetLine: {
+            /** Format: uuid */
+            workerId: string;
+            employeeId: string;
+            workerName: string;
+            /** @enum {string} */
+            kind: "LABOR" | "MACHINE";
+            /** Format: uuid */
+            wbsId: string;
+            wbsCode: string;
+            wbsName: string;
+            hours: components["schemas"]["Decimal"];
+        };
+        Timesheet: components["schemas"]["TimesheetSummary"] & {
+            note: string;
+            version: number;
+            lines: components["schemas"]["TimesheetLine"][];
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        EquipmentLineInput: {
+            /** Format: uuid */
+            itemId?: string | null;
+            /** Format: uuid */
+            holdingId?: string | null;
+            qty: components["schemas"]["Decimal"];
+        };
+        EquipmentTransferInput: {
+            /** @enum {string} */
+            kind: "HQ_TO_SITE" | "SITE_TO_HQ";
+            /** Format: uuid */
+            projectId: string;
+            /** Format: uuid */
+            wbsId?: string | null;
+            /** Format: date */
+            plannedReturnOn?: string | null;
+            reason: string;
+            lines: components["schemas"]["EquipmentLineInput"][];
+        };
+        EquipmentTransferSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** @enum {string} */
+            kind: "HQ_TO_SITE" | "SITE_TO_HQ";
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: uuid */
+            wbsId: string | null;
+            wbsCode: string | null;
+            reason: string;
+            /** Format: date */
+            plannedReturnOn: string | null;
+            items: string;
+            status: components["schemas"]["TransferStatus"];
+            /** Format: date-time */
+            shippedAt: string | null;
+            /** Format: date-time */
+            receivedAt: string | null;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        EquipmentTransferLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            holdingId: string | null;
+            itemCode: string;
+            itemName: string;
+            unit: string;
+            qty: components["schemas"]["Decimal"];
+            receivedQty: components["schemas"]["NullableDecimal"];
+            /** Format: date */
+            onSiteFrom: string | null;
+        };
+        EquipmentTransfer: components["schemas"]["EquipmentTransferSummary"] & {
+            estimatedRent: components["schemas"]["NullableDecimal"];
+            /** @enum {string|null} */
+            inspection: "PASSED" | "FAILED" | null;
+            inspectionNote: string | null;
+            inspectedBy: string | null;
+            substitute: boolean;
+            lines: components["schemas"]["EquipmentTransferLine"][];
+            actions: components["schemas"]["TransferAction"][];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        EquipmentHolding: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: uuid */
+            wbsId: string;
+            wbsCode: string;
+            /** Format: uuid */
+            itemId: string;
+            itemCode: string;
+            itemName: string;
+            unit: string;
+            qty: components["schemas"]["Decimal"];
+            /** Format: date */
+            onSiteFrom: string;
+            /** Format: date */
+            plannedReturnOn: string | null;
+            /** Format: date */
+            returnedOn: string | null;
+            /** @enum {string} */
+            status: "ON_SITE" | "RETURNING" | "RETURNED" | "LOST";
+            /** Format: uuid */
+            outTransferId: string;
+            outDocNo: string;
+            ratePerDay: components["schemas"]["NullableDecimal"];
+            rent: components["schemas"]["NullableDecimal"];
+            /** Format: date */
+            chargedUntil: string;
+            bookValue: components["schemas"]["NullableDecimal"];
+        };
+        EquipmentLossInput: {
+            /** Format: uuid */
+            holdingId: string;
+            /** @enum {string} */
+            kind: "LOST" | "DAMAGED";
+            qty: components["schemas"]["Decimal"];
+            amount: components["schemas"]["Decimal"];
+            /** Format: date */
+            foundOn: string;
+            reason: string;
+        };
+        EquipmentLoss: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: uuid */
+            holdingId: string;
+            itemCode: string;
+            itemName: string;
+            unit: string;
+            /** @enum {string} */
+            kind: "LOST" | "DAMAGED";
+            qty: components["schemas"]["Decimal"];
+            amount: components["schemas"]["NullableDecimal"];
+            /** Format: date */
+            foundOn: string;
+            reason: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        RentalRateInput: {
+            /** Format: uuid */
+            itemId: string;
+            depreciation: components["schemas"]["Decimal"];
+            maintenance: components["schemas"]["Decimal"];
+            /** Format: date */
+            effectiveFrom: string;
+        };
+        RentalRate: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            itemId: string;
+            itemCode: string;
+            itemName: string;
+            unit: string;
+            depreciation: components["schemas"]["Decimal"];
+            maintenance: components["schemas"]["Decimal"];
+            ratePerDay: components["schemas"]["Decimal"];
+            /** Format: date */
+            effectiveFrom: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED";
+            createdBy: string;
+            version: number;
+        };
+        EquipmentLossDetail: components["schemas"]["EquipmentLoss"] & {
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        RentalRateDetail: components["schemas"]["RentalRate"] & {
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        EquipmentReceiptInput: {
+            /** Format: date */
+            documentDate: string;
+            substituteReason?: string;
+            lines: {
+                /** Format: uuid */
+                lineId: string;
+                qty: components["schemas"]["Decimal"];
+            }[];
         };
     };
     responses: {

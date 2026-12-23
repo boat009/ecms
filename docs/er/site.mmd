@@ -12,6 +12,9 @@ erDiagram
     timestamp_with_time_zone inspected_at 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    integer version 
+    text description 
+    text note 
   }
   ncrs {
     uuid id PK
@@ -20,6 +23,13 @@ erDiagram
     text corrective_action 
     uuid closed_by FK
     timestamp_with_time_zone closed_at 
+    timestamp_with_time_zone opened_at 
+  }
+  photos {
+    uuid attachment_id PK,FK
+    uuid project_id FK
+    uuid inspection_id FK
+    uuid safety_id FK
   }
   safety_reports {
     uuid id PK
@@ -30,6 +40,16 @@ erDiagram
     text action_taken 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    text doc_no UK
+    text location 
+    text status 
+    uuid resolved_by FK
+    timestamp_with_time_zone resolved_at 
+    timestamp_with_time_zone device_captured_at 
+    bigint monotonic_elapsed_ms 
+    bigint last_server_offset_ms 
+    boolean delayed_sync 
+    boolean clock_suspect 
   }
   timesheet_lines {
     uuid id PK
@@ -46,6 +66,9 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    text doc_no UK
+    text note 
+    integer version 
   }
   wage_rates {
     uuid worker_id PK,FK
@@ -65,6 +88,10 @@ erDiagram
   "project.wbs_codes" |o--o{ inspection_requests : "wbs_id"
   "subcon.contracts" |o--o{ inspection_requests : "contract_id"
   inspection_requests ||--o{ ncrs : "inspection_id"
+  "core.attachments" ||--o| photos : "attachment_id"
+  "project.projects" ||--o{ photos : "project_id"
+  inspection_requests |o--o{ photos : "inspection_id"
+  safety_reports |o--o{ photos : "safety_id"
   "project.projects" ||--o{ safety_reports : "project_id"
   "project.wbs_codes" ||--o{ timesheet_lines : "wbs_id"
   timesheets ||--o{ timesheet_lines : "timesheet_id"

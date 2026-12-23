@@ -63,6 +63,13 @@ func run(ctx context.Context) error {
 		}
 		return err
 	})
+	w.Handle("equipment.rent", func(ctx context.Context, _ []byte) error {
+		n, err := stock.AccrueRent(ctx)
+		if n > 0 {
+			slog.Info("equipment rent accrued", "count", n)
+		}
+		return err
+	})
 	purchasing := procurement.NewService(d, approvals, cfg.DataKeys)
 	w.Handle("stock.reorder", func(ctx context.Context, _ []byte) error {
 		docNo, err := purchasing.DraftReorders(ctx)
@@ -117,6 +124,9 @@ func schedule(ctx context.Context, d *db.DB, now time.Time) error {
 			return err
 		}
 		if err := jobs.Enqueue(ctx, tx, "stock.reorder", "stock.reorder:"+hour, nil); err != nil {
+			return err
+		}
+		if err := jobs.Enqueue(ctx, tx, "equipment.rent", "equipment.rent:"+hour, nil); err != nil {
 			return err
 		}
 		return jobs.Enqueue(ctx, tx, "audit.verify", "audit.verify:"+now.Format(time.DateOnly), nil)

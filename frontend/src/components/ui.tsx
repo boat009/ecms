@@ -62,6 +62,12 @@ export type StatusCode =
   | Schemas['CountStatus']
   | Schemas['BaselineStatus']
   | Schemas['DailyReportStatus']
+  | Schemas['SubcontractSummary']['status']
+  | Schemas['IPCSummary']['status']
+  | Schemas['VariationSummary']['status']
+  | Schemas['InspectionSummary']['status']
+  | Schemas['SafetySummary']['status']
+  | Schemas['EquipmentHolding']['status']
 
 const STATUS: Record<StatusCode, [label: string, tone: string]> = {
   DRAFT: ['ฉบับร่าง', ''],
@@ -95,6 +101,22 @@ const STATUS: Record<StatusCode, [label: string, tone: string]> = {
   AUTO_RELEASED: ['หมดเวลาจอง ปล่อยของแล้ว', ''],
   COUNTING: ['กำลังนับ', 'warn'],
   SUBMITTED: ['รอผู้ร่วมนับยืนยัน', 'warn'],
+  PARTIALLY_CERTIFIED: ['เบิกงวดบางส่วน', 'ok'],
+  CERTIFIED: ['รับรองงวดแล้ว', 'ok'],
+  POSTED_TO_AP: ['ตั้งเจ้าหนี้แล้ว', 'ok'],
+  PENDING_INTERNAL_APPROVAL: ['รออนุมัติภายใน', 'warn'],
+  SUBMITTED_TO_CLIENT: ['รอลูกค้าตอบ', 'warn'],
+  UNAPPROVED_CLAIM: ['ตั้งประมาณการแล้ว รอลูกค้าตอบ', 'warn'],
+  CLIENT_APPROVED: ['ลูกค้าอนุมัติ', 'ok'],
+  CLIENT_REJECTED: ['ลูกค้าไม่อนุมัติ', 'bad'],
+  QC_PASSED: ['QC ผ่าน', 'ok'],
+  NCR_OPEN: ['NCR ค้างแก้ไข', 'bad'],
+  NCR_CLOSED: ['ปิด NCR แล้ว', 'ok'],
+  OPEN: ['ยังไม่แก้ไข', 'bad'],
+  RESOLVED: ['แก้ไขแล้ว', 'ok'],
+  ON_SITE: ['อยู่ที่ไซต์', 'ok'],
+  RETURNING: ['ระหว่างส่งคืน', 'warn'],
+  LOST: ['สูญหาย', 'bad'],
   RECONCILED: ['ยืนยันผลแล้ว', 'ok'],
 }
 

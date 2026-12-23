@@ -116,7 +116,7 @@ func (s *Service) ListTransfers(w http.ResponseWriter, r *http.Request) error {
 	var out []TransferSummary
 	err := s.db.InTx(r.Context(), db.SystemScope, func(tx pgx.Tx) (err error) {
 		out, err = db.List[TransferSummary](r.Context(), tx, transferSQL+`
-			WHERE $1 OR fw.project_id = ANY ($2) OR tw.project_id = ANY ($2) ORDER BY t.created_at DESC, t.id LIMIT 300`, u.Scope.AllProjects, u.Scope.ProjectIDs)
+			WHERE t.stock_movement_type = 'CONSUMABLE' AND ($1 OR fw.project_id = ANY ($2) OR tw.project_id = ANY ($2)) ORDER BY t.created_at DESC, t.id LIMIT 300`, u.Scope.AllProjects, u.Scope.ProjectIDs)
 		return err
 	})
 	if err != nil {
@@ -163,7 +163,7 @@ func (s *Service) respondTransfer(w http.ResponseWriter, r *http.Request, status
 	ctx, u := r.Context(), auth.Current(r.Context())
 	var t Transfer
 	err := s.db.InTx(ctx, db.SystemScope, func(tx pgx.Tx) error {
-		list, err := db.List[TransferSummary](ctx, tx, transferSQL+` WHERE t.id = $1`, id)
+		list, err := db.List[TransferSummary](ctx, tx, transferSQL+` WHERE t.id = $1 AND t.stock_movement_type = 'CONSUMABLE'`, id)
 		if err != nil {
 			return err
 		}
@@ -283,6 +283,7 @@ type lockedTransfer struct {
 	FromWBS, ToWBS         *uuid.UUID
 	Creator                uuid.UUID
 	Inspection             *string
+	Reusable               bool
 	Version                int
 	Lines                  []stoLine
 }
@@ -292,32 +293,37 @@ type stoLine struct {
 	Qty        decimal.Decimal
 	Value      *decimal.Decimal
 	Freight    *decimal.Decimal
+	HoldingID  *uuid.UUID
 }
 
 func lockTransfer(ctx context.Context, tx pgx.Tx, id uuid.UUID) (*lockedTransfer, error) {
 	t := &lockedTransfer{ID: id}
 	err := tx.QueryRow(ctx, `
-		SELECT t.from_warehouse, t.to_warehouse, t.kind, t.doc_no, t.status, t.reason, t.mr_id, fw.project_id, tw.project_id, t.from_wbs_id, t.to_wbs_id, t.created_by, i.result, t.version
+		SELECT t.from_warehouse, t.to_warehouse, t.kind, t.doc_no, t.status, t.reason, t.mr_id, fw.project_id, tw.project_id, t.from_wbs_id, t.to_wbs_id, t.created_by, i.result, t.stock_movement_type = 'REUSABLE', t.version
 		FROM inventory.stock_transfer_orders t JOIN inventory.warehouses fw ON fw.id = t.from_warehouse JOIN inventory.warehouses tw ON tw.id = t.to_warehouse
 		LEFT JOIN site.inspection_requests i ON i.id = t.condition_inspection_id WHERE t.id = $1 FOR UPDATE OF t`, id).
-		Scan(&t.From, &t.To, &t.Kind, &t.DocNo, &t.Status, &t.Reason, &t.MRID, &t.FromProject, &t.ToProject, &t.FromWBS, &t.ToWBS, &t.Creator, &t.Inspection, &t.Version)
+		Scan(&t.From, &t.To, &t.Kind, &t.DocNo, &t.Status, &t.Reason, &t.MRID, &t.FromProject, &t.ToProject, &t.FromWBS, &t.ToWBS, &t.Creator, &t.Inspection, &t.Reusable, &t.Version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, httpx.ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	t.Lines, err = db.List[stoLine](ctx, tx, `SELECT id, item_id, qty, material_value, freight_share FROM inventory.sto_lines WHERE sto_id = $1 ORDER BY line_no`, id)
+	t.Lines, err = db.List[stoLine](ctx, tx, `SELECT id, item_id, qty, material_value, freight_share, holding_id FROM inventory.sto_lines WHERE sto_id = $1 ORDER BY line_no`, id)
 	return t, err
 }
 
-// openTransfer ล็อกใบโอนที่ผู้ใช้มองเห็น และตรวจรุ่นกับสถานะ
+// openTransfer ล็อกใบโอนวัสดุสิ้นเปลืองที่ผู้ใช้มองเห็น และตรวจรุ่นกับสถานะ
 func openTransfer(ctx context.Context, tx pgx.Tx, u *auth.User, id uuid.UUID, version int, statuses ...string) (*lockedTransfer, error) {
+	return openMovement(ctx, tx, u, id, false, version, statuses...)
+}
+
+func openMovement(ctx context.Context, tx pgx.Tx, u *auth.User, id uuid.UUID, reusable bool, version int, statuses ...string) (*lockedTransfer, error) {
 	t, err := lockTransfer(ctx, tx, id)
 	if err != nil {
 		return nil, err
 	}
-	if !sees(u, t.FromProject, t.ToProject) {
+	if t.Reusable != reusable || !sees(u, t.FromProject, t.ToProject) {
 		return nil, httpx.ErrNotFound
 	}
 	if t.Version != version || !slices.Contains(statuses, t.Status) {
@@ -511,7 +517,7 @@ func (s *Service) InspectTransfer(w http.ResponseWriter, r *http.Request) error 
 		if t.Creator == u.ID {
 			return httpx.NewError(http.StatusForbidden, "SOD_00", "ผู้สร้างใบคืนประเมินสภาพของใบตัวเองไม่ได้")
 		}
-		inspection, err := site.InspectReturn(ctx, tx, *t.FromProject, t.FromWBS, in.Passed, u.ID, t.Creator)
+		inspection, err := site.InspectReturn(ctx, tx, site.PurposeConsumableReturn, t.DocNo, *t.FromProject, t.FromWBS, in.Passed, in.Note, u.ID, t.Creator)
 		if err != nil {
 			return err
 		}
@@ -678,6 +684,13 @@ func (s *Service) CancelTransfer(w http.ResponseWriter, r *http.Request) error {
 	return s.respondTransfer(w, r, http.StatusOK, id)
 }
 
+func (t *lockedTransfer) link() string {
+	if t.Reusable {
+		return "/equipment/transfers/" + t.ID.String()
+	}
+	return "/transfers/" + t.ID.String()
+}
+
 func expireTransfer(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	t, err := lockTransfer(ctx, tx, id)
 	if err != nil || t.Status != "APPROVED" {
@@ -686,7 +699,7 @@ func expireTransfer(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	if err := t.release(ctx, tx, "AUTO_RELEASED", audit.SystemUser); err != nil {
 		return err
 	}
-	if err := notify.User(ctx, tx, t.Creator, "STO_AUTO_RELEASED", "ใบโอนหมดเวลาจองและถูกปล่อยของคืน "+t.DocNo, "/transfers/"+id.String()); err != nil {
+	if err := notify.User(ctx, tx, t.Creator, "STO_AUTO_RELEASED", "ใบโอนหมดเวลาจองและถูกปล่อยของคืน "+t.DocNo, t.link()); err != nil {
 		return err
 	}
 	return audit.Write(ctx, tx, audit.SystemUser, "AUTO_RELEASE", docSTO, id.String(), map[string]any{"doc_no": t.DocNo})
@@ -984,6 +997,7 @@ type InTransit struct {
 	Qty        decimal.Decimal  `json:"qty"`
 	Value      *decimal.Decimal `json:"value"`
 	ShippedOn  string           `json:"shippedOn"`
+	Reusable   bool             `json:"reusable"`
 }
 
 // ListInTransit คือของที่อยู่ระหว่างทาง ณ สิ้นวันที่กำหนด ตามวันที่ลงบัญชี ใช้ตรวจ Cut-off ตอนปิดงวด (FR-3.7 ข้อ 2)
@@ -999,7 +1013,7 @@ func (s *Service) ListInTransit(w http.ResponseWriter, r *http.Request) error {
 	var out []InTransit
 	err := s.db.InTx(r.Context(), db.SystemScope, func(tx pgx.Tx) (err error) {
 		out, err = db.List[InTransit](r.Context(), tx, `
-			SELECT t.id, t.doc_no, fw.name || coalesce(' ' || fp.name, ''), tw.name || coalesce(' ' || tp.name, ''), i.code, i.name || ' ' || i.spec, i.unit, x.qty, x.value, x.shipped
+			SELECT t.id, t.doc_no, fw.name || coalesce(' ' || fp.name, ''), tw.name || coalesce(' ' || tp.name, ''), i.code, i.name || ' ' || i.spec, i.unit, x.qty, x.value, x.shipped, t.stock_movement_type = 'REUSABLE'
 			FROM (SELECT coalesce(l.sto_id, v.source_id) AS sto_id, v.item_id, sum(v.qty) AS qty, sum(v.value) AS value, (min(v.document_date) FILTER (WHERE v.qty > 0))::text AS shipped
 			      FROM inventory.stock_movements v JOIN inventory.warehouses w ON w.id = v.warehouse_id AND w.kind = 'IN_TRANSIT'
 			      LEFT JOIN inventory.transfer_discrepancies d ON v.source_type = 'WRITE_OFF' AND d.adjustment_id = v.source_id LEFT JOIN inventory.sto_lines l ON l.id = d.sto_line_id
@@ -1034,6 +1048,7 @@ type Discrepancy struct {
 	Value        *decimal.Decimal `json:"value"`
 	AdjustmentID *uuid.UUID       `json:"adjustmentId"`
 	ResolvedAt   *time.Time       `json:"resolvedAt"`
+	Reusable     bool             `json:"reusable"`
 }
 
 // ListDiscrepancies คือคิวของขาดระหว่างส่ง ต้นทุนอยู่ที่คลัง HQ จึงแสดงกับผู้ใช้ที่เห็นทุกโครงการเท่านั้น
@@ -1045,7 +1060,7 @@ func (s *Service) ListDiscrepancies(w http.ResponseWriter, r *http.Request) erro
 	var out []Discrepancy
 	err := s.db.InTx(r.Context(), db.SystemScope, func(tx pgx.Tx) (err error) {
 		out, err = db.List[Discrepancy](r.Context(), tx, `
-			SELECT d.id, t.id, t.doc_no, fw.name || coalesce(' ' || fp.name, ''), tw.name || coalesce(' ' || tp.name, ''), i.code, i.name || ' ' || i.spec, i.unit, d.missing_qty, d.value, d.adjustment_id, d.resolved_at
+			SELECT d.id, t.id, t.doc_no, fw.name || coalesce(' ' || fp.name, ''), tw.name || coalesce(' ' || tp.name, ''), i.code, i.name || ' ' || i.spec, i.unit, d.missing_qty, d.value, d.adjustment_id, d.resolved_at, t.stock_movement_type = 'REUSABLE'
 			FROM inventory.transfer_discrepancies d JOIN inventory.sto_lines l ON l.id = d.sto_line_id JOIN inventory.stock_transfer_orders t ON t.id = l.sto_id JOIN inventory.items i ON i.id = l.item_id
 			JOIN inventory.warehouses fw ON fw.id = t.from_warehouse JOIN inventory.warehouses tw ON tw.id = t.to_warehouse
 			LEFT JOIN project.projects fp ON fp.id = fw.project_id LEFT JOIN project.projects tp ON tp.id = tw.project_id

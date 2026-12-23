@@ -27,6 +27,13 @@ tags:
   - name: transfer
   - name: stock-count
   - name: stock-adjustment
+  - name: subcontract
+  - name: ipc
+  - name: variation-order
+  - name: inspection
+  - name: safety
+  - name: timesheet
+  - name: equipment
 paths:
   /api/v1/auth/login:
     get:
@@ -1580,6 +1587,818 @@ paths:
           description: สำเร็จ
           content: { application/json: { schema: { $ref: "#/components/schemas/Adjustment" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/subcontracts:
+    get:
+      tags: [subcontract]
+      summary: รายการสัญญาผู้รับเหมาช่วง
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SubcontractSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [subcontract]
+      summary: สร้างสัญญาผู้รับเหมาช่วง
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SubcontractInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/Subcontract" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/subcontracts/contractors:
+    get:
+      tags: [subcontract]
+      summary: รหัสและชื่อผู้รับเหมาช่วงที่เปิดใช้งาน
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Subcontractor" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/subcontracts/billable:
+    get:
+      tags: [subcontract]
+      summary: สัญญาที่ยังทำงานอยู่ พร้อมผลงานสะสมและผลตรวจที่ใช้เบิกงวดได้
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BillableSubcontract" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/subcontracts/{id}:
+    get:
+      tags: [subcontract]
+      summary: รายละเอียดสัญญาผู้รับเหมาช่วง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Subcontract" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [subcontract]
+      summary: แก้ไขฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/SubcontractInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Subcontract" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/subcontracts/{id}/submit:
+    post:
+      tags: [subcontract]
+      summary: ส่งอนุมัติตาม TOA 5 หรือ 6 เมื่อเกินงบ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Subcontract" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/subcontracts/{id}/amend:
+    post:
+      tags: [subcontract]
+      summary: แก้สัญญาที่อนุมัติแล้วและส่งอนุมัติใหม่ทั้งรอบ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/SubcontractInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Subcontract" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/subcontracts/{id}/cancel:
+    post:
+      tags: [subcontract]
+      summary: ยกเลิกฉบับร่าง หรือถอนการแก้ไข
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Subcontract" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/subcontracts/{id}/void:
+    post:
+      tags: [subcontract]
+      summary: ยกเลิกสัญญาที่ยังไม่เบิกงวดและคืนงบ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/Version" }, { type: object, required: [reason], properties: { reason: { type: string } } }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Subcontract" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/subcontracts/{id}/short-close:
+    post:
+      tags: [subcontract]
+      summary: ปิดยอดงานที่เหลือและคืนงบ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/Version" }, { type: object, required: [reason], properties: { reason: { type: string } } }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Subcontract" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/subcontracts/{id}/retention-releases:
+    post:
+      tags: [subcontract]
+      summary: สร้างใบคืนเงินประกันผลงาน
+      parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RetentionReleaseInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/RetentionRelease" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ipcs:
+    get:
+      tags: [ipc]
+      summary: รายการใบเบิกงวด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/IPCSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [ipc]
+      summary: สร้างใบเบิกงวด
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/IPCInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/IPC" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ipcs/{id}:
+    get:
+      tags: [ipc]
+      summary: รายละเอียดใบเบิกงวด
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/IPC" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [ipc]
+      summary: แก้ไขฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/IPCInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/IPC" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ipcs/{id}/submit:
+    post:
+      tags: [ipc]
+      summary: ส่งอนุมัติตาม TOA 7 ต้องมีผลตรวจ QC และไม่มี NCR ค้าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/IPC" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ipcs/{id}/cancel:
+    post:
+      tags: [ipc]
+      summary: ยกเลิกฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/IPC" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/retention-releases/{id}:
+    get:
+      tags: [subcontract]
+      summary: รายละเอียดใบคืนเงินประกัน
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/RetentionRelease" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [subcontract]
+      summary: แก้ไขฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/RetentionReleaseInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/RetentionRelease" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/retention-releases/{id}/submit:
+    post:
+      tags: [subcontract]
+      summary: ส่งอนุมัติตาม TOA 12 หลังพ้นประกัน
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/RetentionRelease" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/variation-orders:
+    get:
+      tags: [variation-order]
+      summary: รายการงานเพิ่ม-ลดและงานแก้
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/VariationSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [variation-order]
+      summary: สร้างงานเพิ่ม-ลดและงานแก้
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/VariationInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/Variation" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/variation-orders/{id}:
+    get:
+      tags: [variation-order]
+      summary: รายละเอียดงานเพิ่ม-ลดและงานแก้
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Variation" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [variation-order]
+      summary: แก้ไขฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/VariationInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Variation" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/variation-orders/{id}/submit:
+    post:
+      tags: [variation-order]
+      summary: ส่งอนุมัติตาม TOA 9 หรือ 10 สำหรับงานแก้
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Variation" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/variation-orders/{id}/cancel:
+    post:
+      tags: [variation-order]
+      summary: ยกเลิกฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Variation" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/variation-orders/{id}/client-decision:
+    post:
+      tags: [variation-order]
+      summary: บันทึกผลจากลูกค้า ถ้าอนุมัติจะปรับงบ มูลค่าสัญญา และวันส่งมอบ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ClientDecisionInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Variation" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/variation-orders/{id}/claim:
+    post:
+      tags: [variation-order]
+      summary: เสนอประมาณการ Unapproved VO ตาม TOA 21
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ClaimInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Variation" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/inspections:
+    get:
+      tags: [inspection]
+      summary: รายการใบตรวจ QC
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/InspectionSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [inspection]
+      summary: สร้างใบตรวจ QC
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/InspectionInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/Inspection" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/inspections/{id}:
+    get:
+      tags: [inspection]
+      summary: รายละเอียดใบตรวจ QC
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Inspection" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [inspection]
+      summary: แก้ไขฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/InspectionInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Inspection" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/inspections/{id}/submit:
+    post:
+      tags: [inspection]
+      summary: ส่งผลตรวจให้ PM อนุมัติ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Inspection" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/inspections/{id}/close-ncr:
+    post:
+      tags: [inspection]
+      summary: ปิด NCR หลังตรวจการแก้ไข
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/Version" }, { type: object, required: [correctiveAction], properties: { correctiveAction: { type: string } } }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Inspection" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/inspections/{id}/photos/{photoId}:
+    get:
+      tags: [inspection]
+      summary: ไฟล์รูป
+      parameters: [{ $ref: "#/components/parameters/Id" }, { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { image/*: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [inspection]
+      summary: ส่งรูปจากกล้องในแอป ส่งซ้ำได้
+      parameters: [{ $ref: "#/components/parameters/Id" }, { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { type: object, required: [meta, file], properties: { meta: { $ref: "#/components/schemas/PhotoMeta" }, file: { type: string, format: binary } } }, encoding: { meta: { contentType: application/json } } } }
+      responses:
+        "204": { description: สำเร็จ }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [inspection]
+      summary: ลบรูปก่อนเอกสารถูกส่งหรือปิด
+      parameters: [{ $ref: "#/components/parameters/Id" }, { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "204": { description: สำเร็จ }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/safety-reports:
+    get:
+      tags: [safety]
+      summary: รายการรายงานความปลอดภัย
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SafetySummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [safety]
+      summary: บันทึกจุดเสี่ยง id สร้างจากแอป เสี่ยงสูงแจ้ง PM ทันที
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SafetyInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/SafetyReport" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/safety-reports/{id}:
+    get:
+      tags: [safety]
+      summary: รายละเอียดรายงานความปลอดภัย
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/SafetyReport" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/safety-reports/{id}/resolve:
+    post:
+      tags: [safety]
+      summary: ปิดจุดเสี่ยงหลังแก้ไข
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [actionTaken], properties: { actionTaken: { type: string } } } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/SafetyReport" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/safety-reports/{id}/photos/{photoId}:
+    get:
+      tags: [safety]
+      summary: ไฟล์รูป
+      parameters: [{ $ref: "#/components/parameters/Id" }, { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { image/*: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [safety]
+      summary: ส่งรูปจากกล้องในแอป ส่งซ้ำได้
+      parameters: [{ $ref: "#/components/parameters/Id" }, { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { type: object, required: [meta, file], properties: { meta: { $ref: "#/components/schemas/PhotoMeta" }, file: { type: string, format: binary } } }, encoding: { meta: { contentType: application/json } } } }
+      responses:
+        "204": { description: สำเร็จ }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [safety]
+      summary: ลบรูปก่อนเอกสารถูกส่งหรือปิด
+      parameters: [{ $ref: "#/components/parameters/Id" }, { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "204": { description: สำเร็จ }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/workers:
+    get:
+      tags: [timesheet]
+      summary: คนงานและเครื่องจักรจาก HR Feed ไม่มีอัตราค่าจ้าง
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Worker" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/timesheets:
+    get:
+      tags: [timesheet]
+      summary: รายการใบลงเวลา
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TimesheetSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [timesheet]
+      summary: สร้างใบลงเวลา
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TimesheetInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/Timesheet" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/timesheets/{id}:
+    get:
+      tags: [timesheet]
+      summary: รายละเอียดใบลงเวลา
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Timesheet" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [timesheet]
+      summary: แก้ไขฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/TimesheetInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Timesheet" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/timesheets/{id}/submit:
+    post:
+      tags: [timesheet]
+      summary: ส่งให้ PM อนุมัติ เมื่ออนุมัติจะลงต้นทุนตาม WBS
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Timesheet" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/timesheets/{id}/cancel:
+    post:
+      tags: [timesheet]
+      summary: ยกเลิกฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Timesheet" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-holdings:
+    get:
+      tags: [equipment]
+      summary: ทะเบียนอุปกรณ์หมุนเวียนรายไซต์
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/EquipmentHolding" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-transfers:
+    get:
+      tags: [equipment]
+      summary: รายการใบยืมและใบคืนอุปกรณ์
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/EquipmentTransferSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [equipment]
+      summary: สร้างใบยืมและใบคืนอุปกรณ์
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentTransferInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentTransfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-transfers/{id}:
+    get:
+      tags: [equipment]
+      summary: รายละเอียดใบยืมและใบคืนอุปกรณ์
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentTransfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [equipment]
+      summary: แก้ไขฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/EquipmentTransferInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentTransfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-transfers/{id}/submit:
+    post:
+      tags: [equipment]
+      summary: ส่งใบยืมอนุมัติตาม TOA 24 หรือ 2 เมื่อค่าเช่าประมาณการเกินงบ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentTransfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-transfers/{id}/cancel:
+    post:
+      tags: [equipment]
+      summary: ยกเลิกและปล่อยจอง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentTransfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-transfers/{id}/inspection:
+    post:
+      tags: [equipment]
+      summary: QC บันทึกผลประเมินสภาพก่อนส่งคืน
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/Version" }, { type: object, required: [passed, note], properties: { passed: { type: boolean }, note: { type: string } } }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentTransfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-transfers/{id}/ship:
+    post:
+      tags: [equipment]
+      summary: จัดส่งจากคลัง HQ หรือส่งคืนจากไซต์
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/Version" }, { type: object, required: [documentDate], properties: { documentDate: { type: string, format: date } } }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentTransfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-transfers/{id}/receive:
+    post:
+      tags: [equipment]
+      summary: รับอุปกรณ์ปลายทาง ค่าเช่าเริ่มและจบด้วยวันที่รับ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/EquipmentReceiptInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentTransfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-losses:
+    get:
+      tags: [equipment]
+      summary: รายการรายงานอุปกรณ์สูญหายหรือชำรุด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/EquipmentLoss" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [equipment]
+      summary: สร้างรายงานอุปกรณ์สูญหายหรือชำรุด
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentLossInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentLossDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-losses/{id}:
+    get:
+      tags: [equipment]
+      summary: รายละเอียดรายงานอุปกรณ์สูญหายหรือชำรุด
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentLossDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [equipment]
+      summary: แก้ไขฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/EquipmentLossInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentLossDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/equipment-losses/{id}/submit:
+    post:
+      tags: [equipment]
+      summary: ส่งอนุมัติตาม TOA 10
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/EquipmentLossDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/rental-rates:
+    get:
+      tags: [equipment]
+      summary: รายการอัตราค่าเช่าอุปกรณ์
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/RentalRate" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [equipment]
+      summary: สร้างอัตราค่าเช่าอุปกรณ์
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RentalRateInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/RentalRateDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/rental-rates/{id}:
+    get:
+      tags: [equipment]
+      summary: รายละเอียดอัตราค่าเช่าอุปกรณ์
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/RentalRateDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [equipment]
+      summary: แก้ไขฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/RentalRateInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/RentalRateDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/rental-rates/{id}/submit:
+    post:
+      tags: [equipment]
+      summary: ส่งให้ MD อนุมัติ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/RentalRateDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: __Host-ecms_session }
@@ -2788,7 +3607,7 @@ components:
         wbs: { type: array, items: { $ref: "#/components/schemas/DestinationWBS" } }
     InTransit:
       type: object
-      required: [transferId, docNo, fromName, toName, itemCode, itemName, unit, qty, value, shippedOn]
+      required: [transferId, docNo, fromName, toName, itemCode, itemName, unit, qty, value, shippedOn, reusable]
       properties:
         transferId: { type: string, format: uuid }
         docNo: { type: string }
@@ -2799,10 +3618,11 @@ components:
         unit: { type: string }
         qty: { $ref: "#/components/schemas/Decimal" }
         value: { $ref: "#/components/schemas/NullableDecimal" }
+        reusable: { type: boolean, description: อุปกรณ์หมุนเวียน เปิดที่หน้าอุปกรณ์แทนหน้าใบโอน }
         shippedOn: { type: string, format: date }
     Discrepancy:
       type: object
-      required: [id, transferId, docNo, fromName, toName, itemCode, itemName, unit, missingQty, value, adjustmentId, resolvedAt]
+      required: [id, transferId, docNo, fromName, toName, itemCode, itemName, unit, missingQty, value, adjustmentId, resolvedAt, reusable]
       properties:
         id: { type: string, format: uuid }
         transferId: { type: string, format: uuid }
@@ -2815,6 +3635,7 @@ components:
         missingQty: { $ref: "#/components/schemas/Decimal" }
         value: { $ref: "#/components/schemas/NullableDecimal" }
         adjustmentId: { type: [string, "null"], format: uuid }
+        reusable: { type: boolean }
         resolvedAt: { type: [string, "null"], format: date-time }
     IssueInput:
       type: object
@@ -2942,3 +3763,648 @@ components:
           properties:
             canEdit: { type: boolean }
             route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    SubcontractLineInput:
+      type: object
+      required: [wbsId, description, amount]
+      properties:
+        id: { type: [string, "null"], format: uuid }
+        wbsId: { type: string, format: uuid }
+        description: { type: string }
+        amount: { $ref: "#/components/schemas/Decimal" }
+    SubcontractInput:
+      type: object
+      required: [projectId, vendorId, scope, advancePct, retentionPct, vatPct, whtPct, lines]
+      properties:
+        projectId: { type: string, format: uuid }
+        vendorId: { type: string, format: uuid }
+        scope: { type: string }
+        advancePct: { $ref: "#/components/schemas/Decimal" }
+        retentionPct: { $ref: "#/components/schemas/Decimal" }
+        vatPct: { $ref: "#/components/schemas/Decimal" }
+        whtPct: { $ref: "#/components/schemas/Decimal" }
+        warrantyUntil: { type: [string, "null"], format: date }
+        lines: { type: array, items: { $ref: "#/components/schemas/SubcontractLineInput" } }
+        reason: { type: string }
+    SubcontractSummary:
+      type: object
+      required: [id, docNo, revision, projectId, projectCode, projectName, vendorName, scope, total, certified, overBudget, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        revision: { type: integer }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        vendorName: { type: string }
+        scope: { type: string }
+        total: { $ref: "#/components/schemas/Decimal" }
+        certified: { $ref: "#/components/schemas/Decimal" }
+        overBudget: { type: boolean }
+        status: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, APPROVED, PARTIALLY_CERTIFIED, CLOSED, SHORT_CLOSED, VOIDED, CANCELLED] }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    SubcontractLine:
+      type: object
+      required: [id, wbsId, wbsCode, wbsName, description, amount, certified]
+      properties:
+        id: { type: string, format: uuid }
+        wbsId: { type: string, format: uuid }
+        wbsCode: { type: string }
+        wbsName: { type: string }
+        description: { type: string }
+        amount: { $ref: "#/components/schemas/Decimal" }
+        certified: { $ref: "#/components/schemas/Decimal" }
+    SubcontractRevision:
+      type: object
+      required: [revision, total, reason, createdBy, createdAt]
+      properties:
+        revision: { type: integer }
+        total: { $ref: "#/components/schemas/Decimal" }
+        reason: { type: string }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    SubcontractBudget:
+      type: object
+      required: [wbsCode, wbsName, remaining, required]
+      properties:
+        wbsCode: { type: string }
+        wbsName: { type: string }
+        remaining: { $ref: "#/components/schemas/Decimal" }
+        required: { $ref: "#/components/schemas/Decimal" }
+    Subcontract:
+      allOf:
+        - { $ref: "#/components/schemas/SubcontractSummary" }
+        - type: object
+          required: [vendorId, advancePct, retentionPct, vatPct, whtPct, warrantyUntil, closeReason, version, advanceLeft, retentionHeld, retentionReleasable, lines, revisions, certificates, releases, budget, actions, route]
+          properties:
+            vendorId: { type: string, format: uuid }
+            advancePct: { $ref: "#/components/schemas/Decimal" }
+            retentionPct: { $ref: "#/components/schemas/Decimal" }
+            vatPct: { $ref: "#/components/schemas/Decimal" }
+            whtPct: { $ref: "#/components/schemas/Decimal" }
+            warrantyUntil: { type: [string, "null"], format: date }
+            closeReason: { type: [string, "null"] }
+            version: { type: integer }
+            advanceLeft: { $ref: "#/components/schemas/Decimal" }
+            retentionHeld: { $ref: "#/components/schemas/Decimal" }
+            retentionReleasable: { $ref: "#/components/schemas/Decimal" }
+            lines: { type: array, items: { $ref: "#/components/schemas/SubcontractLine" } }
+            revisions: { type: array, items: { $ref: "#/components/schemas/SubcontractRevision" } }
+            certificates: { type: array, items: { $ref: "#/components/schemas/IPCSummary" } }
+            releases: { type: array, items: { $ref: "#/components/schemas/RetentionReleaseSummary" } }
+            budget: { type: array, items: { $ref: "#/components/schemas/SubcontractBudget" } }
+            actions: { type: array, items: { type: string, enum: [EDIT, CANCEL, SUBMIT, WITHDRAW_AMENDMENT, AMEND, VOID, SHORT_CLOSE, CREATE_IPC, RELEASE_RETENTION] } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    Subcontractor:
+      type: object
+      required: [id, code, name]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+    IPCLineInput:
+      type: object
+      required: [contractLineId, cumulativePct]
+      properties:
+        contractLineId: { type: string, format: uuid }
+        cumulativePct: { $ref: "#/components/schemas/Decimal" }
+    IPCInput:
+      type: object
+      required: [contractId, documentDate, lines]
+      properties:
+        contractId: { type: string, format: uuid }
+        inspectionId: { type: [string, "null"], format: uuid }
+        documentDate: { type: string, format: date }
+        note: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/IPCLineInput" } }
+    IPCSummary:
+      type: object
+      required: [id, docNo, contractId, contractDocNo, projectCode, projectName, vendorName, periodNo, documentDate, gross, net, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        contractId: { type: string, format: uuid }
+        contractDocNo: { type: string }
+        projectCode: { type: string }
+        projectName: { type: string }
+        vendorName: { type: string }
+        periodNo: { type: integer }
+        documentDate: { type: string, format: date }
+        gross: { $ref: "#/components/schemas/NullableDecimal" }
+        net: { $ref: "#/components/schemas/NullableDecimal" }
+        status: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, CERTIFIED, POSTED_TO_AP, CANCELLED] }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    IPCLine:
+      type: object
+      required: [contractLineId, wbsCode, description, cumulativePct, amount]
+      properties:
+        contractLineId: { type: string, format: uuid }
+        wbsCode: { type: string }
+        description: { type: string }
+        cumulativePct: { $ref: "#/components/schemas/Decimal" }
+        amount: { $ref: "#/components/schemas/NullableDecimal" }
+    IPC:
+      allOf:
+        - { $ref: "#/components/schemas/IPCSummary" }
+        - type: object
+          required: [inspectionId, inspectionDocNo, advance, retention, vat, wht, postingDate, dueDate, note, version, lines, canEdit, route]
+          properties:
+            inspectionId: { type: [string, "null"], format: uuid }
+            inspectionDocNo: { type: [string, "null"] }
+            advance: { $ref: "#/components/schemas/NullableDecimal" }
+            retention: { $ref: "#/components/schemas/NullableDecimal" }
+            vat: { $ref: "#/components/schemas/NullableDecimal" }
+            wht: { $ref: "#/components/schemas/NullableDecimal" }
+            postingDate: { type: [string, "null"], format: date }
+            dueDate: { type: [string, "null"], format: date }
+            note: { type: string }
+            version: { type: integer }
+            lines: { type: array, items: { $ref: "#/components/schemas/IPCLine" } }
+            canEdit: { type: boolean }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    BillableLine:
+      type: object
+      required: [id, wbsId, wbsCode, description, certifiedPct, amount, certified]
+      properties:
+        id: { type: string, format: uuid }
+        wbsId: { type: string, format: uuid }
+        wbsCode: { type: string }
+        description: { type: string }
+        certifiedPct: { $ref: "#/components/schemas/Decimal" }
+        amount: { $ref: "#/components/schemas/NullableDecimal" }
+        certified: { $ref: "#/components/schemas/NullableDecimal" }
+    BillableInspection:
+      type: object
+      required: [id, docNo, description, status]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [QC_PASSED, NCR_CLOSED] }
+    BillableSubcontract:
+      type: object
+      required: [id, docNo, projectId, projectCode, vendorName, scope, openIpc, openNcr, lines, inspections]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        vendorName: { type: string }
+        scope: { type: string }
+        openIpc: { type: boolean }
+        openNcr: { type: boolean }
+        lines: { type: array, items: { $ref: "#/components/schemas/BillableLine" } }
+        inspections: { type: array, items: { $ref: "#/components/schemas/BillableInspection" } }
+    RetentionReleaseInput:
+      type: object
+      required: [amount]
+      properties:
+        amount: { $ref: "#/components/schemas/Decimal" }
+        note: { type: string }
+    RetentionReleaseSummary:
+      type: object
+      required: [id, docNo, contractId, contractDocNo, projectCode, vendorName, amount, note, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        contractId: { type: string, format: uuid }
+        contractDocNo: { type: string }
+        projectCode: { type: string }
+        vendorName: { type: string }
+        amount: { $ref: "#/components/schemas/Decimal" }
+        note: { type: string }
+        status: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, APPROVED] }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    RetentionRelease:
+      allOf:
+        - { $ref: "#/components/schemas/RetentionReleaseSummary" }
+        - type: object
+          required: [warrantyUntil, version, canEdit, route]
+          properties:
+            warrantyUntil: { type: [string, "null"], format: date }
+            version: { type: integer }
+            canEdit: { type: boolean }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    VariationLineInput:
+      type: object
+      required: [wbsId, description, selling, control]
+      properties:
+        wbsId: { type: string, format: uuid }
+        description: { type: string }
+        selling: { $ref: "#/components/schemas/Decimal" }
+        control: { $ref: "#/components/schemas/Decimal" }
+    VariationInput:
+      type: object
+      required: [projectId, kind, reason, lines]
+      properties:
+        projectId: { type: string, format: uuid }
+        kind: { type: string, enum: [ADDITION, OMISSION, REWORK] }
+        reason: { type: string }
+        deliveryDays: { type: integer }
+        lines: { type: array, items: { $ref: "#/components/schemas/VariationLineInput" } }
+    VariationSummary:
+      type: object
+      required: [id, docNo, projectId, projectCode, projectName, kind, reason, selling, control, deliveryDays, estimate, estimateApproved, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        kind: { type: string, enum: [ADDITION, OMISSION, REWORK] }
+        reason: { type: string }
+        selling: { $ref: "#/components/schemas/NullableDecimal" }
+        control: { $ref: "#/components/schemas/NullableDecimal" }
+        deliveryDays: { type: integer }
+        estimate: { $ref: "#/components/schemas/NullableDecimal" }
+        estimateApproved: { type: boolean }
+        status: { type: string, enum: [DRAFT, PENDING_INTERNAL_APPROVAL, RETURNED, REJECTED, SUBMITTED_TO_CLIENT, UNAPPROVED_CLAIM, CLIENT_APPROVED, CLIENT_REJECTED, APPROVED, CANCELLED] }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    VariationLine:
+      type: object
+      required: [wbsId, wbsCode, wbsName, description, selling, control]
+      properties:
+        wbsId: { type: string, format: uuid }
+        wbsCode: { type: string }
+        wbsName: { type: string }
+        description: { type: string }
+        selling: { $ref: "#/components/schemas/NullableDecimal" }
+        control: { $ref: "#/components/schemas/NullableDecimal" }
+    VariationBudget:
+      type: object
+      required: [wbsCode, wbsName, control, spent, after]
+      properties:
+        wbsCode: { type: string }
+        wbsName: { type: string }
+        control: { $ref: "#/components/schemas/Decimal" }
+        spent: { $ref: "#/components/schemas/Decimal" }
+        after: { $ref: "#/components/schemas/Decimal" }
+    Variation:
+      allOf:
+        - { $ref: "#/components/schemas/VariationSummary" }
+        - type: object
+          required: [claimBasis, clientReference, clientDecidedOn, clientNote, version, lines, budget, actions, route, claimRoute]
+          properties:
+            claimBasis: { type: [string, "null"] }
+            clientReference: { type: [string, "null"] }
+            clientDecidedOn: { type: [string, "null"], format: date }
+            clientNote: { type: [string, "null"] }
+            version: { type: integer }
+            lines: { type: array, items: { $ref: "#/components/schemas/VariationLine" } }
+            budget: { type: array, items: { $ref: "#/components/schemas/VariationBudget" } }
+            actions: { type: array, items: { type: string, enum: [EDIT, CANCEL, SUBMIT, CLIENT_DECISION, CLAIM] } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+            claimRoute: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    ClientDecisionInput:
+      type: object
+      required: [approved, decidedOn, reference]
+      properties:
+        approved: { type: boolean }
+        decidedOn: { type: string, format: date }
+        reference: { type: string }
+        note: { type: string }
+    ClaimInput:
+      type: object
+      required: [estimate, basis]
+      properties:
+        estimate: { $ref: "#/components/schemas/Decimal" }
+        basis: { type: string }
+    SitePhoto:
+      type: object
+      required: [id, latitude, longitude, deviceCapturedAt, serverSyncedAt, delayedSync, clockSuspect]
+      properties:
+        id: { type: string, format: uuid }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        deviceCapturedAt: { type: string, format: date-time }
+        serverSyncedAt: { type: string, format: date-time }
+        delayedSync: { type: boolean }
+        clockSuspect: { type: boolean }
+    InspectionInput:
+      type: object
+      required: [purpose, projectId, description, result]
+      properties:
+        purpose: { type: string, enum: [SUBCON_WORK, MATERIAL_SPEC] }
+        projectId: { type: string, format: uuid }
+        contractId: { type: [string, "null"], format: uuid }
+        wbsId: { type: [string, "null"], format: uuid }
+        description: { type: string }
+        result: { type: string, enum: [PASSED, FAILED] }
+        note: { type: string }
+    InspectionSummary:
+      type: object
+      required: [id, docNo, projectId, projectCode, projectName, purpose, contractId, contractDocNo, vendorName, wbsId, wbsCode, description, result, status, inspectedBy, inspectedAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        purpose: { type: string, enum: [SUBCON_WORK, CONSUMABLE_RETURN, EQUIPMENT_RETURN, MATERIAL_SPEC] }
+        contractId: { type: [string, "null"], format: uuid }
+        contractDocNo: { type: [string, "null"] }
+        vendorName: { type: [string, "null"] }
+        wbsId: { type: [string, "null"], format: uuid }
+        wbsCode: { type: [string, "null"] }
+        description: { type: string }
+        result: { type: [string, "null"], enum: [PASSED, FAILED, null] }
+        status: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, QC_PASSED, NCR_OPEN, NCR_CLOSED] }
+        inspectedBy: { type: [string, "null"] }
+        inspectedAt: { type: [string, "null"], format: date-time }
+    NCR:
+      type: object
+      required: [description, openedAt, correctiveAction, closedBy, closedAt]
+      properties:
+        description: { type: string }
+        openedAt: { type: string, format: date-time }
+        correctiveAction: { type: [string, "null"] }
+        closedBy: { type: [string, "null"] }
+        closedAt: { type: [string, "null"], format: date-time }
+    Inspection:
+      allOf:
+        - { $ref: "#/components/schemas/InspectionSummary" }
+        - type: object
+          required: [note, version, ncr, photos, actions, route]
+          properties:
+            note: { type: string }
+            version: { type: integer }
+            ncr: { anyOf: [{ $ref: "#/components/schemas/NCR" }, { type: "null" }] }
+            photos: { type: array, items: { $ref: "#/components/schemas/SitePhoto" } }
+            actions: { type: array, items: { type: string, enum: [EDIT, SUBMIT, CLOSE_NCR] } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    SafetyInput:
+      allOf:
+        - { $ref: "#/components/schemas/Capture" }
+        - type: object
+          required: [id, projectId, reportDate, location, riskLevel, finding]
+          properties:
+            id: { type: string, format: uuid }
+            projectId: { type: string, format: uuid }
+            reportDate: { type: string, format: date }
+            location: { type: string }
+            riskLevel: { type: string, enum: [LOW, MEDIUM, HIGH] }
+            finding: { type: string }
+            actionTaken: { type: string }
+    SafetySummary:
+      type: object
+      required: [id, docNo, projectId, projectCode, projectName, reportDate, location, riskLevel, finding, status, photoCount, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        reportDate: { type: string, format: date }
+        location: { type: string }
+        riskLevel: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        finding: { type: string }
+        status: { type: string, enum: [OPEN, RESOLVED] }
+        photoCount: { type: integer }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    SafetyReport:
+      allOf:
+        - { $ref: "#/components/schemas/SafetySummary" }
+        - type: object
+          required: [actionTaken, resolvedBy, resolvedAt, photos, canResolve]
+          properties:
+            actionTaken: { type: [string, "null"] }
+            resolvedBy: { type: [string, "null"] }
+            resolvedAt: { type: [string, "null"], format: date-time }
+            photos: { type: array, items: { $ref: "#/components/schemas/SitePhoto" } }
+            canResolve: { type: boolean }
+    Worker:
+      type: object
+      required: [id, employeeId, name, kind]
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [LABOR, MACHINE] }
+    TimesheetLineInput:
+      type: object
+      required: [workerId, wbsId, hours]
+      properties:
+        workerId: { type: string, format: uuid }
+        wbsId: { type: string, format: uuid }
+        hours: { $ref: "#/components/schemas/Decimal" }
+    TimesheetInput:
+      type: object
+      required: [projectId, workDate, lines]
+      properties:
+        projectId: { type: string, format: uuid }
+        workDate: { type: string, format: date }
+        note: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/TimesheetLineInput" } }
+    TimesheetSummary:
+      type: object
+      required: [id, docNo, projectId, projectCode, projectName, workDate, workers, hours, cost, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        workDate: { type: string, format: date }
+        workers: { type: integer }
+        hours: { $ref: "#/components/schemas/Decimal" }
+        cost: { $ref: "#/components/schemas/NullableDecimal" }
+        status: { type: string, enum: [DRAFT, PENDING_L1_APPROVAL, RETURNED, REJECTED, APPROVED, CANCELLED] }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    TimesheetLine:
+      type: object
+      required: [workerId, employeeId, workerName, kind, wbsId, wbsCode, wbsName, hours]
+      properties:
+        workerId: { type: string, format: uuid }
+        employeeId: { type: string }
+        workerName: { type: string }
+        kind: { type: string, enum: [LABOR, MACHINE] }
+        wbsId: { type: string, format: uuid }
+        wbsCode: { type: string }
+        wbsName: { type: string }
+        hours: { $ref: "#/components/schemas/Decimal" }
+    Timesheet:
+      allOf:
+        - { $ref: "#/components/schemas/TimesheetSummary" }
+        - type: object
+          required: [note, version, lines, canEdit, route]
+          properties:
+            note: { type: string }
+            version: { type: integer }
+            lines: { type: array, items: { $ref: "#/components/schemas/TimesheetLine" } }
+            canEdit: { type: boolean }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    EquipmentLineInput:
+      type: object
+      required: [qty]
+      properties:
+        itemId: { type: [string, "null"], format: uuid }
+        holdingId: { type: [string, "null"], format: uuid }
+        qty: { $ref: "#/components/schemas/Decimal" }
+    EquipmentTransferInput:
+      type: object
+      required: [kind, projectId, reason, lines]
+      properties:
+        kind: { type: string, enum: [HQ_TO_SITE, SITE_TO_HQ] }
+        projectId: { type: string, format: uuid }
+        wbsId: { type: [string, "null"], format: uuid }
+        plannedReturnOn: { type: [string, "null"], format: date }
+        reason: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/EquipmentLineInput" } }
+    EquipmentTransferSummary:
+      type: object
+      required: [id, docNo, kind, projectId, projectCode, projectName, wbsId, wbsCode, reason, plannedReturnOn, items, status, shippedAt, receivedAt, createdBy, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        kind: { type: string, enum: [HQ_TO_SITE, SITE_TO_HQ] }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        wbsId: { type: [string, "null"], format: uuid }
+        wbsCode: { type: [string, "null"] }
+        reason: { type: string }
+        plannedReturnOn: { type: [string, "null"], format: date }
+        items: { type: string }
+        status: { $ref: "#/components/schemas/TransferStatus" }
+        shippedAt: { type: [string, "null"], format: date-time }
+        receivedAt: { type: [string, "null"], format: date-time }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+    EquipmentTransferLine:
+      type: object
+      required: [id, itemId, holdingId, itemCode, itemName, unit, qty, receivedQty, onSiteFrom]
+      properties:
+        id: { type: string, format: uuid }
+        itemId: { type: string, format: uuid }
+        holdingId: { type: [string, "null"], format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        receivedQty: { $ref: "#/components/schemas/NullableDecimal" }
+        onSiteFrom: { type: [string, "null"], format: date }
+    EquipmentTransfer:
+      allOf:
+        - { $ref: "#/components/schemas/EquipmentTransferSummary" }
+        - type: object
+          required: [estimatedRent, inspection, inspectionNote, inspectedBy, substitute, lines, actions, route]
+          properties:
+            estimatedRent: { $ref: "#/components/schemas/NullableDecimal" }
+            inspection: { type: [string, "null"], enum: [PASSED, FAILED, null] }
+            inspectionNote: { type: [string, "null"] }
+            inspectedBy: { type: [string, "null"] }
+            substitute: { type: boolean }
+            lines: { type: array, items: { $ref: "#/components/schemas/EquipmentTransferLine" } }
+            actions: { type: array, items: { $ref: "#/components/schemas/TransferAction" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    EquipmentHolding:
+      type: object
+      required: [id, projectId, projectCode, projectName, wbsId, wbsCode, itemId, itemCode, itemName, unit, qty, onSiteFrom, plannedReturnOn, returnedOn, status, outTransferId, outDocNo, ratePerDay, rent, chargedUntil, bookValue]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        wbsId: { type: string, format: uuid }
+        wbsCode: { type: string }
+        itemId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        onSiteFrom: { type: string, format: date }
+        plannedReturnOn: { type: [string, "null"], format: date }
+        returnedOn: { type: [string, "null"], format: date }
+        status: { type: string, enum: [ON_SITE, RETURNING, RETURNED, LOST] }
+        outTransferId: { type: string, format: uuid }
+        outDocNo: { type: string }
+        ratePerDay: { $ref: "#/components/schemas/NullableDecimal" }
+        rent: { $ref: "#/components/schemas/NullableDecimal" }
+        chargedUntil: { type: string, format: date }
+        bookValue: { $ref: "#/components/schemas/NullableDecimal" }
+    EquipmentLossInput:
+      type: object
+      required: [holdingId, kind, qty, amount, foundOn, reason]
+      properties:
+        holdingId: { type: string, format: uuid }
+        kind: { type: string, enum: [LOST, DAMAGED] }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        amount: { $ref: "#/components/schemas/Decimal" }
+        foundOn: { type: string, format: date }
+        reason: { type: string }
+    EquipmentLoss:
+      type: object
+      required: [id, docNo, projectId, projectCode, projectName, holdingId, itemCode, itemName, unit, kind, qty, amount, foundOn, reason, status, createdBy, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        holdingId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        kind: { type: string, enum: [LOST, DAMAGED] }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        amount: { $ref: "#/components/schemas/NullableDecimal" }
+        foundOn: { type: string, format: date }
+        reason: { type: string }
+        status: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, APPROVED] }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+    RentalRateInput:
+      type: object
+      required: [itemId, depreciation, maintenance, effectiveFrom]
+      properties:
+        itemId: { type: string, format: uuid }
+        depreciation: { $ref: "#/components/schemas/Decimal" }
+        maintenance: { $ref: "#/components/schemas/Decimal" }
+        effectiveFrom: { type: string, format: date }
+    RentalRate:
+      type: object
+      required: [id, docNo, itemId, itemCode, itemName, unit, depreciation, maintenance, ratePerDay, effectiveFrom, status, createdBy, version]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        itemId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        depreciation: { $ref: "#/components/schemas/Decimal" }
+        maintenance: { $ref: "#/components/schemas/Decimal" }
+        ratePerDay: { $ref: "#/components/schemas/Decimal" }
+        effectiveFrom: { type: string, format: date }
+        status: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, APPROVED] }
+        createdBy: { type: string }
+        version: { type: integer }
+    EquipmentLossDetail:
+      allOf:
+        - { $ref: "#/components/schemas/EquipmentLoss" }
+        - type: object
+          required: [canEdit, route]
+          properties:
+            canEdit: { type: boolean }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    RentalRateDetail:
+      allOf:
+        - { $ref: "#/components/schemas/RentalRate" }
+        - type: object
+          required: [canEdit, route]
+          properties:
+            canEdit: { type: boolean }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    EquipmentReceiptInput:
+      type: object
+      required: [documentDate, lines]
+      properties:
+        documentDate: { type: string, format: date }
+        substituteReason: { type: string }
+        lines: { type: array, items: { type: object, required: [lineId, qty], properties: { lineId: { type: string, format: uuid }, qty: { $ref: "#/components/schemas/Decimal" } } } }

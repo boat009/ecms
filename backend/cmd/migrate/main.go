@@ -11,6 +11,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
+	"ecms/backend/internal/platform/crypt"
 	"ecms/backend/internal/seed"
 	"ecms/backend/migrations"
 )
@@ -39,7 +40,14 @@ func run(ctx context.Context, args []string) error {
 		if os.Getenv("APP_ENV") != "development" {
 			return fmt.Errorf("seed-dev runs only with APP_ENV=development")
 		}
+		keys, err := crypt.ParseKeys(os.Getenv("DATA_KEYS"))
+		if err != nil {
+			return fmt.Errorf("DATA_KEYS: %w", err)
+		}
 		if err := seed.Dev(ctx, db); err != nil {
+			return err
+		}
+		if err := seed.Wages(ctx, db, keys); err != nil {
 			return err
 		}
 		return seed.Demo(ctx, db)

@@ -25,26 +25,26 @@ export function useItemLines(existing?: Schemas['QtyLine'][]) {
   return { lines, setLines, value: lines.map(({ itemId, qty }) => ({ itemId, qty })), complete: lines.every((l) => l.itemId && isQty(l.qty)) }
 }
 
-export function ItemLines({ state, options, fields, note, legend = 'รายการวัสดุ' }: {
+export function ItemLines({ state, options, fields, note, noun = 'วัสดุ' }: {
   state: ReturnType<typeof useItemLines>
   options: ItemOption[]
   fields: Record<string, string>
   note?: (itemId: string, qty: string) => ReactNode
-  legend?: string
+  noun?: string
 }) {
   const { lines, setLines } = state
   const setLine = (key: string, change: Partial<DraftLine>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...change } : l)))
   return (
     <fieldset>
-      <legend>{legend}</legend>
+      <legend>รายการ{noun}</legend>
       {lines.map((line, i) => {
         const item = options.find((x) => x.id === line.itemId)
         const others = new Set(lines.filter((l) => l.key !== line.key).map((l) => l.itemId))
         return (
           <div className="line" key={line.key}>
-            <Field label={`วัสดุ บรรทัดที่ ${i + 1}`} error={fields[`lines.${i}.itemId`]}>
+            <Field label={`${noun} บรรทัดที่ ${i + 1}`} error={fields[`lines.${i}.itemId`]}>
               <select value={line.itemId} onChange={(e) => setLine(line.key, { itemId: e.target.value })} required>
-                <option value="">เลือกวัสดุ</option>
+                <option value="">เลือก{noun}</option>
                 {options.filter((x) => !others.has(x.id)).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
               </select>
             </Field>
