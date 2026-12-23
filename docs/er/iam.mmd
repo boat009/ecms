@@ -27,6 +27,13 @@ erDiagram
     uuid created_by FK
     timestamp_with_time_zone created_at 
   }
+  mobile_login_codes {
+    bytea code_hash PK
+    text challenge 
+    uuid user_id FK
+    boolean mfa 
+    timestamp_with_time_zone expires_at 
+  }
   role_permissions {
     text role_code PK,FK
     text resource PK
@@ -51,6 +58,7 @@ erDiagram
     timestamp_with_time_zone last_seen_at 
     timestamp_with_time_zone expires_at 
     timestamp_with_time_zone revoked_at 
+    bytea unlock_hash 
   }
   user_roles {
     uuid user_id PK,FK
@@ -82,6 +90,7 @@ erDiagram
   users ||--o{ delegations : "created_by"
   users ||--o{ delegations : "from_user"
   users ||--o{ delegations : "to_user"
+  users ||--o{ mobile_login_codes : "user_id"
   roles ||--o{ role_permissions : "role_code"
   roles |o--o{ roles : "fallback_role"
   users ||--o{ sessions : "user_id"

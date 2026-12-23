@@ -3460,6 +3460,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goods-receipts/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์รูปหลักฐานการรับของ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /**
+         * ผู้รับของส่งรูปหลักฐานหนึ่งรูป ส่งซ้ำได้ แต่ลบไม่ได้
+         * @description รูป JPEG หรือ PNG ไม่เกิน 5 MB ต้องถ่ายจากกล้องในแอปและพิกัดต้องไม่ใช่พิกัดจำลอง
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        meta: components["schemas"]["PhotoMeta"];
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goods-receipts/{id}/exceptions/{exceptionId}/resolve": {
         parameters: {
             query?: never;
@@ -5913,10 +5986,26 @@ export interface components {
         Receipt: components["schemas"]["ReceiptSummary"] & {
             note: string;
             substituteReason: string | null;
+            /** Format: date-time */
+            deviceCapturedAt: string | null;
             delayedSync: boolean;
+            clockSuspect: boolean;
             lines: components["schemas"]["ReceiptLine"][];
             exceptions: components["schemas"]["ReceiptException"][];
+            photos: components["schemas"]["ReceiptPhoto"][];
             canResolve: boolean;
+        };
+        ReceiptPhoto: {
+            /** Format: uuid */
+            id: string;
+            latitude: number | null;
+            longitude: number | null;
+            /** Format: date-time */
+            deviceCapturedAt: string;
+            /** Format: date-time */
+            serverSyncedAt: string;
+            delayedSync: boolean;
+            clockSuspect: boolean;
         };
         ReceiptLineInput: {
             /** Format: uuid */
@@ -5935,8 +6024,8 @@ export interface components {
             note?: string;
             substituteReason?: string;
             offline?: boolean;
-            /** Format: date-time */
-            capturedAt?: string | null;
+            /** @description เวลาจากเครื่อง ต้องส่งเมื่อ offline เป็น true */
+            capture?: components["schemas"]["Capture"] | null;
             lines: components["schemas"]["ReceiptLineInput"][];
         };
         ReceivableLine: {

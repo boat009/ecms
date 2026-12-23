@@ -57,6 +57,7 @@ erDiagram
     bigint last_server_offset_ms 
     timestamp_with_time_zone server_synced_at 
     boolean clock_suspect 
+    timestamp_with_time_zone last_server_sync_at 
   }
   guarantees {
     uuid id PK

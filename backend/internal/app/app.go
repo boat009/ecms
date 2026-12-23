@@ -24,11 +24,11 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	projects := project.NewService(d, approvals)
 	costs := cost.NewService(d, approvals)
 	items := inventory.NewService(d, approvals)
-	purchasing := procurement.NewService(d, approvals, cfg.DataKeys)
 	files, err := blob.Open(cfg.Storage)
 	if err != nil {
 		return nil, err
 	}
+	purchasing := procurement.NewService(d, approvals, cfg.DataKeys, files)
 	plans := schedule.NewService(d, approvals, files)
 
 	mux := http.NewServeMux()
@@ -156,6 +156,8 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	mux.Handle("POST /api/v1/goods-receipts", authn.RequirePermission("gr", "READ", purchasing.CreateReceipt))
 	mux.Handle("GET /api/v1/goods-receipts/receivable-orders", authn.RequirePermission("gr", "READ", purchasing.ListReceivable))
 	mux.Handle("GET /api/v1/goods-receipts/{id}", authn.RequirePermission("gr", "READ", purchasing.GetReceipt))
+	mux.Handle("GET /api/v1/goods-receipts/{id}/photos/{photoId}", authn.RequirePermission("gr", "READ", purchasing.GetReceiptPhoto))
+	mux.Handle("PUT /api/v1/goods-receipts/{id}/photos/{photoId}", authn.RequirePermission("gr", "READ", purchasing.PutReceiptPhoto))
 	mux.Handle("POST /api/v1/goods-receipts/{id}/exceptions/{exceptionId}/resolve", authn.RequirePermission("gr", "READ", purchasing.ResolveException))
 
 	mux.Handle("GET /api/v1/warehouses", authn.RequirePermission("stock", "READ", items.ListWarehouses))

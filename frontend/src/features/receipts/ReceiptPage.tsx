@@ -5,6 +5,7 @@ import { can, useMe } from '../../app/auth'
 import { Details, ItemCell, Table } from '../../components/Table'
 import { ErrorNote, Loading, PageHeader, Status } from '../../components/ui'
 import { formatBaht, formatDate, formatDateTime, formatQty } from '../../lib/format'
+import { SyncTags } from '../reports/SyncTags'
 import { useAction } from '../../lib/useSave'
 
 const RESOLUTIONS = { RETURN_TO_VENDOR: 'คืนส่วนเกินให้ผู้ขาย', AMEND_PO: 'แก้ PO ให้ครอบคลุมส่วนเกิน' }
@@ -19,7 +20,7 @@ export function ReceiptPage() {
   if (!r) return <Loading />
   return (
     <>
-      <PageHeader title={r.docNo} detail={<><Status value={r.status} /> {r.delayedSync && <span className="tag warn">ส่งข้อมูลย้อนหลัง</span>}</>} />
+      <PageHeader title={r.docNo} detail={<><Status value={r.status} /> <SyncTags {...r} /></>} />
       <ErrorNote error={resolve.error} withFields />
       <section className="card">
         <Details items={[
@@ -29,6 +30,7 @@ export function ReceiptPage() {
           ['คลัง', r.warehouseName],
           ['ใบส่งของ', r.deliveryNoteNo],
           ['วันที่', formatDate(r.documentDate)],
+          ['ตรวจรับบนเครื่องเมื่อ', r.deviceCapturedAt && formatDateTime(r.deviceCapturedAt)],
           ['วันที่ลงบัญชี', r.postingDate !== r.documentDate && formatDate(r.postingDate)],
           ['ผู้รับ', r.receivedBy],
           ['เหตุผลที่รับแทน', r.substituteReason],
@@ -41,6 +43,26 @@ export function ReceiptPage() {
             !me.hidesCost && { head: 'มูลค่า (บาท)', num: true, cell: (l) => l.value && formatBaht(l.value) },
           ]} />
       </section>
+      {r.photos.length > 0 && (
+        <section className="card">
+          <h2>รูปหลักฐาน {r.photos.length} รูป</h2>
+          <div className="photos">
+            {r.photos.map((p) => {
+              const src = `/api/v1/goods-receipts/${r.id}/photos/${p.id}`
+              return (
+                <figure key={p.id}>
+                  <a href={src} target="_blank" rel="noreferrer"><img src={src} alt={`รูปรับของ ถ่ายเมื่อ ${formatDateTime(p.deviceCapturedAt)}`} loading="lazy" /></a>
+                  <figcaption>
+                    <div className="muted">{formatDateTime(p.deviceCapturedAt)}</div>
+                    {p.latitude !== null && p.longitude !== null && <div className="muted">พิกัด {p.latitude.toFixed(5)}, {p.longitude.toFixed(5)}</div>}
+                    <SyncTags {...p} />
+                  </figcaption>
+                </figure>
+              )
+            })}
+          </div>
+        </section>
+      )}
       {r.exceptions.length > 0 && (
         <section className="card">
           <h2>ส่วนที่รับเกินใบสั่งซื้อ</h2>

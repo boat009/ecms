@@ -63,7 +63,7 @@ func run(ctx context.Context) error {
 		}
 		return err
 	})
-	purchasing := procurement.NewService(d, approvals, cfg.DataKeys)
+	purchasing := procurement.NewService(d, approvals, cfg.DataKeys, nil)
 	w.Handle("stock.reorder", func(ctx context.Context, _ []byte) error {
 		docNo, err := purchasing.DraftReorders(ctx)
 		if docNo != "" {

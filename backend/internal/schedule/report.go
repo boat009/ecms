@@ -513,7 +513,7 @@ func (s *Service) PutPhoto(w http.ResponseWriter, r *http.Request) error {
 		if count >= maxPhotos {
 			return httpx.NewError(http.StatusUnprocessableEntity, "TOO_MANY_PHOTOS", "รายงานหนึ่งฉบับมีรูปได้ไม่เกิน 100 รูป")
 		}
-		added, err := attach.Save(ctx, tx, s.photos, photoID, attach.Owner{Type: docReport, ID: id, ProjectID: d.ProjectID}, photo, u.ID)
+		added, err := attach.Save(ctx, tx, s.photos, photoID, attach.Owner{Type: docReport, ID: id, ProjectID: &d.ProjectID}, photo, u.ID)
 		if err != nil || !added {
 			return err
 		}

@@ -153,14 +153,18 @@ func (p *Photo) readPart(part *multipart.Part) (err error) {
 type Owner struct {
 	Type      string
 	ID        uuid.UUID
-	ProjectID uuid.UUID
-	Financial bool // หลักฐานการเงินและการตรวจรับเก็บ 10 ปี รูปความคืบหน้าเก็บ 5 ปีหลังจบโครงการ (NFR-2.3)
+	ProjectID *uuid.UUID // nil คือคลัง HQ
+	Financial bool       // หลักฐานการเงินและการตรวจรับเก็บ 10 ปี รูปความคืบหน้าเก็บ 5 ปีหลังจบโครงการ (NFR-2.3)
 }
 
 // Save เก็บรูปตาม id ที่แอปสร้าง คืน false เมื่อเป็นการส่งรูปเดิมซ้ำ
 // เขียนไฟล์ก่อน commit ถ้า transaction ล้มเหลว การส่งซ้ำจะเขียนทับ key เดิม
 func Save(ctx context.Context, tx pgx.Tx, store blob.Store, id uuid.UUID, o Owner, p *Photo, user uuid.UUID) (bool, error) {
-	key := "projects/" + o.ProjectID.String() + "/" + o.ID.String() + "/" + id.String() + extensions[p.ContentType]
+	folder := "hq"
+	if o.ProjectID != nil {
+		folder = "projects/" + o.ProjectID.String()
+	}
+	key := folder + "/" + o.ID.String() + "/" + id.String() + extensions[p.ContentType]
 	tag, err := tx.Exec(ctx, `
 		INSERT INTO core.attachments (id, entity_type, entity_id, project_id, object_key, file_name, content_type, size_bytes, sha256, source, latitude, longitude,
 		  device_captured_at, monotonic_elapsed_ms, last_server_offset_ms, delayed_sync, clock_suspect, is_financial_evidence, uploaded_by, last_server_sync_at)
