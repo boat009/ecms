@@ -102,6 +102,8 @@ class Api {
   }
 
   Future<http.Response> _once(http.BaseRequest request, Duration timeout) async {
+    // หน้าจอเรียกจาก initState ได้ ถ้าต่อไม่ติดทันที online ต้องไม่เปลี่ยนระหว่างที่ยัง build อยู่
+    await Future<void>.value();
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     final http.Response res;
     try {
