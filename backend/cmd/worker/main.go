@@ -13,9 +13,11 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"ecms/backend/internal/approval"
+	"ecms/backend/internal/inventory"
 	"ecms/backend/internal/platform/config"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/jobs"
+	"ecms/backend/internal/procurement"
 )
 
 const (
@@ -50,6 +52,22 @@ func run(ctx context.Context) error {
 		n, err := approvals.ProcessSLA(ctx)
 		if n > 0 {
 			slog.Info("approvals escalated", "count", n)
+		}
+		return err
+	})
+	stock := inventory.NewService(d, approvals)
+	w.Handle("stock.release", func(ctx context.Context, _ []byte) error {
+		n, err := stock.ReleaseExpired(ctx)
+		if n > 0 {
+			slog.Info("stock reservations released", "count", n)
+		}
+		return err
+	})
+	purchasing := procurement.NewService(d, approvals, cfg.DataKeys)
+	w.Handle("stock.reorder", func(ctx context.Context, _ []byte) error {
+		docNo, err := purchasing.DraftReorders(ctx)
+		if docNo != "" {
+			slog.Info("replenishment drafted", "doc_no", docNo)
 		}
 		return err
 	})
@@ -92,6 +110,13 @@ func run(ctx context.Context) error {
 func schedule(ctx context.Context, d *db.DB, now time.Time) error {
 	return d.InTx(ctx, db.SystemScope, func(tx pgx.Tx) error {
 		if err := jobs.Enqueue(ctx, tx, "approval.sla", "approval.sla:"+now.Truncate(slaEvery).Format(time.RFC3339), nil); err != nil {
+			return err
+		}
+		hour := now.Truncate(time.Hour).Format(time.RFC3339)
+		if err := jobs.Enqueue(ctx, tx, "stock.release", "stock.release:"+hour, nil); err != nil {
+			return err
+		}
+		if err := jobs.Enqueue(ctx, tx, "stock.reorder", "stock.reorder:"+hour, nil); err != nil {
 			return err
 		}
 		return jobs.Enqueue(ctx, tx, "audit.verify", "audit.verify:"+now.Format(time.DateOnly), nil)

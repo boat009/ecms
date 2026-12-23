@@ -42,6 +42,9 @@ func NewService(d *db.DB, a *approval.Service, keys *crypt.Keyring) *Service {
 	s := &Service{db: d, approvals: a, keys: keys}
 	a.Handle(docSitePR, s.onDecided)
 	a.Handle(docVendor, s.onVendorDecided)
+	a.Handle(docHQPR, s.onHQDecided)
+	a.Handle(docPO, s.onOrderDecided)
+	a.Handle(docPOSingle, s.onOrderDecided)
 	return s
 }
 
@@ -135,6 +138,10 @@ const summarySQL = `
 	FROM procurement.purchase_requisitions r
 	JOIN project.projects p ON p.id = r.project_id JOIN project.wbs_codes w ON w.id = r.wbs_id JOIN iam.users u ON u.id = r.created_by`
 
+const prLinesSQL = `
+	SELECT i.id, i.code, i.name || ' ' || i.spec, i.unit, l.qty, l.est_unit_price, l.amount
+	FROM procurement.pr_lines l JOIN inventory.items i ON i.id = l.item_id WHERE l.pr_id = $1 ORDER BY l.line_no`
+
 func (s *Service) List(w http.ResponseWriter, r *http.Request) error {
 	u := auth.Current(r.Context())
 	out := []Summary{}
@@ -203,13 +210,7 @@ func load(ctx context.Context, tx pgx.Tx, id uuid.UUID) (*Requisition, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `
-		SELECT i.id, i.code, i.name || ' ' || i.spec, i.unit, l.qty, l.est_unit_price, l.amount
-		FROM procurement.pr_lines l JOIN inventory.items i ON i.id = l.item_id WHERE l.pr_id = $1 ORDER BY l.line_no`, id)
-	if err != nil {
-		return nil, err
-	}
-	pr.Lines, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Line])
+	pr.Lines, err = db.List[Line](ctx, tx, prLinesSQL, id)
 	return pr, err
 }
 
@@ -410,10 +411,7 @@ func (s *Service) Submit(w http.ResponseWriter, r *http.Request) error {
 		}
 		if split {
 			tags = append(tags, tagSplit)
-			if _, err := tx.Exec(ctx, `
-				INSERT INTO core.control_exceptions (exception_type, doc_type, doc_id, project_id, reviewer_role, detail, raised_by)
-				VALUES ('ANTI_SPLIT', $1, $2, $3, 'INTERNAL_AUDIT', $4, $5)`, docSitePR, id, pr.ProjectID,
-				map[string]any{"doc_no": pr.DocNo, "amount": pr.Total, "routed_amount": routed}, u.ID); err != nil {
+			if err := logSplit(ctx, tx, docSitePR, id, pr.DocNo, &pr.ProjectID, pr.Total, routed, u.ID); err != nil {
 				return err
 			}
 		}
@@ -435,31 +433,45 @@ func (s *Service) Submit(w http.ResponseWriter, r *http.Request) error {
 }
 
 // antiSplit รวมยอดใบขอซื้อของโครงการและ WBS เดียวกันในช่วงเวลาที่กำหนด (SRS 6.2 ข้อ 3)
-// split เป็นจริงเมื่อยอดรวมทำให้เส้นทางอนุมัติต่างจากยอดของใบนี้ใบเดียว
 func antiSplit(ctx context.Context, tx pgx.Tx, id uuid.UUID, pr lockedPR, variant string) (routed decimal.Decimal, split bool, err error) {
 	var others decimal.Decimal
-	var mode string
-	err = tx.QueryRow(ctx, `
-		SELECT coalesce((SELECT sum(o.total_amount) FROM procurement.purchase_requisitions o
-		    WHERE o.project_id = $2 AND o.wbs_id = $3 AND o.id <> $1 AND o.status IN ('PENDING_APPROVAL','APPROVED','ORDERED')
-		      AND o.submitted_at > now() - make_interval(days => (days.value #>> '{}')::int)), 0), mode.value #>> '{}'
-		FROM core.system_control_parameters days, core.system_control_parameters mode
-		WHERE days.key = 'anti_split_window_days' AND mode.key = 'anti_split_mode'`, id, pr.ProjectID, pr.WBSID).Scan(&others, &mode)
-	if err != nil {
+	if err := tx.QueryRow(ctx, `
+		SELECT coalesce(sum(o.total_amount), 0) FROM procurement.purchase_requisitions o
+		WHERE o.project_id = $2 AND o.wbs_id = $3 AND o.id <> $1 AND o.status IN ('PENDING_APPROVAL','APPROVED','ORDERED') AND o.submitted_at > `+splitWindow,
+		id, pr.ProjectID, pr.WBSID).Scan(&others); err != nil {
 		return pr.Total, false, err
 	}
-	alone, err := approval.RuleCode(ctx, tx, docSitePR, variant, pr.Total)
+	return splitRoute(ctx, tx, docSitePR, variant, pr.Total, others)
+}
+
+const splitWindow = `now() - make_interval(days => (SELECT (value #>> '{}')::int FROM core.system_control_parameters WHERE key = 'anti_split_window_days'))`
+
+// splitRoute คืนยอดที่ใช้เลือกเส้นทาง split เป็นจริงเมื่อยอดรวมทำให้เส้นทางอนุมัติต่างจากยอดของใบนี้ใบเดียว
+func splitRoute(ctx context.Context, tx pgx.Tx, docType, variant string, amount, others decimal.Decimal) (routed decimal.Decimal, split bool, err error) {
+	alone, err := approval.RuleCode(ctx, tx, docType, variant, amount)
 	if err != nil {
-		return pr.Total, false, err
+		return amount, false, err
 	}
-	combined, err := approval.RuleCode(ctx, tx, docSitePR, variant, pr.Total.Add(others))
+	combined, err := approval.RuleCode(ctx, tx, docType, variant, amount.Add(others))
 	if err != nil || alone == combined {
-		return pr.Total, false, err
+		return amount, false, err
+	}
+	var mode string
+	if err := tx.QueryRow(ctx, `SELECT value #>> '{}' FROM core.system_control_parameters WHERE key = 'anti_split_mode'`).Scan(&mode); err != nil {
+		return amount, false, err
 	}
 	if mode == "AUTO_ESCALATE" {
-		return pr.Total.Add(others), true, nil
+		return amount.Add(others), true, nil
 	}
-	return pr.Total, true, nil
+	return amount, true, nil
+}
+
+func logSplit(ctx context.Context, tx pgx.Tx, docType string, id uuid.UUID, docNo string, project *uuid.UUID, amount, routed decimal.Decimal, user uuid.UUID) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO core.control_exceptions (exception_type, doc_type, doc_id, project_id, reviewer_role, detail, raised_by)
+		VALUES ('ANTI_SPLIT', $1, $2, $3, 'INTERNAL_AUDIT', $4, $5)`, docType, id, project,
+		map[string]any{"doc_no": docNo, "amount": amount, "routed_amount": routed}, user)
+	return err
 }
 
 func (s *Service) onDecided(ctx context.Context, tx pgx.Tx, id uuid.UUID, outcome string, _ uuid.UUID) error {

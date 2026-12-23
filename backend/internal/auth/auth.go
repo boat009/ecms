@@ -46,6 +46,11 @@ func (u *User) Can(resource, action string) bool {
 	return slices.Contains(u.Permissions[resource], action)
 }
 
+// HasRole ใช้กับกฎที่ SRS ระบุเป็นชื่อบทบาท เช่น ผู้รับของแทนใน SOD-02 กฎทั่วไปให้ใช้ Can
+func (u *User) HasRole(codes ...string) bool {
+	return slices.ContainsFunc(u.Roles, func(r Role) bool { return slices.Contains(codes, r.Code) })
+}
+
 type userKey struct{}
 
 func Current(ctx context.Context) *User {

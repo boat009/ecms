@@ -26,15 +26,27 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     ],
   },
   {
-    group: 'จัดซื้อและคลัง',
+    group: 'จัดซื้อ',
     items: [
       { path: '/requisitions', label: 'ใบขอซื้อหน้างาน', resource: 'site_pr' },
-      { path: '/purchase-orders', label: 'ใบสั่งซื้อ', resource: 'po', planned: 'FR-3.3' },
-      { path: '/goods-receipts', label: 'ตรวจรับของ', resource: 'gr', planned: 'FR-3.4' },
-      { path: '/stock', label: 'คลังและใบเบิก-โอน', resource: 'stock', planned: 'FR-3.5 และ FR-3.7' },
-      { path: '/items', label: 'รหัสสินค้า', resource: 'item' },
+      { path: '/hq-requisitions', label: 'ใบขอซื้อเติมคลัง HQ', resource: 'hq_pr' },
+      { path: '/purchase-orders', label: 'ใบสั่งซื้อ', resource: 'po' },
       { path: '/vendors', label: 'คู่ค้า', resource: 'vendor', creators: true },
       { path: '/subcontracts', label: 'ผู้รับเหมาช่วงและ IPC', resource: 'subcon_ipc', planned: 'FR-3.6' },
+    ],
+  },
+  {
+    group: 'คลังสินค้า',
+    items: [
+      { path: '/goods-receipts', label: 'ตรวจรับของ', resource: 'gr' },
+      { path: '/stock', label: 'สต็อกคงเหลือ', resource: 'stock' },
+      { path: '/material-requisitions', label: 'ใบเบิกจากคลัง HQ', resource: 'stock' },
+      { path: '/transfers', label: 'โอนย้ายและส่งคืน', resource: 'stock' },
+      { path: '/material-issues', label: 'เบิกใช้หน้างาน', resource: 'stock' },
+      { path: '/stock-counts', label: 'ตรวจนับ', resource: 'stock' },
+      { path: '/stock-adjustments', label: 'ของสูญหายและค่าเผื่อ', resource: 'stock' },
+      { path: '/hq-budgets', label: 'งบคลังกลาง', resource: 'hq_budget' },
+      { path: '/items', label: 'รหัสสินค้า', resource: 'item' },
     ],
   },
   {

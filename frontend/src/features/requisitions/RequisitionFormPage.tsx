@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, unwrap, type Schemas } from '../../api/client'
+import { can, useMe } from '../../app/auth'
 import { ErrorNote, Field, Loading, PageHeader } from '../../components/ui'
 import { decimalOnly } from '../../lib/decimal'
 import { formatQty } from '../../lib/format'
+import { useStock } from '../../lib/useItems'
 import { useSave } from '../../lib/useSave'
 import { useRequisition } from './useRequisition'
 
@@ -25,6 +27,7 @@ interface DraftLine {
 const newLine = (): DraftLine => ({ key: crypto.randomUUID(), itemId: '', qty: '' })
 
 function RequisitionForm({ existing }: { existing: Schemas['Requisition'] | undefined }) {
+  const me = useMe()
   const navigate = useNavigate()
   const [projectId, setProjectId] = useState(existing?.projectId ?? '')
   const [wbsId, setWbsId] = useState(existing?.wbsId ?? '')
@@ -45,6 +48,8 @@ function RequisitionForm({ existing }: { existing: Schemas['Requisition'] | unde
     queryFn: () => unwrap(api.GET('/api/v1/projects/{id}/boq-items', { params: { path: { id: projectId } } })),
     enabled: projectId !== '',
   })
+
+  const central = useStock(undefined, can(me, 'stock', 'READ'))
 
   const body: Schemas['RequisitionInput'] = { projectId, wbsId, neededBy, purpose, lines: lines.map(({ itemId, qty }) => ({ itemId, qty })) }
   const { save, isPending, error, fields } = useSave(
@@ -87,6 +92,7 @@ function RequisitionForm({ existing }: { existing: Schemas['Requisition'] | unde
           {lines.map((line, i) => {
             const item = items.data?.find((x) => x.id === line.itemId)
             const left = boq.data?.find((b) => b.wbsId === wbsId && b.itemId === line.itemId)
+            const inHQ = central.data?.find((s) => s.itemId === line.itemId)?.available
             return (
               <div className="line" key={line.key}>
                 <Field label={`วัสดุ บรรทัดที่ ${i + 1}`} error={fields[`lines.${i}.itemId`]}>
@@ -105,6 +111,9 @@ function RequisitionForm({ existing }: { existing: Schemas['Requisition'] | unde
                       ? `ขอได้อีก ${formatQty(left.remainingQty)} จาก ${formatQty(left.boqQty)} ${item.unit} ตาม BOQ`
                       : 'ไม่มีวัสดุนี้ใน BOQ ของ WBS ที่เลือก'}
                   </p>
+                )}
+                {item && inHQ && Number(inHQ) > 0 && (
+                  <p className="line-note">คลัง HQ มีของพร้อมจ่าย {formatQty(inHQ)} {item.unit} <Link to="/material-requisitions/new">เบิกจากคลังแทนการซื้อ</Link></p>
                 )}
               </div>
             )
