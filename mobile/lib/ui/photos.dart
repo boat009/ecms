@@ -66,6 +66,7 @@ class _SitePhotoState extends State<SitePhoto> {
                     cacheWidth: 400,
                     semanticLabel: widget.label,
                     gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => Icon(Icons.broken_image_outlined, color: t.muted, semanticLabel: 'เปิดรูปไม่ได้'),
                     width: double.infinity,
                     height: double.infinity,
                   ),

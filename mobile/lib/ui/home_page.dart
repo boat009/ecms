@@ -81,7 +81,7 @@ class SyncBanner extends StatelessWidget {
         final progress = app.phase == Phase.active ? app.sync.photoProgress : null;
         final (text, action) = switch ((app.needsLogin, online)) {
           (true, _) => ('หมดเวลาเข้าสู่ระบบ$waiting', TextButton(onPressed: () => unawaited(_login(context)), child: const Text('เข้าสู่ระบบ'))),
-          (_, false) => ('ออฟไลน์$waiting ระบบจะส่งให้เองเมื่อมีสัญญาณ', null),
+          (_, false) => (pending > 0 ? 'ออฟไลน์$waiting ระบบจะส่งให้เองเมื่อมีสัญญาณ' : 'ออฟไลน์ เขียนรายงานและรับของต่อได้', null),
           _ when progress != null => ('กำลังส่งรูป ${progress.done + 1} จาก ${progress.total}', null),
           _ when app.phase == Phase.active && app.sync.activeDraft != null => ('กำลังส่งข้อมูล', null),
           _ => (null, null),
