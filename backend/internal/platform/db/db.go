@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,6 +19,11 @@ import (
 type Scope struct {
 	AllProjects bool
 	ProjectIDs  []uuid.UUID
+}
+
+// Includes บอกว่าโครงการอยู่ในขอบเขตหรือไม่ ใช้เมื่อต้องตรวจก่อนทำงานข้ามโครงการด้วย SystemScope
+func (s Scope) Includes(project uuid.UUID) bool {
+	return s.AllProjects || slices.Contains(s.ProjectIDs, project)
 }
 
 var SystemScope = Scope{AllProjects: true}

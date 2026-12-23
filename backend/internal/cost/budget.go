@@ -39,7 +39,7 @@ func Lock(ctx context.Context, tx pgx.Tx, projectID, wbsID uuid.UUID) (Budget, e
 		WHERE b.project_id = $1 AND b.wbs_id = $2 FOR UPDATE OF b`, projectID, wbsID).
 		Scan(&b.WBSCode, &b.WBSName, &b.Control, &b.Committed, &b.Uninstalled, &b.Actual)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return b, httpx.Invalid(map[string]string{"wbsId": "WBS นี้ยังไม่มี Control Budget ในโครงการ"})
+		return b, errNoBudget()
 	}
 	return b, err
 }
@@ -52,6 +52,7 @@ type Service struct {
 func NewService(d *db.DB, a *approval.Service) *Service {
 	s := &Service{db: d, approvals: a}
 	a.Handle(docBOQ, s.onBOQDecided)
+	a.Handle(docHQBudget, s.onHQBudgetDecided)
 	return s
 }
 

@@ -23,7 +23,9 @@ INSERT INTO iam.users (id, employee_id, email, display_name) VALUES
   ('10000000-0000-0000-0000-000000000020', 'E020', 'foreman@example.com',    'สมหมาย คุมงาน'),
   ('10000000-0000-0000-0000-000000000021', 'E021', 'qc@example.com',         'ณัฐวุฒิ ตรวจดี'),
   ('10000000-0000-0000-0000-000000000022', 'E022', 'safety@example.com',     'ปิยะ ปลอดภัย'),
-  ('10000000-0000-0000-0000-000000000023', 'E023', 'site-admin@example.com', 'ดวงใจ หน้างาน');
+  ('10000000-0000-0000-0000-000000000023', 'E023', 'site-admin@example.com', 'ดวงใจ หน้างาน'),
+  ('10000000-0000-0000-0000-000000000024', 'E024', 'whs-officer@example.com', 'ชาลี จัดเก็บ'),
+  ('10000000-0000-0000-0000-000000000025', 'E025', 'accountant@example.com', 'สุภาพร ลงบัญชี');
 
 INSERT INTO iam.user_roles (user_id, role_code, is_primary)
 SELECT u.id, r.role_code, r.is_primary FROM (VALUES
@@ -32,7 +34,7 @@ SELECT u.id, r.role_code, r.is_primary FROM (VALUES
   ('E010','WAREHOUSE_MANAGER',true), ('E011','ACCOUNTING_MANAGER',true), ('E012','QS_MANAGER',true), ('E013','SENIOR_BUYER',false),
   ('E014','SITE_ENGINEER',false), ('E015','SITE_STORE',false), ('E016','INTERNAL_AUDIT',false), ('E017','SYSTEM_ADMIN',false),
   ('E018','SENIOR_QS',false), ('E019','PROCUREMENT_ADMIN',false), ('E020','FOREMAN',false), ('E021','QC_ENGINEER',false), ('E022','SAFETY_OFFICER',false),
-  ('E023','SITE_ADMIN',false)
+  ('E023','SITE_ADMIN',false), ('E024','WAREHOUSE_OFFICER',false), ('E025','SENIOR_ACCOUNTANT',false)
 ) AS r(employee_id, role_code, is_primary) JOIN iam.users u USING (employee_id);
 
 INSERT INTO iam.approver_alternates (role_code, user_id, alternate_id) VALUES
@@ -54,7 +56,8 @@ INSERT INTO project.projects (id, code, name, client_name, status, pm_id, senior
 
 INSERT INTO project.project_members (project_id, user_id, role_code, added_by) VALUES
   ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000014', 'SITE_ENGINEER', '10000000-0000-0000-0000-000000000006'),
-  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000015', 'SITE_STORE',    '10000000-0000-0000-0000-000000000006');
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000015', 'SITE_STORE',    '10000000-0000-0000-0000-000000000006'),
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000021', 'QC_ENGINEER',   '10000000-0000-0000-0000-000000000006');
 
 INSERT INTO cost.project_budgets (project_id, wbs_id, control_budget, committed, uninstalled, actual) VALUES
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 5000000, 1200000, 150000, 900000),
@@ -91,5 +94,18 @@ UPDATE project.client_contracts SET status = 'APPROVED_LOCKED';
 -- ไม่มีเลขบัญชี เพราะต้องเข้ารหัสด้วยกุญแจของ API ให้เพิ่มผ่านหน้าจอ
 INSERT INTO procurement.vendors (id, code, name, tax_id, vendor_type, credit_days, status, created_by) VALUES
   ('70000000-0000-0000-0000-000000000001', 'V-DEMO-01', 'บริษัท วัสดุสมมติ จำกัด', '0000000000011', 'SUPPLIER', 30, 'ACTIVE', '10000000-0000-0000-0000-000000000019'),
-  ('70000000-0000-0000-0000-000000000002', 'V-DEMO-02', 'หจก. ช่างสมมติ', '0000000000012', 'SUBCONTRACTOR', 15, 'ACTIVE', '10000000-0000-0000-0000-000000000019');
+  ('70000000-0000-0000-0000-000000000002', 'V-DEMO-02', 'หจก. ช่างสมมติ', '0000000000012', 'SUBCONTRACTOR', 15, 'ACTIVE', '10000000-0000-0000-0000-000000000019'),
+  ('70000000-0000-0000-0000-000000000003', 'V-DEMO-03', 'หจก. ค้าวัสดุสมมติ', '0000000000013', 'SUPPLIER', 45, 'ACTIVE', '10000000-0000-0000-0000-000000000019');
+
+INSERT INTO cost.hq_inventory_budgets (year, amount, status, created_by)
+SELECT y, 3000000, 'APPROVED', '10000000-0000-0000-0000-000000000010' FROM (VALUES (extract(year FROM now())::int), (extract(year FROM now())::int + 1)) v(y);
+
+-- ยอดยกมาของคลัง HQ: ปูน 500 ถุง ต้นทุนเฉลี่ย 120 บาท ตามตัวอย่างใน SRS FR-3.7
+INSERT INTO inventory.stock_balances (warehouse_id, item_id, on_hand, total_value, reorder_point, reorder_qty)
+SELECT w.id, v.item_id::uuid, v.qty, v.value, v.point, v.reorder FROM inventory.warehouses w, (VALUES
+  ('40000000-0000-0000-0000-000000000001', 500, 60000, 200, 600),
+  ('40000000-0000-0000-0000-000000000002', 300, 58500, NULL, NULL)) AS v(item_id, qty, value, point, reorder) WHERE w.kind = 'HQ';
+INSERT INTO inventory.stock_movements (warehouse_id, item_id, movement_type, qty, value, source_type, source_id, document_date, posting_date, created_by)
+SELECT b.warehouse_id, b.item_id, 'OPENING', b.on_hand, b.total_value, 'OPENING_BALANCE', gen_random_uuid(), date '2026-06-01', date '2026-06-01', '10000000-0000-0000-0000-000000000011'
+FROM inventory.stock_balances b;
 COMMIT;
