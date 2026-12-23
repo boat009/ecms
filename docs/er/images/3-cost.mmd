@@ -1,0 +1,78 @@
+erDiagram
+  direction TB
+  projects {
+    uuid id PK
+    text code UK
+    text status 
+    uuid pm_id FK
+    uuid senior_pm_id FK
+  }
+  wbs_codes {
+    uuid id PK
+    text code UK
+    uuid parent_id FK
+  }
+  project_budgets {
+    uuid project_id PK,FK
+    uuid wbs_id PK,FK
+    numeric control_budget 
+    numeric committed 
+    numeric uninstalled 
+    numeric actual 
+  }
+  budget_ledger {
+    bigint id PK
+    uuid project_id FK
+    uuid wbs_id FK
+    numeric delta_control 
+    numeric delta_committed 
+    numeric delta_uninstalled 
+    numeric delta_actual 
+    date document_date 
+    date posting_date 
+  }
+  boqs {
+    uuid id PK
+    uuid project_id FK
+    text status 
+  }
+  boq_lines {
+    uuid id PK
+    uuid boq_id FK
+    uuid wbs_id FK
+    uuid item_id FK
+    numeric qty 
+  }
+  variation_orders {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    text kind 
+    text status 
+  }
+  vo_lines {
+    uuid id PK
+    uuid vo_id FK
+    uuid wbs_id FK
+  }
+  eac_reviews {
+    uuid id PK
+    uuid project_id FK
+    text status 
+  }
+  eac_lines {
+    uuid eac_id PK,FK
+    uuid wbs_id PK,FK
+  }
+  boqs ||--o{ boq_lines : ""
+  wbs_codes ||--o{ boq_lines : ""
+  projects ||--o{ boqs : ""
+  project_budgets ||--o{ budget_ledger : ""
+  eac_reviews ||--o{ eac_lines : ""
+  wbs_codes ||--o{ eac_lines : ""
+  projects ||--o{ eac_reviews : ""
+  projects ||--o{ project_budgets : ""
+  wbs_codes ||--o{ project_budgets : ""
+  projects ||--o{ variation_orders : ""
+  variation_orders ||--o{ vo_lines : ""
+  wbs_codes ||--o{ vo_lines : ""

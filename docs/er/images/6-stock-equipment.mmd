@@ -1,0 +1,73 @@
+erDiagram
+  direction TB
+  items {
+    uuid id PK
+    text code UK
+    text status 
+  }
+  stock_movements {
+    bigint id PK
+    uuid warehouse_id FK
+    uuid item_id FK
+    numeric qty 
+    date document_date 
+    date posting_date 
+  }
+  material_issues {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    uuid warehouse_id FK
+    uuid wbs_id FK
+    date document_date 
+    date posting_date 
+  }
+  material_issue_lines {
+    uuid id PK
+    uuid issue_id FK
+    uuid item_id FK
+    numeric qty 
+  }
+  stock_counts {
+    uuid id PK
+    text doc_no UK
+    uuid warehouse_id FK
+    text status 
+  }
+  stock_count_lines {
+    uuid count_id PK,FK
+    uuid item_id PK,FK
+    numeric system_qty 
+    numeric counted_qty 
+  }
+  equipment_holdings {
+    uuid id PK
+    uuid item_id FK
+    uuid project_id FK
+    uuid wbs_id FK
+    uuid out_sto_id FK
+    uuid return_sto_id FK
+    numeric qty 
+    date on_site_from 
+    date returned_on 
+  }
+  equipment_rental_rates {
+    uuid id PK
+    uuid item_id FK
+    numeric rate_per_day 
+  }
+  equipment_losses {
+    uuid id PK
+    uuid holding_id FK
+    text kind 
+    numeric qty 
+    text status 
+  }
+  items ||--o{ equipment_holdings : ""
+  equipment_holdings ||--o{ equipment_losses : ""
+  items ||--o{ equipment_rental_rates : ""
+  items ||--o{ material_issue_lines : ""
+  material_issues ||--o{ material_issue_lines : ""
+  items ||--o{ stock_count_lines : ""
+  stock_counts ||--o{ stock_count_lines : ""
+  items ||--o{ stock_movements : ""

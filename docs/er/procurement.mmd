@@ -1,0 +1,157 @@
+erDiagram
+  goods_receipts {
+    uuid id PK
+    text doc_no UK
+    text kind 
+    uuid po_id FK
+    uuid warehouse_id FK
+    uuid project_id FK
+    text delivery_note_no 
+    date document_date 
+    date posting_date 
+    uuid received_by FK
+    text substitute_reason 
+    text status 
+    boolean delayed_sync 
+    timestamp_with_time_zone created_at 
+  }
+  gr_exceptions {
+    uuid id PK
+    uuid gr_id FK
+    uuid po_line_id FK
+    numeric excess_qty 
+    text resolution 
+    uuid resolved_by FK
+    timestamp_with_time_zone resolved_at 
+  }
+  gr_lines {
+    uuid id PK
+    uuid gr_id FK
+    uuid po_line_id FK
+    numeric qty 
+    numeric unit_cost 
+  }
+  po_lines {
+    uuid id PK
+    uuid po_id FK
+    integer line_no 
+    uuid pr_line_id FK
+    uuid item_id FK
+    uuid wbs_id FK
+    numeric qty 
+    numeric received_qty 
+    numeric unit_price 
+    numeric amount 
+  }
+  po_revisions {
+    uuid po_id PK,FK
+    integer revision PK
+    jsonb snapshot 
+    text reason 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  pr_lines {
+    uuid id PK
+    uuid pr_id FK
+    integer line_no 
+    uuid item_id FK
+    numeric qty 
+    numeric est_unit_price 
+    numeric amount 
+  }
+  purchase_orders {
+    uuid id PK
+    text doc_no UK
+    integer revision 
+    uuid pr_id FK
+    uuid vendor_id FK
+    uuid deliver_to FK
+    uuid project_id FK
+    boolean is_single_source 
+    text single_source_reason 
+    text payment_terms 
+    date delivery_date 
+    numeric total_amount 
+    numeric vat_amount 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+    integer version 
+  }
+  purchase_requisitions {
+    uuid id PK
+    text doc_no UK
+    text kind 
+    uuid project_id FK
+    uuid wbs_id FK
+    uuid hq_budget_id FK
+    date needed_by 
+    text purpose 
+    numeric total_amount 
+    boolean over_budget 
+    boolean split_flagged 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+    timestamp_with_time_zone submitted_at 
+    integer version 
+  }
+  quotations {
+    uuid id PK
+    uuid pr_id FK
+    uuid vendor_id FK
+    numeric total_amount 
+    date valid_until 
+    boolean is_selected 
+    uuid created_by FK
+  }
+  vendor_bank_accounts {
+    uuid id PK
+    uuid vendor_id FK
+    text bank_code 
+    text account_name 
+    bytea account_no_enc 
+    text account_no_last4 
+    text key_id 
+    text status 
+    uuid changed_by FK
+    timestamp_with_time_zone changed_at 
+  }
+  vendors {
+    uuid id PK
+    text code UK
+    text name 
+    text tax_id 
+    text branch_no 
+    text vendor_type 
+    integer credit_days 
+    text status 
+    uuid requested_by FK
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  "inventory.warehouses" ||--o{ goods_receipts : "warehouse_id"
+  purchase_orders ||--o{ goods_receipts : "po_id"
+  "project.projects" |o--o{ goods_receipts : "project_id"
+  goods_receipts ||--o{ gr_exceptions : "gr_id"
+  po_lines ||--o{ gr_exceptions : "po_line_id"
+  goods_receipts ||--o{ gr_lines : "gr_id"
+  po_lines ||--o{ gr_lines : "po_line_id"
+  "inventory.items" ||--o{ po_lines : "item_id"
+  pr_lines |o--o{ po_lines : "pr_line_id"
+  purchase_orders ||--o{ po_lines : "po_id"
+  "project.wbs_codes" |o--o{ po_lines : "wbs_id"
+  purchase_orders ||--o{ po_revisions : "po_id"
+  "inventory.items" ||--o{ pr_lines : "item_id"
+  purchase_requisitions ||--o{ pr_lines : "pr_id"
+  "inventory.warehouses" ||--o{ purchase_orders : "deliver_to"
+  purchase_requisitions ||--o{ purchase_orders : "pr_id"
+  vendors ||--o{ purchase_orders : "vendor_id"
+  "project.projects" |o--o{ purchase_orders : "project_id"
+  "cost.hq_inventory_budgets" |o--o{ purchase_requisitions : "hq_budget_id"
+  "project.projects" |o--o{ purchase_requisitions : "project_id"
+  "project.wbs_codes" |o--o{ purchase_requisitions : "wbs_id"
+  purchase_requisitions ||--o{ quotations : "pr_id"
+  vendors ||--o{ quotations : "vendor_id"
+  vendors ||--o{ vendor_bank_accounts : "vendor_id"

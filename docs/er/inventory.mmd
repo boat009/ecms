@@ -1,0 +1,237 @@
+erDiagram
+  equipment_holdings {
+    uuid id PK
+    uuid item_id FK
+    uuid project_id FK
+    uuid wbs_id FK
+    uuid out_sto_id FK
+    uuid return_sto_id FK
+    numeric qty 
+    date on_site_from 
+    date returned_on 
+    date charged_until 
+  }
+  equipment_losses {
+    uuid id PK
+    uuid holding_id FK
+    text kind 
+    numeric qty 
+    numeric amount 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  equipment_rental_rates {
+    uuid id PK
+    uuid item_id FK
+    numeric rate_per_day 
+    numeric depreciation 
+    numeric maintenance 
+    date effective_from 
+    uuid approved_by FK
+  }
+  items {
+    uuid id PK
+    text code UK
+    text name 
+    text spec 
+    text unit 
+    text item_type 
+    numeric reference_price 
+    numeric qty_tolerance_pct 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  material_issue_lines {
+    uuid id PK
+    uuid issue_id FK
+    uuid item_id FK
+    numeric qty 
+    numeric value 
+  }
+  material_issues {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    uuid warehouse_id FK
+    uuid wbs_id FK
+    date document_date 
+    date posting_date 
+    uuid issued_by FK
+    text issued_to 
+    timestamp_with_time_zone created_at 
+  }
+  material_requisitions {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    uuid wbs_id FK
+    uuid from_warehouse FK
+    numeric total_cost 
+    boolean over_budget 
+    text status 
+    timestamp_with_time_zone approved_at 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+    integer version 
+  }
+  mr_lines {
+    uuid id PK
+    uuid mr_id FK
+    integer line_no 
+    uuid item_id FK
+    numeric qty 
+  }
+  sto_lines {
+    uuid id PK
+    uuid sto_id FK
+    integer line_no 
+    uuid item_id FK
+    numeric qty 
+    numeric received_qty 
+    numeric material_value 
+    numeric freight_share 
+  }
+  stock_adjustments {
+    uuid id PK
+    text doc_no UK
+    text kind 
+    uuid warehouse_id FK
+    uuid item_id FK
+    numeric qty 
+    numeric amount 
+    uuid count_id FK
+    text reason 
+    date document_date 
+    date posting_date 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  stock_balances {
+    uuid warehouse_id PK,FK
+    uuid item_id PK,FK
+    numeric on_hand 
+    numeric reserved 
+    numeric total_value 
+    numeric reorder_point 
+    numeric reorder_qty 
+  }
+  stock_count_lines {
+    uuid count_id PK,FK
+    uuid item_id PK,FK
+    numeric system_qty 
+    numeric counted_qty 
+  }
+  stock_counts {
+    uuid id PK
+    text doc_no UK
+    uuid warehouse_id FK
+    date count_date 
+    uuid counter_id FK
+    uuid witness_id FK
+    text status 
+  }
+  stock_movements {
+    bigint id PK
+    uuid warehouse_id FK
+    uuid item_id FK
+    text movement_type 
+    numeric qty 
+    numeric value 
+    text source_type 
+    uuid source_id 
+    date document_date 
+    date posting_date 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  stock_reservations {
+    uuid id PK
+    uuid mr_line_id FK,UK
+    uuid warehouse_id FK
+    uuid item_id FK
+    numeric qty 
+    numeric unit_cost 
+    numeric committed_amount 
+    timestamp_with_time_zone expires_at 
+    text status 
+  }
+  stock_transfer_orders {
+    uuid id PK
+    text doc_no UK
+    text kind 
+    text stock_movement_type 
+    uuid mr_id FK
+    uuid from_warehouse FK
+    uuid to_warehouse FK
+    uuid from_wbs_id FK
+    uuid to_wbs_id FK
+    numeric freight_amount 
+    uuid condition_inspection_id FK
+    text status 
+    uuid shipped_by FK
+    timestamp_with_time_zone shipped_at 
+    uuid received_by FK
+    timestamp_with_time_zone received_at 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+    integer version 
+  }
+  transfer_discrepancies {
+    uuid id PK
+    uuid sto_line_id FK,UK
+    numeric missing_qty 
+    numeric value 
+    uuid adjustment_id FK
+    timestamp_with_time_zone resolved_at 
+  }
+  warehouses {
+    uuid id PK
+    text code UK
+    text name 
+    text kind 
+    uuid project_id FK
+    uuid custodian_id FK
+  }
+  items ||--o{ equipment_holdings : "item_id"
+  stock_transfer_orders ||--o{ equipment_holdings : "out_sto_id"
+  stock_transfer_orders |o--o{ equipment_holdings : "return_sto_id"
+  "project.projects" ||--o{ equipment_holdings : "project_id"
+  "project.wbs_codes" ||--o{ equipment_holdings : "wbs_id"
+  equipment_holdings ||--o{ equipment_losses : "holding_id"
+  items ||--o{ equipment_rental_rates : "item_id"
+  items ||--o{ material_issue_lines : "item_id"
+  material_issues ||--o{ material_issue_lines : "issue_id"
+  warehouses ||--o{ material_issues : "warehouse_id"
+  "project.projects" ||--o{ material_issues : "project_id"
+  "project.wbs_codes" ||--o{ material_issues : "wbs_id"
+  warehouses ||--o{ material_requisitions : "from_warehouse"
+  "project.projects" ||--o{ material_requisitions : "project_id"
+  "project.wbs_codes" ||--o{ material_requisitions : "wbs_id"
+  items ||--o{ mr_lines : "item_id"
+  material_requisitions ||--o{ mr_lines : "mr_id"
+  items ||--o{ sto_lines : "item_id"
+  stock_transfer_orders ||--o{ sto_lines : "sto_id"
+  items ||--o{ stock_adjustments : "item_id"
+  stock_counts |o--o{ stock_adjustments : "count_id"
+  warehouses ||--o{ stock_adjustments : "warehouse_id"
+  items ||--o{ stock_balances : "item_id"
+  warehouses ||--o{ stock_balances : "warehouse_id"
+  items ||--o{ stock_count_lines : "item_id"
+  stock_counts ||--o{ stock_count_lines : "count_id"
+  warehouses ||--o{ stock_counts : "warehouse_id"
+  items ||--o{ stock_movements : "item_id"
+  warehouses ||--o{ stock_movements : "warehouse_id"
+  mr_lines ||--o| stock_reservations : "mr_line_id"
+  stock_balances ||--o{ stock_reservations : "warehouse_id, item_id"
+  material_requisitions |o--o{ stock_transfer_orders : "mr_id"
+  warehouses ||--o{ stock_transfer_orders : "from_warehouse"
+  warehouses ||--o{ stock_transfer_orders : "to_warehouse"
+  "project.wbs_codes" |o--o{ stock_transfer_orders : "from_wbs_id"
+  "project.wbs_codes" |o--o{ stock_transfer_orders : "to_wbs_id"
+  "site.inspection_requests" |o--o{ stock_transfer_orders : "condition_inspection_id"
+  sto_lines ||--o| transfer_discrepancies : "sto_line_id"
+  stock_adjustments |o--o{ transfer_discrepancies : "adjustment_id"
+  "project.projects" |o--o{ warehouses : "project_id"

@@ -1,0 +1,69 @@
+erDiagram
+  contract_lines {
+    uuid id PK
+    uuid contract_id FK
+    uuid wbs_id FK
+    text description 
+    numeric amount 
+  }
+  contracts {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    uuid vendor_id FK
+    text scope 
+    numeric total_amount 
+    numeric advance_pct 
+    numeric retention_pct 
+    numeric vat_pct 
+    numeric wht_pct 
+    date warranty_until 
+    boolean over_budget 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+    integer version 
+  }
+  ipc_lines {
+    uuid ipc_id PK,FK
+    uuid contract_line_id PK,FK
+    numeric amount 
+  }
+  ipcs {
+    uuid id PK
+    text doc_no UK
+    uuid contract_id FK
+    uuid project_id FK
+    integer period_no 
+    uuid inspection_id FK
+    numeric gross_amount 
+    numeric advance_deduct 
+    numeric retention_deduct 
+    numeric vat_amount 
+    numeric wht_amount 
+    numeric net_payable 
+    date document_date 
+    date posting_date 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  retention_releases {
+    uuid id PK
+    text doc_no UK
+    uuid contract_id FK
+    numeric amount 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  "project.wbs_codes" ||--o{ contract_lines : "wbs_id"
+  contracts ||--o{ contract_lines : "contract_id"
+  "procurement.vendors" ||--o{ contracts : "vendor_id"
+  "project.projects" ||--o{ contracts : "project_id"
+  contract_lines ||--o{ ipc_lines : "contract_line_id"
+  ipcs ||--o{ ipc_lines : "ipc_id"
+  "project.projects" ||--o{ ipcs : "project_id"
+  "site.inspection_requests" |o--o{ ipcs : "inspection_id"
+  contracts ||--o{ ipcs : "contract_id"
+  contracts ||--o{ retention_releases : "contract_id"

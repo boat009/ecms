@@ -1,0 +1,90 @@
+erDiagram
+  access_reviews {
+    uuid id PK
+    text quarter 
+    uuid user_id FK
+    text role_code FK
+    text decision 
+    uuid reviewed_by FK
+    timestamp_with_time_zone reviewed_at 
+  }
+  approver_alternates {
+    uuid id PK
+    text role_code FK
+    uuid user_id FK
+    uuid alternate_id FK
+    smallint priority 
+  }
+  delegations {
+    uuid id PK
+    text role_code FK
+    uuid from_user FK
+    uuid to_user FK
+    timestamp_with_time_zone valid_from 
+    timestamp_with_time_zone valid_until 
+    text reason 
+    timestamp_with_time_zone revoked_at 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  role_permissions {
+    text role_code PK,FK
+    text resource PK
+    text action PK
+  }
+  roles {
+    text code PK
+    text name_th 
+    text tier 
+    text function_line 
+    boolean all_projects 
+    boolean requires_mfa 
+    boolean hides_cost 
+    text fallback_role FK
+  }
+  sessions {
+    bytea token_hash PK
+    uuid user_id FK
+    text client 
+    boolean mfa 
+    timestamp_with_time_zone created_at 
+    timestamp_with_time_zone last_seen_at 
+    timestamp_with_time_zone expires_at 
+    timestamp_with_time_zone revoked_at 
+  }
+  user_roles {
+    uuid user_id PK,FK
+    text role_code PK,FK
+    boolean is_primary 
+    uuid granted_by FK
+    timestamp_with_time_zone granted_at 
+  }
+  users {
+    uuid id PK
+    text employee_id UK
+    text email 
+    text display_name 
+    text oidc_subject UK
+    text status 
+    boolean is_system 
+    boolean holds_bank_token 
+    timestamp_with_time_zone terminated_at 
+    timestamp_with_time_zone created_at 
+    timestamp_with_time_zone updated_at 
+  }
+  roles ||--o{ access_reviews : "role_code"
+  users |o--o{ access_reviews : "reviewed_by"
+  users ||--o{ access_reviews : "user_id"
+  roles ||--o{ approver_alternates : "role_code"
+  users ||--o{ approver_alternates : "alternate_id"
+  users ||--o{ approver_alternates : "user_id"
+  roles ||--o{ delegations : "role_code"
+  users ||--o{ delegations : "created_by"
+  users ||--o{ delegations : "from_user"
+  users ||--o{ delegations : "to_user"
+  roles ||--o{ role_permissions : "role_code"
+  roles |o--o{ roles : "fallback_role"
+  users ||--o{ sessions : "user_id"
+  roles ||--o{ user_roles : "role_code"
+  users |o--o{ user_roles : "granted_by"
+  users ||--o{ user_roles : "user_id"

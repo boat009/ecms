@@ -1,0 +1,15 @@
+# เครื่องพัฒนาเท่านั้น รหัสผ่านในไฟล์นี้ห้ามใช้กับ UAT หรือ Production
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ecms
+      POSTGRES_PASSWORD: dev
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "ecms"]
+      interval: 2s
+      retries: 30
+volumes:
+  db:

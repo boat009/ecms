@@ -1,0 +1,99 @@
+// Command worker ทำงานเบื้องหลังจากคิวใน PostgreSQL และตั้งงานตามเวลา
+package main
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"ecms/backend/internal/approval"
+	"ecms/backend/internal/platform/config"
+	"ecms/backend/internal/platform/db"
+	"ecms/backend/internal/platform/jobs"
+)
+
+const (
+	pollEvery = 2 * time.Second
+	slaEvery  = 5 * time.Minute
+)
+
+func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx); err != nil {
+		slog.Error("worker stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	d, err := db.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer d.Pool.Close()
+
+	approvals := approval.NewService(d)
+	w := jobs.NewWorker(d)
+	w.Handle("approval.sla", func(ctx context.Context, _ []byte) error {
+		n, err := approvals.ProcessSLA(ctx)
+		if n > 0 {
+			slog.Info("approvals escalated", "count", n)
+		}
+		return err
+	})
+	w.Handle("audit.verify", func(ctx context.Context, _ []byte) error {
+		var broken *int64
+		if err := d.Pool.QueryRow(ctx, `SELECT core.verify_audit_chain()`).Scan(&broken); err != nil {
+			return err
+		}
+		if broken != nil {
+			return fmt.Errorf("audit chain is broken at seq %d", *broken)
+		}
+		return nil
+	})
+
+	slog.Info("worker started", "env", cfg.Env)
+	tick := time.NewTicker(pollEvery)
+	defer tick.Stop()
+	for {
+		if err := schedule(ctx, d, time.Now().UTC()); err != nil && ctx.Err() == nil {
+			slog.Error("schedule jobs", "error", err)
+		}
+		for {
+			found, err := w.RunOne(ctx)
+			if err != nil && ctx.Err() == nil {
+				slog.Error("run job", "error", err)
+			}
+			if !found || err != nil {
+				break
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-tick.C:
+		}
+	}
+}
+
+// schedule เพิ่มงานตามเวลา โดยใช้ช่วงเวลาเป็น dedupe key จึงได้งานละหนึ่งครั้งต่อช่วง
+func schedule(ctx context.Context, d *db.DB, now time.Time) error {
+	return d.InTx(ctx, db.SystemScope, func(tx pgx.Tx) error {
+		if err := jobs.Enqueue(ctx, tx, "approval.sla", "approval.sla:"+now.Truncate(slaEvery).Format(time.RFC3339), nil); err != nil {
+			return err
+		}
+		return jobs.Enqueue(ctx, tx, "audit.verify", "audit.verify:"+now.Format(time.DateOnly), nil)
+	})
+}

@@ -1,0 +1,168 @@
+erDiagram
+  approval_requests {
+    uuid id PK
+    text doc_type 
+    uuid doc_id 
+    text doc_no 
+    integer round 
+    text title 
+    uuid project_id 
+    numeric amount 
+    numeric routed_amount 
+    integer rule_id FK
+    text[] tags 
+    text status 
+    smallint current_step 
+    uuid created_by FK
+    timestamp_with_time_zone submitted_at 
+    timestamp_with_time_zone completed_at 
+  }
+  approval_slots {
+    uuid id PK
+    uuid request_id FK
+    smallint step_no 
+    text role_code FK
+    uuid assigned_to FK
+    text route_reason 
+    text status 
+    uuid decided_by FK
+    uuid delegation_id FK
+    text comment 
+    timestamp_with_time_zone activated_at 
+    timestamp_with_time_zone reminded_at 
+    timestamp_with_time_zone decided_at 
+  }
+  attachments {
+    uuid id PK
+    text entity_type 
+    uuid entity_id 
+    uuid project_id 
+    text object_key UK
+    text file_name 
+    text content_type 
+    bigint size_bytes 
+    bytea sha256 
+    text source 
+    numeric latitude 
+    numeric longitude 
+    timestamp_with_time_zone device_captured_at 
+    bigint monotonic_elapsed_ms 
+    bigint last_server_offset_ms 
+    timestamp_with_time_zone server_synced_at 
+    boolean delayed_sync 
+    boolean is_financial_evidence 
+    date retain_until 
+    uuid uploaded_by FK
+  }
+  audit_log {
+    bigint seq PK
+    timestamp_with_time_zone occurred_at 
+    uuid actor_id FK
+    text action 
+    text entity_type 
+    text entity_id 
+    jsonb detail 
+    text request_id 
+    bytea prev_hash 
+    bytea hash 
+  }
+  control_exceptions {
+    uuid id PK
+    text exception_type 
+    text doc_type 
+    uuid doc_id 
+    uuid project_id 
+    text reviewer_role FK
+    jsonb detail 
+    uuid raised_by FK
+    timestamp_with_time_zone raised_at 
+    uuid reviewed_by FK
+    timestamp_with_time_zone reviewed_at 
+    text review_note 
+  }
+  document_sequences {
+    text prefix PK
+    integer year PK
+    integer last_no 
+  }
+  idempotency_keys {
+    uuid user_id PK,FK
+    text key PK
+    bytea request_hash 
+    uuid resource_id 
+    timestamp_with_time_zone created_at 
+  }
+  jobs {
+    bigint id PK
+    text kind 
+    jsonb payload 
+    text dedupe_key UK
+    timestamp_with_time_zone run_at 
+    integer attempts 
+    integer max_attempts 
+    text status 
+    text last_error 
+    timestamp_with_time_zone created_at 
+    timestamp_with_time_zone finished_at 
+  }
+  notifications {
+    uuid id PK
+    uuid user_id FK
+    text kind 
+    text title 
+    text link 
+    timestamp_with_time_zone created_at 
+    timestamp_with_time_zone read_at 
+  }
+  parameter_changes {
+    uuid id PK
+    text parameter_key FK
+    jsonb old_value 
+    jsonb new_value 
+    text reason 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  system_control_parameters {
+    text key PK
+    jsonb value 
+    text description 
+    uuid updated_by FK
+    uuid approved_by FK
+    timestamp_with_time_zone updated_at 
+  }
+  toa_rule_slots {
+    integer rule_id PK,FK
+    smallint step_no PK
+    text role_code PK,FK
+    text project_side PK
+  }
+  toa_rules {
+    integer id PK
+    integer version_id FK
+    text code 
+    text doc_type 
+    text variant 
+    numeric amount_over 
+    numeric amount_up_to 
+    text mode 
+    text description 
+  }
+  toa_versions {
+    integer id PK
+    text name 
+    date effective_from 
+    text status 
+    uuid approved_by FK
+    timestamp_with_time_zone created_at 
+  }
+  toa_rules ||--o{ approval_requests : "rule_id"
+  approval_requests ||--o{ approval_slots : "request_id"
+  "iam.delegations" |o--o{ approval_slots : "delegation_id"
+  "iam.roles" ||--o{ approval_slots : "role_code"
+  "iam.roles" ||--o{ control_exceptions : "reviewer_role"
+  system_control_parameters ||--o{ parameter_changes : "parameter_key"
+  toa_rules ||--o{ toa_rule_slots : "rule_id"
+  "iam.roles" ||--o{ toa_rule_slots : "role_code"
+  toa_versions ||--o{ toa_rules : "version_id"

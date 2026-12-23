@@ -1,0 +1,69 @@
+erDiagram
+  direction TB
+  accounting_periods {
+    date period PK
+    text status 
+  }
+  ar_billings {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    uuid contract_id FK
+    uuid milestone_id FK
+    date document_date 
+    date posting_date 
+    text status 
+  }
+  ar_receipts {
+    uuid id PK
+    uuid billing_id FK
+    date posting_date 
+  }
+  revenue_recognitions {
+    uuid id PK
+    uuid project_id FK
+    date period FK
+    uuid eac_id FK
+    numeric poc_pct 
+    numeric contract_balance 
+  }
+  onerous_provisions {
+    uuid id PK
+    uuid recognition_id FK,UK
+    numeric adjustment 
+    text status 
+  }
+  etax_submissions {
+    uuid id PK
+    uuid billing_id FK
+    text status 
+    uuid signed_pdf FK
+    uuid signed_xml FK
+  }
+  gl_batches {
+    uuid id PK
+    uuid triggered_by FK
+    text status 
+  }
+  journal_vouchers {
+    uuid id PK
+    text jv_unique_id UK
+    uuid project_id FK
+    date document_date 
+    date posting_date 
+    uuid batch_id FK
+    text status 
+  }
+  jv_lines {
+    uuid id PK
+    uuid jv_id FK
+    uuid wbs_id FK
+    numeric debit 
+    numeric credit 
+  }
+  ar_billings ||--o{ ar_receipts : ""
+  gl_batches |o--o{ journal_vouchers : ""
+  journal_vouchers ||--o{ jv_lines : ""
+  revenue_recognitions ||--o| onerous_provisions : ""
+  accounting_periods ||--o{ revenue_recognitions : ""
+  ar_billings ||--o{ etax_submissions : ""

@@ -1,0 +1,70 @@
+erDiagram
+  direction TB
+  users {
+    uuid id PK
+    text employee_id UK
+    text oidc_subject UK
+    text status 
+    boolean holds_bank_token 
+  }
+  roles {
+    text code PK
+    text tier 
+    text function_line 
+    text fallback_role FK
+  }
+  user_roles {
+    uuid user_id PK,FK
+    text role_code PK,FK
+  }
+  delegations {
+    uuid id PK
+    text role_code FK
+    uuid from_user FK
+    uuid to_user FK
+  }
+  toa_versions {
+    integer id PK
+    text status 
+  }
+  toa_rules {
+    integer id PK
+    integer version_id FK
+    text doc_type 
+    text variant 
+    numeric amount_over 
+    numeric amount_up_to 
+  }
+  toa_rule_slots {
+    integer rule_id PK,FK
+    smallint step_no PK
+    text role_code PK,FK
+    text project_side PK
+  }
+  approval_requests {
+    uuid id PK
+    text doc_type 
+    integer rule_id FK
+    text status 
+  }
+  approval_slots {
+    uuid id PK
+    uuid request_id FK
+    smallint step_no 
+    text role_code FK
+    uuid assigned_to FK
+    text status 
+    uuid decided_by FK
+    uuid delegation_id FK
+  }
+  roles ||--o{ delegations : ""
+  users ||--o{ delegations : ""
+  roles ||--o{ user_roles : ""
+  users ||--o{ user_roles : ""
+  toa_rules ||--o{ approval_requests : ""
+  approval_requests ||--o{ approval_slots : ""
+  delegations |o--o{ approval_slots : ""
+  roles ||--o{ approval_slots : ""
+  toa_rules ||--o{ toa_rule_slots : ""
+  roles ||--o{ toa_rule_slots : ""
+  toa_versions ||--o{ toa_rules : ""

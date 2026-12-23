@@ -1,0 +1,32 @@
+OWNER_URL ?= postgres://postgres:dev@localhost:5432/ecms?sslmode=disable
+APP_URL   ?= postgres://ecms_api:dev@localhost:5432/ecms?sslmode=disable
+TEST_URL  ?= postgres://postgres:dev@localhost:5432/postgres?sslmode=disable
+DEV_ENV    = APP_ENV=development DEV_LOGIN=true PUBLIC_URL=http://localhost:5173 DATABASE_URL="$(APP_URL)"
+
+.PHONY: setup api worker web test lint erd
+
+# เปิดฐานข้อมูล สร้างตาราง และใส่ข้อมูลตัวอย่าง (ครั้งแรกเท่านั้น)
+setup:
+	docker compose up -d --wait db
+	cd backend && MIGRATE_DATABASE_URL="$(OWNER_URL)" go run ./cmd/migrate up
+	docker compose exec -T db psql -U postgres -d ecms < deploy/dev-roles.sql
+	cd backend && APP_ENV=development MIGRATE_DATABASE_URL="$(OWNER_URL)" go run ./cmd/migrate seed-dev
+	cd frontend && npm ci
+
+api:
+	cd backend && $(DEV_ENV) go run ./cmd/api
+worker:
+	cd backend && $(DEV_ENV) go run ./cmd/worker
+web:
+	cd frontend && npm run dev
+
+test:
+	cd backend && TEST_DATABASE_URL="$(TEST_URL)" go test -race ./...
+	cd frontend && npm test
+lint:
+	cd backend && go vet ./... && gofmt -l .
+	cd frontend && npm run lint && npx tsc --noEmit
+
+# สร้าง docs/er ใหม่จากฐานข้อมูลที่ migrate แล้ว
+erd:
+	cd backend && DATABASE_URL="$(OWNER_URL)" go run ./cmd/erd -out ../docs/er

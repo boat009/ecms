@@ -1,0 +1,73 @@
+erDiagram
+  inspection_requests {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    text purpose 
+    uuid wbs_id FK
+    uuid contract_id FK
+    text result 
+    text status 
+    uuid inspected_by FK
+    timestamp_with_time_zone inspected_at 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  ncrs {
+    uuid id PK
+    uuid inspection_id FK
+    text description 
+    text corrective_action 
+    uuid closed_by FK
+    timestamp_with_time_zone closed_at 
+  }
+  safety_reports {
+    uuid id PK
+    uuid project_id FK
+    date report_date 
+    text risk_level 
+    text finding 
+    text action_taken 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  timesheet_lines {
+    uuid id PK
+    uuid timesheet_id FK
+    uuid worker_id FK
+    uuid wbs_id FK
+    numeric hours 
+    numeric cost_amount 
+  }
+  timesheets {
+    uuid id PK
+    uuid project_id FK
+    date work_date 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  wage_rates {
+    uuid worker_id PK,FK
+    date effective_from PK
+    bytea hourly_rate_enc 
+    text key_id 
+  }
+  workers {
+    uuid id PK
+    text employee_id UK
+    text display_name 
+    text kind 
+    text status 
+    timestamp_with_time_zone synced_at 
+  }
+  "project.projects" ||--o{ inspection_requests : "project_id"
+  "project.wbs_codes" |o--o{ inspection_requests : "wbs_id"
+  "subcon.contracts" |o--o{ inspection_requests : "contract_id"
+  inspection_requests ||--o{ ncrs : "inspection_id"
+  "project.projects" ||--o{ safety_reports : "project_id"
+  "project.wbs_codes" ||--o{ timesheet_lines : "wbs_id"
+  timesheets ||--o{ timesheet_lines : "timesheet_id"
+  workers ||--o{ timesheet_lines : "worker_id"
+  "project.projects" ||--o{ timesheets : "project_id"
+  workers ||--o{ wage_rates : "worker_id"

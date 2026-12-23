@@ -1,0 +1,228 @@
+erDiagram
+  accounting_periods {
+    date period PK
+    text status 
+    uuid closed_by FK
+    timestamp_with_time_zone closed_at 
+  }
+  ap_invoices {
+    uuid id PK
+    uuid vendor_id FK
+    text invoice_no 
+    uuid po_id FK
+    uuid ipc_id FK,UK
+    numeric net_amount 
+    numeric vat_amount 
+    numeric wht_amount 
+    date document_date 
+    date posting_date 
+    date due_date 
+    text match_status 
+    text hold_reason 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  ap_payment_lines {
+    uuid payment_id PK,FK
+    uuid invoice_id PK,FK
+    numeric amount 
+  }
+  ap_payments {
+    uuid id PK
+    text doc_no UK
+    uuid vendor_id FK
+    uuid bank_account_id FK
+    numeric amount 
+    text status 
+    uuid bank_export_id FK
+    date paid_on 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  ar_billings {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    uuid contract_id FK
+    uuid milestone_id FK
+    numeric gross_amount 
+    numeric advance_deduct 
+    numeric retention_deduct 
+    numeric vat_amount 
+    date document_date 
+    date posting_date 
+    date due_date 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  ar_receipts {
+    uuid id PK
+    uuid billing_id FK
+    date received_on 
+    numeric amount 
+    numeric wht_amount 
+    date posting_date 
+    uuid created_by FK
+  }
+  bank_exports {
+    uuid id PK
+    text file_name 
+    text object_key 
+    bytea sha256 
+    numeric total_amount 
+    uuid exported_by FK
+    timestamp_with_time_zone exported_at 
+  }
+  cash_counts {
+    uuid id PK
+    uuid fund_id FK
+    date counted_on 
+    uuid counted_by FK
+    numeric system_balance 
+    numeric counted_amount 
+    text note 
+  }
+  coa_mappings {
+    text event PK
+    text leg PK
+    text account_code 
+    text description 
+  }
+  ecl_provisions {
+    uuid id PK
+    date period FK
+    uuid project_id FK
+    text aging_bucket 
+    numeric exposure 
+    numeric loss_rate 
+    numeric provision 
+  }
+  invoice_receipts {
+    uuid invoice_id PK,FK
+    uuid gr_id PK,FK
+  }
+  journal_vouchers {
+    uuid id PK
+    text jv_unique_id UK
+    text source_type 
+    uuid source_id 
+    uuid project_id FK
+    date document_date 
+    date posting_date 
+    uuid batch_id FK
+    text erp_reference 
+    text status 
+    timestamp_with_time_zone created_at 
+  }
+  jv_lines {
+    uuid id PK
+    uuid jv_id FK
+    text account_code 
+    uuid wbs_id FK
+    numeric debit 
+    numeric credit 
+  }
+  onerous_provisions {
+    uuid id PK
+    uuid recognition_id FK,UK
+    numeric expected_loss 
+    numeric recognized_loss 
+    numeric required_balance 
+    numeric adjustment 
+    text status 
+    uuid created_by FK
+  }
+  opening_balances {
+    uuid id PK
+    text scope 
+    uuid project_id FK
+    uuid warehouse_id FK
+    date as_of 
+    numeric trial_balance_total 
+    numeric imported_total 
+    jsonb lines 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  period_reopens {
+    uuid id PK
+    date period FK
+    text reason 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  petty_cash_funds {
+    uuid id PK
+    uuid project_id FK,UK
+    uuid custodian_id FK
+    numeric imprest_limit 
+    numeric balance 
+  }
+  petty_cash_vouchers {
+    uuid id PK
+    text doc_no UK
+    uuid fund_id FK
+    uuid project_id FK
+    text kind 
+    uuid wbs_id FK
+    text payee 
+    text category 
+    numeric amount 
+    boolean split_flagged 
+    date document_date 
+    date posting_date 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+    timestamp_with_time_zone submitted_at 
+  }
+  revenue_recognitions {
+    uuid id PK
+    uuid project_id FK
+    date period FK
+    uuid eac_id FK
+    numeric contract_value 
+    numeric poc_cost 
+    numeric eac_amount 
+    numeric poc_pct 
+    numeric cumulative_revenue 
+    numeric cumulative_billing 
+    numeric contract_balance 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  "procurement.purchase_orders" |o--o{ ap_invoices : "po_id"
+  "procurement.vendors" ||--o{ ap_invoices : "vendor_id"
+  "subcon.ipcs" |o--o| ap_invoices : "ipc_id"
+  ap_invoices ||--o{ ap_payment_lines : "invoice_id"
+  ap_payments ||--o{ ap_payment_lines : "payment_id"
+  bank_exports |o--o{ ap_payments : "bank_export_id"
+  "procurement.vendor_bank_accounts" ||--o{ ap_payments : "bank_account_id"
+  "procurement.vendors" ||--o{ ap_payments : "vendor_id"
+  "project.client_contracts" ||--o{ ar_billings : "contract_id"
+  "project.payment_milestones" |o--o{ ar_billings : "milestone_id"
+  "project.projects" ||--o{ ar_billings : "project_id"
+  ar_billings ||--o{ ar_receipts : "billing_id"
+  petty_cash_funds ||--o{ cash_counts : "fund_id"
+  accounting_periods ||--o{ ecl_provisions : "period"
+  "project.projects" ||--o{ ecl_provisions : "project_id"
+  ap_invoices ||--o{ invoice_receipts : "invoice_id"
+  "procurement.goods_receipts" ||--o{ invoice_receipts : "gr_id"
+  "integration.gl_batches" |o--o{ journal_vouchers : "batch_id"
+  "project.projects" |o--o{ journal_vouchers : "project_id"
+  journal_vouchers ||--o{ jv_lines : "jv_id"
+  "project.wbs_codes" |o--o{ jv_lines : "wbs_id"
+  revenue_recognitions ||--o| onerous_provisions : "recognition_id"
+  "inventory.warehouses" |o--o{ opening_balances : "warehouse_id"
+  "project.projects" |o--o{ opening_balances : "project_id"
+  accounting_periods ||--o{ period_reopens : "period"
+  "project.projects" ||--o| petty_cash_funds : "project_id"
+  petty_cash_funds ||--o{ petty_cash_vouchers : "fund_id"
+  "project.projects" ||--o{ petty_cash_vouchers : "project_id"
+  "project.wbs_codes" |o--o{ petty_cash_vouchers : "wbs_id"
+  "cost.eac_reviews" ||--o{ revenue_recognitions : "eac_id"
+  accounting_periods ||--o{ revenue_recognitions : "period"
+  "project.projects" ||--o{ revenue_recognitions : "project_id"

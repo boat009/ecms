@@ -1,0 +1,57 @@
+erDiagram
+  direction TB
+  ap_invoices {
+    uuid id PK
+    uuid vendor_id FK
+    uuid po_id FK
+    uuid ipc_id FK,UK
+    date document_date 
+    date posting_date 
+    text match_status 
+  }
+  invoice_receipts {
+    uuid invoice_id PK,FK
+    uuid gr_id PK,FK
+  }
+  ap_payments {
+    uuid id PK
+    text doc_no UK
+    uuid vendor_id FK
+    uuid bank_account_id FK
+    text status 
+    uuid bank_export_id FK
+  }
+  ap_payment_lines {
+    uuid payment_id PK,FK
+    uuid invoice_id PK,FK
+  }
+  bank_exports {
+    uuid id PK
+    bytea sha256 
+  }
+  petty_cash_funds {
+    uuid id PK
+    uuid project_id FK,UK
+    numeric balance 
+  }
+  petty_cash_vouchers {
+    uuid id PK
+    text doc_no UK
+    uuid fund_id FK
+    uuid project_id FK
+    text kind 
+    uuid wbs_id FK
+    date document_date 
+    date posting_date 
+    text status 
+  }
+  cash_counts {
+    uuid id PK
+    uuid fund_id FK
+  }
+  ap_invoices ||--o{ ap_payment_lines : ""
+  ap_payments ||--o{ ap_payment_lines : ""
+  bank_exports |o--o{ ap_payments : ""
+  petty_cash_funds ||--o{ cash_counts : ""
+  ap_invoices ||--o{ invoice_receipts : ""
+  petty_cash_funds ||--o{ petty_cash_vouchers : ""

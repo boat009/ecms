@@ -1,0 +1,77 @@
+erDiagram
+  direction TB
+  vendors {
+    uuid id PK
+    text code UK
+    text status 
+  }
+  vendor_bank_accounts {
+    uuid id PK
+    uuid vendor_id FK
+    text status 
+  }
+  purchase_requisitions {
+    uuid id PK
+    text doc_no UK
+    text kind 
+    uuid project_id FK
+    uuid wbs_id FK
+    uuid hq_budget_id FK
+    text status 
+  }
+  pr_lines {
+    uuid id PK
+    uuid pr_id FK
+    uuid item_id FK
+    numeric qty 
+  }
+  quotations {
+    uuid id PK
+    uuid pr_id FK
+    uuid vendor_id FK
+  }
+  purchase_orders {
+    uuid id PK
+    text doc_no UK
+    uuid pr_id FK
+    uuid vendor_id FK
+    uuid deliver_to FK
+    uuid project_id FK
+    text status 
+  }
+  po_lines {
+    uuid id PK
+    uuid po_id FK
+    uuid pr_line_id FK
+    uuid item_id FK
+    uuid wbs_id FK
+    numeric qty 
+  }
+  goods_receipts {
+    uuid id PK
+    text doc_no UK
+    text kind 
+    uuid po_id FK
+    uuid warehouse_id FK
+    uuid project_id FK
+    date document_date 
+    date posting_date 
+    text status 
+  }
+  gr_lines {
+    uuid id PK
+    uuid gr_id FK
+    uuid po_line_id FK
+    numeric qty 
+  }
+  purchase_orders ||--o{ goods_receipts : ""
+  goods_receipts ||--o{ gr_lines : ""
+  po_lines ||--o{ gr_lines : ""
+  pr_lines |o--o{ po_lines : ""
+  purchase_orders ||--o{ po_lines : ""
+  purchase_requisitions ||--o{ pr_lines : ""
+  purchase_requisitions ||--o{ purchase_orders : ""
+  vendors ||--o{ purchase_orders : ""
+  purchase_requisitions ||--o{ quotations : ""
+  vendors ||--o{ quotations : ""
+  vendors ||--o{ vendor_bank_accounts : ""

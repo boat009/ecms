@@ -1,0 +1,43 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: dev, POSTGRES_DB: ecms }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
+    defaults: { run: { working-directory: backend } }
+    env:
+      TEST_DATABASE_URL: postgres://postgres:dev@localhost:5432/postgres?sslmode=disable
+      OWNER_URL: postgres://postgres:dev@localhost:5432/ecms?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: backend/go.mod, cache-dependency-path: backend/go.sum }
+      - run: test -z "$(gofmt -l .)" && go vet ./...
+      - run: go test -race ./...
+      - name: ER Diagram ต้องตรงกับ migration
+        run: |
+          MIGRATE_DATABASE_URL="$OWNER_URL" go run ./cmd/migrate up
+          DATABASE_URL="$OWNER_URL" go run ./cmd/erd -out ../docs/er
+          git diff --exit-code ../docs/er
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - name: ชนิดข้อมูลต้องตรงกับ openapi.yaml
+        run: npm run api:generate && git diff --exit-code src/api/schema.d.ts
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

@@ -1,0 +1,132 @@
+erDiagram
+  baseline_tasks {
+    uuid baseline_id PK,FK
+    uuid task_id PK,FK
+    date planned_start 
+    date planned_finish 
+    boolean is_critical 
+  }
+  client_contracts {
+    uuid id PK
+    uuid project_id FK,UK
+    text contract_no UK
+    text client_tax_id 
+    numeric original_value 
+    numeric approved_vo_value 
+    numeric advance_pct 
+    numeric retention_pct 
+    date delivery_date 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+    integer version 
+  }
+  daily_reports {
+    uuid id PK
+    uuid project_id FK
+    date report_date 
+    text weather 
+    text note 
+    text status 
+    boolean delayed_sync 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  guarantees {
+    uuid id PK
+    uuid contract_id FK
+    text kind 
+    text bank_name 
+    text reference_no 
+    numeric amount 
+    date expires_on 
+    date released_on 
+  }
+  payment_milestones {
+    uuid id PK
+    uuid contract_id FK
+    integer seq 
+    text description 
+    numeric pct 
+    date due_date 
+  }
+  progress_entries {
+    uuid id PK
+    uuid report_id FK
+    uuid task_id FK
+    numeric previous_pct 
+    numeric new_pct 
+    text reason 
+  }
+  project_members {
+    uuid project_id PK,FK
+    uuid user_id PK,FK
+    text role_code PK,FK
+    uuid added_by FK
+    timestamp_with_time_zone added_at 
+    timestamp_with_time_zone removed_at 
+  }
+  projects {
+    uuid id PK
+    text code UK
+    text name 
+    text client_name 
+    text status 
+    uuid pm_id FK
+    uuid senior_pm_id FK
+    date start_date 
+    date end_date 
+    timestamp_with_time_zone closed_at 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+    integer version 
+  }
+  schedule_baselines {
+    uuid id PK
+    uuid project_id FK
+    integer revision 
+    text reason 
+    boolean affects_delivery 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  schedule_tasks {
+    uuid id PK
+    uuid project_id FK
+    uuid wbs_id FK
+    text name 
+    numeric weight_pct 
+    numeric physical_pct 
+    date actual_start 
+    date actual_finish 
+  }
+  task_dependencies {
+    uuid predecessor_id PK,FK
+    uuid successor_id PK,FK
+    text kind 
+    integer lag_days 
+  }
+  wbs_codes {
+    uuid id PK
+    text code UK
+    text name_th 
+    uuid parent_id FK
+    boolean is_active 
+  }
+  schedule_baselines ||--o{ baseline_tasks : "baseline_id"
+  schedule_tasks ||--o{ baseline_tasks : "task_id"
+  projects ||--o| client_contracts : "project_id"
+  projects ||--o{ daily_reports : "project_id"
+  client_contracts ||--o{ guarantees : "contract_id"
+  client_contracts ||--o{ payment_milestones : "contract_id"
+  daily_reports ||--o{ progress_entries : "report_id"
+  schedule_tasks ||--o{ progress_entries : "task_id"
+  "iam.roles" ||--o{ project_members : "role_code"
+  projects ||--o{ project_members : "project_id"
+  projects ||--o{ schedule_baselines : "project_id"
+  projects ||--o{ schedule_tasks : "project_id"
+  wbs_codes ||--o{ schedule_tasks : "wbs_id"
+  schedule_tasks ||--o{ task_dependencies : "predecessor_id"
+  schedule_tasks ||--o{ task_dependencies : "successor_id"
+  wbs_codes |o--o{ wbs_codes : "parent_id"

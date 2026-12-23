@@ -1,0 +1,36 @@
+erDiagram
+  etax_submissions {
+    uuid id PK
+    uuid billing_id FK
+    integer attempt 
+    text status 
+    text error_code 
+    uuid signed_pdf FK
+    uuid signed_xml FK
+    timestamp_with_time_zone submitted_at 
+  }
+  gl_batches {
+    uuid id PK
+    date batch_date 
+    uuid triggered_by FK
+    numeric total_debit 
+    numeric total_credit 
+    numeric erp_debit 
+    numeric erp_credit 
+    text status 
+    timestamp_with_time_zone created_at 
+  }
+  hr_events {
+    uuid id PK
+    text external_id UK
+    text channel 
+    text employee_id 
+    bytea payload_enc 
+    text status 
+    text error 
+    timestamp_with_time_zone received_at 
+    timestamp_with_time_zone applied_at 
+  }
+  "core.attachments" |o--o{ etax_submissions : "signed_pdf"
+  "core.attachments" |o--o{ etax_submissions : "signed_xml"
+  "finance.ar_billings" ||--o{ etax_submissions : "billing_id"

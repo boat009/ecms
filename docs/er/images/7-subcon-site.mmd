@@ -1,0 +1,80 @@
+erDiagram
+  direction TB
+  contracts {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    uuid vendor_id FK
+    text status 
+  }
+  contract_lines {
+    uuid id PK
+    uuid contract_id FK
+    uuid wbs_id FK
+  }
+  ipcs {
+    uuid id PK
+    text doc_no UK
+    uuid contract_id FK
+    uuid project_id FK
+    uuid inspection_id FK
+    numeric net_payable 
+    date document_date 
+    date posting_date 
+    text status 
+  }
+  ipc_lines {
+    uuid ipc_id PK,FK
+    uuid contract_line_id PK,FK
+  }
+  retention_releases {
+    uuid id PK
+    text doc_no UK
+    uuid contract_id FK
+    text status 
+  }
+  inspection_requests {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    uuid wbs_id FK
+    uuid contract_id FK
+    text status 
+  }
+  ncrs {
+    uuid id PK
+    uuid inspection_id FK
+  }
+  timesheets {
+    uuid id PK
+    uuid project_id FK
+    text status 
+  }
+  timesheet_lines {
+    uuid id PK
+    uuid timesheet_id FK
+    uuid worker_id FK
+    uuid wbs_id FK
+    numeric hours 
+  }
+  workers {
+    uuid id PK
+    text employee_id UK
+    text kind 
+    text status 
+  }
+  wage_rates {
+    uuid worker_id PK,FK
+    date effective_from PK
+  }
+  contracts ||--o{ contract_lines : ""
+  contract_lines ||--o{ ipc_lines : ""
+  ipcs ||--o{ ipc_lines : ""
+  inspection_requests |o--o{ ipcs : ""
+  contracts ||--o{ ipcs : ""
+  contracts ||--o{ retention_releases : ""
+  contracts |o--o{ inspection_requests : ""
+  inspection_requests ||--o{ ncrs : ""
+  timesheets ||--o{ timesheet_lines : ""
+  workers ||--o{ timesheet_lines : ""
+  workers ||--o{ wage_rates : ""

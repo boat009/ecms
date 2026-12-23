@@ -1,0 +1,68 @@
+erDiagram
+  direction TB
+  projects {
+    uuid id PK
+    text code UK
+    text status 
+    uuid pm_id FK
+    uuid senior_pm_id FK
+  }
+  project_members {
+    uuid project_id PK,FK
+    uuid user_id PK,FK
+    text role_code PK,FK
+  }
+  client_contracts {
+    uuid id PK
+    uuid project_id FK,UK
+    text contract_no UK
+    text status 
+  }
+  payment_milestones {
+    uuid id PK
+    uuid contract_id FK
+  }
+  guarantees {
+    uuid id PK
+    uuid contract_id FK
+    text kind 
+  }
+  schedule_baselines {
+    uuid id PK
+    uuid project_id FK
+    text status 
+  }
+  baseline_tasks {
+    uuid baseline_id PK,FK
+    uuid task_id PK,FK
+    date planned_start 
+    date planned_finish 
+  }
+  schedule_tasks {
+    uuid id PK
+    uuid project_id FK
+    uuid wbs_id FK
+    numeric physical_pct 
+  }
+  daily_reports {
+    uuid id PK
+    uuid project_id FK
+    text status 
+  }
+  progress_entries {
+    uuid id PK
+    uuid report_id FK
+    uuid task_id FK
+    numeric new_pct 
+  }
+  schedule_baselines ||--o{ baseline_tasks : ""
+  schedule_tasks ||--o{ baseline_tasks : ""
+  projects ||--o| client_contracts : ""
+  projects ||--o{ daily_reports : ""
+  client_contracts ||--o{ guarantees : ""
+  client_contracts ||--o{ payment_milestones : ""
+  daily_reports ||--o{ progress_entries : ""
+  schedule_tasks ||--o{ progress_entries : ""
+  projects ||--o{ project_members : ""
+  projects ||--o{ schedule_baselines : ""
+  projects ||--o{ schedule_tasks : ""

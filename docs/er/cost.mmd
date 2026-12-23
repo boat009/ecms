@@ -1,0 +1,123 @@
+erDiagram
+  boq_lines {
+    uuid id PK
+    uuid boq_id FK
+    uuid wbs_id FK
+    uuid item_id FK
+    text description 
+    text unit 
+    numeric qty 
+    numeric selling_amount 
+    numeric control_amount 
+  }
+  boqs {
+    uuid id PK
+    uuid project_id FK
+    integer revision 
+    text status 
+    text over_price_reason 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  budget_ledger {
+    bigint id PK
+    uuid project_id FK
+    uuid wbs_id FK
+    text event 
+    text source_type 
+    uuid source_id 
+    numeric delta_control 
+    numeric delta_committed 
+    numeric delta_uninstalled 
+    numeric delta_actual 
+    boolean exclude_from_poc 
+    date document_date 
+    date posting_date 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  budget_transfers {
+    uuid id PK
+    text doc_no UK
+    uuid from_project_id FK
+    uuid from_wbs_id FK
+    uuid to_project_id FK
+    uuid to_wbs_id FK
+    numeric amount 
+    text reason 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  eac_lines {
+    uuid eac_id PK,FK
+    uuid wbs_id PK,FK
+    numeric actual_to_date 
+    numeric estimate_to_complete 
+    text note 
+  }
+  eac_reviews {
+    uuid id PK
+    uuid project_id FK
+    date period 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  hq_inventory_budgets {
+    uuid id PK
+    integer year UK
+    numeric amount 
+    numeric consumed 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  project_budgets {
+    uuid project_id PK,FK
+    uuid wbs_id PK,FK
+    numeric control_budget 
+    numeric committed 
+    numeric uninstalled 
+    numeric actual 
+  }
+  variation_orders {
+    uuid id PK
+    text doc_no UK
+    uuid project_id FK
+    text kind 
+    numeric selling_amount 
+    integer delivery_days 
+    boolean exclude_from_poc 
+    numeric variable_consideration_estimate 
+    boolean estimate_approved 
+    text reason 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
+  vo_lines {
+    uuid id PK
+    uuid vo_id FK
+    uuid wbs_id FK
+    text description 
+    numeric selling_delta 
+    numeric control_delta 
+  }
+  boqs ||--o{ boq_lines : "boq_id"
+  "inventory.items" |o--o{ boq_lines : "item_id"
+  "project.wbs_codes" ||--o{ boq_lines : "wbs_id"
+  "project.projects" ||--o{ boqs : "project_id"
+  project_budgets ||--o{ budget_ledger : "project_id, wbs_id"
+  "project.projects" ||--o{ budget_transfers : "from_project_id"
+  "project.projects" ||--o{ budget_transfers : "to_project_id"
+  "project.wbs_codes" ||--o{ budget_transfers : "from_wbs_id"
+  "project.wbs_codes" ||--o{ budget_transfers : "to_wbs_id"
+  eac_reviews ||--o{ eac_lines : "eac_id"
+  "project.wbs_codes" ||--o{ eac_lines : "wbs_id"
+  "project.projects" ||--o{ eac_reviews : "project_id"
+  "project.projects" ||--o{ project_budgets : "project_id"
+  "project.wbs_codes" ||--o{ project_budgets : "wbs_id"
+  "project.projects" ||--o{ variation_orders : "project_id"
+  variation_orders ||--o{ vo_lines : "vo_id"
+  "project.wbs_codes" ||--o{ vo_lines : "wbs_id"
