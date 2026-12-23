@@ -137,7 +137,8 @@ func TestReservationRelease(t *testing.T) {
 	equal(t, "HQ stock", e.stockAt("HQ", cement), "500/0/60000")
 
 	mr = e.reservedMR(50)
-	e.login(foreman, false).fails("POST", mr+"/cancel", m{"version": store.stock(mr).Version}, 404, "NOT_FOUND") // ไม่ได้อยู่ในโครงการ
+	e.login(pmB, false).fails("POST", mr+"/cancel", m{"version": store.stock(mr).Version}, 404, "NOT_FOUND")     // ไม่ได้อยู่ในโครงการ
+	e.login(foreman, false).fails("POST", mr+"/cancel", m{"version": store.stock(mr).Version}, 403, "FORBIDDEN") // อยู่ในโครงการ แต่ไม่ใช่ผู้ขอหรือ PM
 	store.do("POST", mr+"/cancel", m{"version": store.stock(mr).Version}, 200, nil)
 	equal(t, "buckets", spent(), "0/0/0")
 	equal(t, "HQ stock", e.stockAt("HQ", cement), "500/0/60000")

@@ -108,4 +108,56 @@ SELECT w.id, v.item_id::uuid, v.qty, v.value, v.point, v.reorder FROM inventory.
 INSERT INTO inventory.stock_movements (warehouse_id, item_id, movement_type, qty, value, source_type, source_id, document_date, posting_date, created_by)
 SELECT b.warehouse_id, b.item_id, 'OPENING', b.on_hand, b.total_value, 'OPENING_BALANCE', gen_random_uuid(), date '2026-06-01', date '2026-06-01', '10000000-0000-0000-0000-000000000011'
 FROM inventory.stock_balances b;
+
+-- แผนหลักและรายงานประจำวันของ P-2601 แผนฉบับแรกถูกแทนที่ด้วยฉบับที่สอง ตัวอย่างไม่มีรูปถ่าย
+INSERT INTO project.project_members (project_id, user_id, role_code, added_by) VALUES
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000020', 'FOREMAN', '10000000-0000-0000-0000-000000000006');
+INSERT INTO project.schedule_tasks (id, project_id)
+SELECT ('80000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, '30000000-0000-0000-0000-000000000001' FROM generate_series(1, 8) n;
+INSERT INTO project.schedule_baselines (id, project_id, revision, reason, status, delivery_date, created_by, created_at) VALUES
+  ('81000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 1, 'แผนหลักฉบับแรก', 'DRAFT', '2027-08-31', '10000000-0000-0000-0000-000000000006', '2026-05-25 09:00+07');
+INSERT INTO project.baseline_tasks (baseline_id, task_id, seq, wbs_id, name, weight_pct, planned_start, planned_finish, is_critical)
+SELECT '81000000-0000-0000-0000-000000000001', ('80000000-0000-0000-0000-' || lpad(seq::text, 12, '0'))::uuid, seq, ('20000000-0000-0000-0000-' || lpad(wbs::text, 12, '0'))::uuid, name, weight, start, finish, critical
+FROM (VALUES
+  (1, 1, 'ฐานรากและเสาเข็ม',          15, date '2026-06-01', date '2026-08-31', true),
+  (2, 2, 'เหล็กเสริมโครงสร้างชั้น 1-3',  12, date '2026-08-15', date '2026-10-31', false),
+  (3, 1, 'คอนกรีตโครงสร้างชั้น 1-3',    20, date '2026-09-01', date '2026-12-15', true),
+  (4, 2, 'เหล็กเสริมโครงสร้างชั้น 4-6',   8, date '2026-12-01', date '2027-01-31', false),
+  (5, 1, 'คอนกรีตโครงสร้างชั้น 4-6',    18, date '2026-12-16', date '2027-03-31', true),
+  (6, 3, 'ปูกระเบื้องชั้น 1-3',          10, date '2027-02-01', date '2027-04-30', false),
+  (7, 3, 'ปูกระเบื้องชั้น 4-6',          12, date '2027-04-01', date '2027-07-15', true),
+  (8, 1, 'งานภายนอกและส่งมอบ',         5, date '2027-07-16', date '2027-08-15', true)
+) AS t(seq, wbs, name, weight, start, finish, critical);
+INSERT INTO project.baseline_dependencies (baseline_id, predecessor_id, successor_id, kind, lag_days)
+SELECT '81000000-0000-0000-0000-000000000001', ('80000000-0000-0000-0000-' || lpad(p::text, 12, '0'))::uuid, ('80000000-0000-0000-0000-' || lpad(s::text, 12, '0'))::uuid, kind, lag
+FROM (VALUES (1, 3, 'FS', 0), (3, 5, 'FS', 0), (4, 5, 'SS', 5), (3, 6, 'FS', 20), (5, 7, 'FS', 0), (7, 8, 'FS', 0)) AS d(p, s, kind, lag);
+UPDATE project.schedule_baselines SET status = 'ACTIVE', approved_at = '2026-05-28 10:00+07';
+INSERT INTO project.schedule_baselines (id, project_id, revision, reason, status, delivery_date, created_by, created_at) VALUES
+  ('81000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000001', 2, 'ฝนตกหนักเดือนกันยายน เลื่อนงานปูกระเบื้องและงานภายนอก', 'DRAFT', '2027-08-31', '10000000-0000-0000-0000-000000000006', '2026-10-05 09:00+07');
+INSERT INTO project.baseline_tasks (baseline_id, task_id, seq, wbs_id, name, weight_pct, planned_start, planned_finish, is_critical)
+SELECT '81000000-0000-0000-0000-000000000002', task_id, seq, wbs_id, name, weight_pct,
+  planned_start + CASE WHEN seq >= 7 THEN 10 ELSE 0 END, planned_finish + CASE WHEN seq = 5 THEN 10 WHEN seq >= 7 THEN 10 ELSE 0 END, is_critical
+FROM project.baseline_tasks WHERE baseline_id = '81000000-0000-0000-0000-000000000001';
+INSERT INTO project.baseline_dependencies SELECT '81000000-0000-0000-0000-000000000002', predecessor_id, successor_id, kind, lag_days FROM project.baseline_dependencies;
+UPDATE project.schedule_baselines SET status = 'SUPERSEDED' WHERE revision = 1;
+UPDATE project.schedule_baselines SET status = 'ACTIVE', approved_at = '2026-10-07 14:00+07' WHERE revision = 2;
+
+INSERT INTO project.daily_reports (id, doc_no, project_id, report_date, weather, manpower, obstacles, note, created_by, created_at)
+SELECT ('82000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, 'DR-2026-' || lpad(n::text, 5, '0'), '30000000-0000-0000-0000-000000000001', day, weather, crew, obstacles, note,
+  ('10000000-0000-0000-0000-0000000000' || author)::uuid, day + time '17:30' AT TIME ZONE 'Asia/Bangkok'
+FROM (VALUES
+  (1, date '2026-06-05', 'แดดจัด',      24, NULL, 'เริ่มตอกเสาเข็มโซน A', '14'),
+  (2, date '2026-09-05', 'ฝนตกหนัก',    18, 'ฝนตกหนักช่วงบ่าย หยุดเทคอนกรีต 3 ชั่วโมง', 'ปิดงานฐานราก', '14'),
+  (3, date '2026-11-02', 'มีเมฆบางส่วน', 42, NULL, NULL, '20'),
+  (4, date '2026-12-18', 'แดดจัด',      45, 'ปั๊มคอนกรีตเสีย 1 คัน', NULL, '14'),
+  (5, date '2026-12-22', 'แดดจัด',      47, NULL, 'ถอดแบบชั้น 3 โซน B', '14')
+) AS r(n, day, weather, crew, obstacles, note, author);
+INSERT INTO project.progress_entries (report_id, task_id, previous_pct, new_pct)
+SELECT ('82000000-0000-0000-0000-' || lpad(r::text, 12, '0'))::uuid, ('80000000-0000-0000-0000-' || lpad(t::text, 12, '0'))::uuid, was, now
+FROM (VALUES (1, 1, 0, 10), (2, 1, 10, 100), (2, 2, 0, 30), (2, 3, 0, 5), (3, 2, 30, 100), (3, 3, 5, 55), (4, 3, 55, 80), (4, 4, 0, 25), (5, 3, 80, 90), (5, 4, 25, 35)) AS e(r, t, was, now);
+UPDATE project.schedule_tasks t SET physical_pct = v.pct, actual_start = v.started, actual_finish = v.finished
+FROM (VALUES (1, 100, date '2026-06-05', date '2026-09-05'), (2, 100, '2026-09-05', '2026-11-02'), (3, 80, '2026-09-05', NULL), (4, 25, '2026-12-18', NULL)) AS v(n, pct, started, finished)
+WHERE t.id = ('80000000-0000-0000-0000-' || lpad(v.n::text, 12, '0'))::uuid;
+UPDATE project.daily_reports SET status = 'APPROVED', approved_at = created_at + interval '2 hours' WHERE doc_no < 'DR-2026-00005';
+INSERT INTO core.document_sequences (prefix, year, last_no) VALUES ('DR', 2026, 5);
 COMMIT;

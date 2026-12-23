@@ -1,10 +1,21 @@
 erDiagram
+  baseline_dependencies {
+    uuid baseline_id PK,FK
+    uuid predecessor_id PK,FK
+    uuid successor_id PK,FK
+    text kind 
+    integer lag_days 
+  }
   baseline_tasks {
     uuid baseline_id PK,FK
     uuid task_id PK,FK
     date planned_start 
     date planned_finish 
     boolean is_critical 
+    integer seq 
+    uuid wbs_id FK
+    text name 
+    numeric weight_pct 
   }
   client_contracts {
     uuid id PK
@@ -21,6 +32,11 @@ erDiagram
     timestamp_with_time_zone created_at 
     integer version 
   }
+  daily_report_photos {
+    uuid attachment_id PK,FK
+    uuid report_id FK
+    uuid task_id FK
+  }
   daily_reports {
     uuid id PK
     uuid project_id FK
@@ -31,6 +47,16 @@ erDiagram
     boolean delayed_sync 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    text doc_no UK
+    integer manpower 
+    text obstacles 
+    integer version 
+    timestamp_with_time_zone approved_at 
+    timestamp_with_time_zone device_captured_at 
+    bigint monotonic_elapsed_ms 
+    bigint last_server_offset_ms 
+    timestamp_with_time_zone server_synced_at 
+    boolean clock_suspect 
   }
   guarantees {
     uuid id PK
@@ -90,22 +116,16 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    integer version 
+    date delivery_date 
+    timestamp_with_time_zone approved_at 
   }
   schedule_tasks {
     uuid id PK
     uuid project_id FK
-    uuid wbs_id FK
-    text name 
-    numeric weight_pct 
     numeric physical_pct 
     date actual_start 
     date actual_finish 
-  }
-  task_dependencies {
-    uuid predecessor_id PK,FK
-    uuid successor_id PK,FK
-    text kind 
-    integer lag_days 
   }
   wbs_codes {
     uuid id PK
@@ -114,9 +134,15 @@ erDiagram
     uuid parent_id FK
     boolean is_active 
   }
+  baseline_tasks ||--o{ baseline_dependencies : "baseline_id, predecessor_id"
+  baseline_tasks ||--o{ baseline_dependencies : "baseline_id, successor_id"
   schedule_baselines ||--o{ baseline_tasks : "baseline_id"
   schedule_tasks ||--o{ baseline_tasks : "task_id"
+  wbs_codes ||--o{ baseline_tasks : "wbs_id"
   projects ||--o| client_contracts : "project_id"
+  "core.attachments" ||--o| daily_report_photos : "attachment_id"
+  daily_reports ||--o{ daily_report_photos : "report_id"
+  schedule_tasks |o--o{ daily_report_photos : "task_id"
   projects ||--o{ daily_reports : "project_id"
   client_contracts ||--o{ guarantees : "contract_id"
   client_contracts ||--o{ payment_milestones : "contract_id"
@@ -126,7 +152,4 @@ erDiagram
   projects ||--o{ project_members : "project_id"
   projects ||--o{ schedule_baselines : "project_id"
   projects ||--o{ schedule_tasks : "project_id"
-  wbs_codes ||--o{ schedule_tasks : "wbs_id"
-  schedule_tasks ||--o{ task_dependencies : "predecessor_id"
-  schedule_tasks ||--o{ task_dependencies : "successor_id"
   wbs_codes |o--o{ wbs_codes : "parent_id"

@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
+	"ecms/backend/internal/platform/blob"
 	"ecms/backend/internal/platform/crypt"
 )
 
@@ -19,6 +21,7 @@ type Config struct {
 	DevLogin    bool
 	OIDC        OIDC
 	DataKeys    *crypt.Keyring
+	Storage     blob.Config
 }
 
 type OIDC struct {
@@ -38,6 +41,14 @@ func Load() (Config, error) {
 			Issuer:       os.Getenv("OIDC_ISSUER"),
 			ClientID:     os.Getenv("OIDC_CLIENT_ID"),
 			ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),
+		},
+		Storage: blob.Config{
+			Dir:       os.Getenv("STORAGE_DIR"),
+			Endpoint:  os.Getenv("S3_ENDPOINT"),
+			Bucket:    os.Getenv("S3_BUCKET"),
+			Region:    os.Getenv("S3_REGION"),
+			AccessKey: os.Getenv("S3_ACCESS_KEY"),
+			SecretKey: os.Getenv("S3_SECRET_KEY"),
 		},
 	}
 	if c.Addr == "" {
@@ -61,6 +72,13 @@ func Load() (Config, error) {
 	}
 	if !c.DevLogin && (c.OIDC.Issuer == "" || c.OIDC.ClientID == "" || c.OIDC.ClientSecret == "") {
 		errs = append(errs, errors.New("OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET are required unless DEV_LOGIN=true"))
+	}
+	if c.Env == Development {
+		if c.Storage.Bucket == "" && c.Storage.Dir == "" {
+			errs = append(errs, errors.New("STORAGE_DIR or S3_BUCKET is required"))
+		}
+	} else if c.Storage.Bucket == "" || !strings.HasPrefix(c.Storage.Endpoint, "https://") {
+		errs = append(errs, errors.New("S3_BUCKET and an https S3_ENDPOINT are required outside development"))
 	}
 	var err error
 	if c.DataKeys, err = crypt.ParseKeys(os.Getenv("DATA_KEYS")); err != nil {

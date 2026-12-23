@@ -9,11 +9,13 @@ import (
 	"ecms/backend/internal/auth"
 	"ecms/backend/internal/cost"
 	"ecms/backend/internal/inventory"
+	"ecms/backend/internal/platform/blob"
 	"ecms/backend/internal/platform/config"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/httpx"
 	"ecms/backend/internal/procurement"
 	"ecms/backend/internal/project"
+	"ecms/backend/internal/schedule"
 )
 
 func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error) {
@@ -23,6 +25,11 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	costs := cost.NewService(d, approvals)
 	items := inventory.NewService(d, approvals)
 	purchasing := procurement.NewService(d, approvals, cfg.DataKeys)
+	files, err := blob.Open(cfg.Storage)
+	if err != nil {
+		return nil, err
+	}
+	plans := schedule.NewService(d, approvals, files)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -84,6 +91,23 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	mux.Handle("PUT /api/v1/boqs/{id}", authn.RequirePermission("boq", "UPDATE", costs.UpdateBOQ))
 	mux.Handle("POST /api/v1/boqs/{id}/submit", authn.RequirePermission("boq", "UPDATE", costs.SubmitBOQ))
 	mux.Handle("GET /api/v1/projects/{id}/boq-items", authn.RequirePermission("site_pr", "READ", purchasing.ListBOQItems))
+
+	mux.Handle("GET /api/v1/timeline", httpx.Gzip(authn.RequirePermission("timeline", "READ", plans.Timeline)))
+	mux.Handle("GET /api/v1/schedule-baselines", authn.RequirePermission("timeline", "READ", plans.ListBaselines))
+	mux.Handle("POST /api/v1/schedule-baselines", authn.RequirePermission("timeline", "CREATE", plans.CreateBaseline))
+	mux.Handle("GET /api/v1/schedule-baselines/template", authn.RequirePermission("timeline", "CREATE", plans.PlanTemplate))
+	mux.Handle("POST /api/v1/schedule-baselines/parse", authn.RequirePermission("timeline", "CREATE", plans.ParsePlan))
+	mux.Handle("GET /api/v1/schedule-baselines/{id}", authn.RequirePermission("timeline", "READ", plans.GetBaseline))
+	mux.Handle("PUT /api/v1/schedule-baselines/{id}", authn.RequirePermission("timeline", "UPDATE", plans.UpdateBaseline))
+	mux.Handle("POST /api/v1/schedule-baselines/{id}/submit", authn.RequirePermission("timeline", "UPDATE", plans.SubmitBaseline))
+	mux.Handle("GET /api/v1/daily-reports", authn.RequirePermission("timeline", "READ", plans.ListReports))
+	mux.Handle("POST /api/v1/daily-reports", authn.RequirePermission("timeline", "CREATE", plans.CreateReport))
+	mux.Handle("GET /api/v1/daily-reports/{id}", authn.RequirePermission("timeline", "READ", plans.GetReport))
+	mux.Handle("PUT /api/v1/daily-reports/{id}", authn.RequirePermission("timeline", "UPDATE", plans.UpdateReport))
+	mux.Handle("POST /api/v1/daily-reports/{id}/submit", authn.RequirePermission("timeline", "UPDATE", plans.SubmitReport))
+	mux.Handle("GET /api/v1/daily-reports/{id}/photos/{photoId}", authn.RequirePermission("timeline", "READ", plans.GetPhoto))
+	mux.Handle("PUT /api/v1/daily-reports/{id}/photos/{photoId}", authn.RequirePermission("timeline", "UPDATE", plans.PutPhoto))
+	mux.Handle("DELETE /api/v1/daily-reports/{id}/photos/{photoId}", authn.RequirePermission("timeline", "UPDATE", plans.DeletePhoto))
 
 	mux.Handle("GET /api/v1/vendors", authn.Require(purchasing.ListVendors))
 	mux.Handle("POST /api/v1/vendors", authn.RequirePermission("vendor", "CREATE", purchasing.CreateVendor))

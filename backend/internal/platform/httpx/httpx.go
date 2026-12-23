@@ -2,11 +2,13 @@
 package httpx
 
 import (
+	"compress/gzip"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -133,5 +135,27 @@ func Middleware(next http.Handler) http.Handler {
 			slog.Info("request", "method", r.Method, "path", r.URL.Path, "status", w.status, "ms", time.Since(start).Milliseconds(), "request_id", requestID)
 		}()
 		next.ServeHTTP(w, r)
+	})
+}
+
+type gzipWriter struct {
+	http.ResponseWriter
+	zip *gzip.Writer
+}
+
+func (w gzipWriter) Write(b []byte) (int, error) { return w.zip.Write(b) }
+
+// Gzip บีบอัดคำตอบขนาดใหญ่ เช่น แผนงานทุกโครงการ
+func Gzip(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Vary", "Accept-Encoding")
+		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Content-Encoding", "gzip")
+		zip, _ := gzip.NewWriterLevel(w, gzip.BestSpeed)
+		defer zip.Close()
+		next.ServeHTTP(gzipWriter{w, zip}, r)
 	})
 }

@@ -3,7 +3,7 @@ APP_URL   ?= postgres://ecms_api:dev@localhost:5432/ecms?sslmode=disable
 TEST_URL  ?= postgres://postgres:dev@localhost:5432/postgres?sslmode=disable
 # กุญแจเข้ารหัสสำหรับเครื่องพัฒนาเท่านั้น
 DEV_DATA_KEYS = dev:ZWNtcy1kZXYta2V5LW5vdC1mb3ItcHJvZHVjdGlvbiE=
-DEV_ENV    = APP_ENV=development DEV_LOGIN=true PUBLIC_URL=http://localhost:5173 DATABASE_URL="$(APP_URL)" DATA_KEYS="$(DEV_DATA_KEYS)"
+DEV_ENV    = APP_ENV=development DEV_LOGIN=true PUBLIC_URL=http://localhost:5173 DATABASE_URL="$(APP_URL)" DATA_KEYS="$(DEV_DATA_KEYS)" STORAGE_DIR="$(CURDIR)/.data/uploads"
 
 .PHONY: setup api worker web test lint erd
 
