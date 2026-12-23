@@ -11,10 +11,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** เริ่มเข้าสู่ระบบด้วย SSO (OIDC) */
+        /**
+         * เริ่มเข้าสู่ระบบด้วย SSO (OIDC)
+         * @description แอปมือถือเปิดหน้านี้ในเบราว์เซอร์ของเครื่องพร้อม client=mobile แล้วระบบพากลับไปที่ th.ecms.mobile:/login?code=... หรือ ?error=...
+         */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    client?: "mobile";
+                    /** @description PKCE S256 ของแอป บังคับเมื่อ client=mobile */
+                    challenge?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -136,6 +143,102 @@ export interface paths {
                         /** Format: uuid */
                         userId: string;
                         mfa: boolean;
+                        /** @enum {string} */
+                        client?: "WEB" | "MOBILE";
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ เมื่อ client เป็น MOBILE */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobileSession"];
+                    };
+                };
+                /** @description สำเร็จ และตั้ง cookie ของเว็บ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mobile/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** แลกรหัสจาก SSO เป็น session ของแอปมือถือ รหัสใช้ได้ครั้งเดียวภายใน 2 นาที */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                        verifier: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobileSession"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mobile/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ปลุก session มือถือที่ไม่ใช้งานเกิน 30 นาที หลังผู้ใช้ผ่าน biometric */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        unlockKey: string;
                     };
                 };
             };
@@ -2464,6 +2567,13 @@ export interface components {
             name: string;
             role: string;
         };
+        MobileSession: {
+            token: string;
+            /** @description ใช้ปลุก session หลังไม่ใช้งานเกิน 30 นาที */
+            unlockKey: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         Me: {
             /** Format: uuid */
             id: string;
@@ -2947,6 +3057,11 @@ export interface components {
              * @description เวลาเซิร์ฟเวอร์ลบเวลาเครื่องตอนซิงค์ล่าสุด
              */
             lastServerOffsetMs: number;
+            /**
+             * Format: date-time
+             * @description เวลาเซิร์ฟเวอร์ตอนซิงค์ล่าสุด บวกเวลาที่ผ่านไปแล้วต้องตรงกับเวลาที่บันทึก
+             */
+            lastServerSyncAt: string;
         };
         DailyReportInput: components["schemas"]["DailyReportContent"] & components["schemas"]["Capture"] & {
             /** Format: uuid */

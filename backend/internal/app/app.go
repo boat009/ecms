@@ -52,6 +52,8 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 		mux.Handle("GET /api/v1/auth/login", httpx.HandlerFunc(oidc.Login))
 		mux.Handle("GET /api/v1/auth/callback", httpx.HandlerFunc(oidc.Callback))
 	}
+	mux.Handle("POST /api/v1/auth/mobile/token", httpx.HandlerFunc(authn.MobileToken))
+	mux.Handle("POST /api/v1/auth/mobile/unlock", httpx.HandlerFunc(authn.MobileUnlock))
 	mux.Handle("POST /api/v1/auth/logout", authn.Require(authn.Logout))
 	mux.Handle("GET /api/v1/me", authn.Require(authn.Me))
 

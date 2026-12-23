@@ -279,7 +279,7 @@ type report struct {
 }
 
 func capture(at time.Time) m {
-	return m{"deviceCapturedAt": at.Format(time.RFC3339), "monotonicElapsedMs": 1000, "lastServerOffsetMs": 0}
+	return m{"deviceCapturedAt": at.Format(time.RFC3339), "monotonicElapsedMs": 1000, "lastServerOffsetMs": 0, "lastServerSyncAt": at.Add(-time.Second).Format(time.RFC3339)}
 }
 
 func reportBody(date string, entries ...m) m {
