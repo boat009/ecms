@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+
+	"ecms/backend/internal/platform/crypt"
 )
 
 const Development = "development"
@@ -16,6 +18,7 @@ type Config struct {
 	PublicURL   string
 	DevLogin    bool
 	OIDC        OIDC
+	DataKeys    *crypt.Keyring
 }
 
 type OIDC struct {
@@ -58,6 +61,10 @@ func Load() (Config, error) {
 	}
 	if !c.DevLogin && (c.OIDC.Issuer == "" || c.OIDC.ClientID == "" || c.OIDC.ClientSecret == "") {
 		errs = append(errs, errors.New("OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET are required unless DEV_LOGIN=true"))
+	}
+	var err error
+	if c.DataKeys, err = crypt.ParseKeys(os.Getenv("DATA_KEYS")); err != nil {
+		errs = append(errs, fmt.Errorf("DATA_KEYS: %w", err))
 	}
 	return c, errors.Join(errs...)
 }

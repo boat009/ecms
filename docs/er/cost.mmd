@@ -9,6 +9,7 @@ erDiagram
     numeric qty 
     numeric selling_amount 
     numeric control_amount 
+    integer line_no 
   }
   boqs {
     uuid id PK
@@ -18,6 +19,7 @@ erDiagram
     text over_price_reason 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    integer version 
   }
   budget_ledger {
     bigint id PK

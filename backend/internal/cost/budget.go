@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/shopspring/decimal"
 
+	"ecms/backend/internal/approval"
 	"ecms/backend/internal/auth"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/httpx"
@@ -43,9 +44,16 @@ func Lock(ctx context.Context, tx pgx.Tx, projectID, wbsID uuid.UUID) (Budget, e
 	return b, err
 }
 
-type Service struct{ db *db.DB }
+type Service struct {
+	db        *db.DB
+	approvals *approval.Service
+}
 
-func NewService(d *db.DB) *Service { return &Service{db: d} }
+func NewService(d *db.DB, a *approval.Service) *Service {
+	s := &Service{db: d, approvals: a}
+	a.Handle(docBOQ, s.onBOQDecided)
+	return s
+}
 
 func (s *Service) ListBudgets(w http.ResponseWriter, r *http.Request) error {
 	projectID, err := httpx.PathID(r, "id")

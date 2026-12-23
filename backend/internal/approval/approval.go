@@ -31,10 +31,14 @@ var forbiddenRoles = map[string][]string{
 	"WRITE_OFF": {"WAREHOUSE_MANAGER"}, // SOD-12
 }
 
+// ผู้ถือ token โอนเงินของธนาคารห้ามอนุมัติเอกสารประเภทนี้ (SOD-09)
+var noBankToken = map[string]bool{"VENDOR": true}
+
 var (
 	errNoRule = httpx.NewError(http.StatusUnprocessableEntity, "NO_TOA_RULE", "ไม่พบเส้นทางอนุมัติในตาราง TOA สำหรับเอกสารนี้")
 	errNoOne  = httpx.NewError(http.StatusUnprocessableEntity, "NO_APPROVER", "ไม่มีผู้อนุมัติที่ผ่านกฎ SoD โปรดให้ผู้ดูแลระบบตั้งผู้อนุมัติทดแทน")
 	errMFA    = httpx.NewError(http.StatusForbidden, "MFA_REQUIRED", "การอนุมัติระดับ L2 ขึ้นไปต้องยืนยันตัวตนแบบ MFA")
+	errToken  = httpx.NewError(http.StatusForbidden, "SOD_09", "ผู้ถือ token โอนเงินของธนาคารอนุมัติบัญชีคู่ค้าไม่ได้")
 	errNotYou = httpx.NewError(http.StatusForbidden, "NOT_YOUR_TURN", "เอกสารนี้ไม่ได้รอการอนุมัติจากคุณ")
 )
 
@@ -103,6 +107,19 @@ func (s *Service) Submit(ctx context.Context, tx pgx.Tx, in Submission) error {
 	dir, err := loadDirectory(ctx, tx, in.ProjectID, in.DestinationID)
 	if err != nil {
 		return err
+	}
+	if noBankToken[in.DocType] {
+		rows, err := tx.Query(ctx, `SELECT id FROM iam.users WHERE holds_bank_token`)
+		if err != nil {
+			return err
+		}
+		holders, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+		if err != nil {
+			return err
+		}
+		for _, id := range holders {
+			delete(dir.Active, id)
+		}
 	}
 	slots, err := Route(rule, dir, in.CreatedBy, forbiddenRoles[in.DocType])
 	if errors.Is(err, ErrNoApprover) {
@@ -267,6 +284,15 @@ func (s *Service) Decide(ctx context.Context, u *auth.User, requestID uuid.UUID,
 		if mfa && !u.MFA {
 			return errMFA
 		}
+		if noBankToken[docType] {
+			var holds bool
+			if err := tx.QueryRow(ctx, `SELECT holds_bank_token FROM iam.users WHERE id = $1`, u.ID).Scan(&holds); err != nil {
+				return err
+			}
+			if holds {
+				return errToken
+			}
+		}
 		if assigned == u.ID {
 			delegation = nil
 		} else {
@@ -341,6 +367,21 @@ func finish(ctx context.Context, tx pgx.Tx, requestID uuid.UUID, status string) 
 		INSERT INTO core.notifications (user_id, kind, title, link)
 		SELECT created_by, 'APPROVAL_' || status, CASE status WHEN 'APPROVED' THEN 'อนุมัติแล้ว ' WHEN 'REJECTED' THEN 'ไม่อนุมัติ ' ELSE 'ส่งกลับแก้ไข ' END || doc_no, '/approvals/' || id
 		FROM core.approval_requests WHERE id = $1`, requestID)
+	return err
+}
+
+// Reassign ย้ายช่องที่ยังไม่ลงมติของโครงการไปให้ PM หรือ Senior PM คนใหม่ เพราะคนเดิมเปิดเอกสารของโครงการไม่ได้แล้ว
+// ช่องที่คนใหม่เป็นผู้สร้างเอกสารหรือเป็นผู้อนุมัติช่องอื่นอยู่แล้วจะอยู่กับคนเดิม เพื่อไม่ให้ผิดกฎ SoD
+func Reassign(ctx context.Context, tx pgx.Tx, projectID uuid.UUID, role string, from, to uuid.UUID) error {
+	_, err := tx.Exec(ctx, `
+		WITH moved AS (
+		  UPDATE core.approval_slots s SET assigned_to = $4, reminded_at = NULL
+		  FROM core.approval_requests r
+		  WHERE r.id = s.request_id AND r.status = 'PENDING' AND r.project_id = $1 AND s.role_code = $2 AND s.assigned_to = $3 AND s.status = 'WAITING'
+		    AND r.created_by <> $4 AND NOT EXISTS (SELECT 1 FROM core.approval_slots x WHERE x.request_id = r.id AND $4 IN (x.assigned_to, x.decided_by))
+		  RETURNING r.id, r.doc_no, s.step_no = r.current_step AS is_current)
+		INSERT INTO core.notifications (user_id, kind, title, link)
+		SELECT $4, 'APPROVAL_WAITING', 'รออนุมัติ ' || doc_no, '/approvals/' || id FROM moved WHERE is_current`, projectID, role, from, to)
 	return err
 }
 

@@ -71,7 +71,12 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 func Decode(w http.ResponseWriter, r *http.Request, v any) error {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	return DecodeUpTo(w, r, maxBody, v)
+}
+
+// DecodeUpTo ใช้กับเอกสารที่มีหลายพันบรรทัด เช่น BOQ
+func DecodeUpTo(w http.ResponseWriter, r *http.Request, limit int64, v any) error {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		return NewError(http.StatusBadRequest, "BAD_JSON", "รูปแบบข้อมูลไม่ถูกต้อง")
@@ -85,6 +90,18 @@ func PathID(r *http.Request, name string) (uuid.UUID, error) {
 		return uuid.Nil, ErrNotFound
 	}
 	return id, nil
+}
+
+// VersionedID อ่าน id จาก path และ version จาก body ของคำสั่งที่ไม่มีข้อมูลอื่น เช่น ส่งอนุมัติ
+func VersionedID(w http.ResponseWriter, r *http.Request) (uuid.UUID, int, error) {
+	var in struct {
+		Version int `json:"version"`
+	}
+	id, err := PathID(r, "id")
+	if err == nil {
+		err = Decode(w, r, &in)
+	}
+	return id, in.Version, err
 }
 
 type statusWriter struct {

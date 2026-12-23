@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { Empty, ErrorNote, Flags, Loading, PageHeader } from '../../components/ui'
+import { docPath } from '../../lib/docs'
 import { formatBaht, formatDateTime } from '../../lib/format'
 
 export function ApprovalsPage() {
@@ -22,12 +23,12 @@ export function ApprovalsPage() {
               {inbox.data.map((i) => (
                 <tr key={i.id}>
                   <td>
-                    <Link to={`/requisitions/${i.docId}`}>{i.docNo}</Link> <Flags tags={i.tags} />
+                    <Link to={docPath(i.docType, i.docId)}>{i.docNo}</Link> <Flags tags={i.tags} />
                     <div className="muted">{i.title}{i.onBehalfOf && ` · อนุมัติแทน ${i.onBehalfOf}`}</div>
                   </td>
                   <td>{i.project ?? 'สำนักงานใหญ่'}</td>
                   <td>{i.requester}</td>
-                  <td className="num">{formatBaht(i.amount)}</td>
+                  <td className="num">{Number(i.amount) === 0 ? '-' : formatBaht(i.amount)}</td>
                   <td>#{i.toaCode}</td>
                   <td>{formatDateTime(i.waitingFrom)}</td>
                 </tr>

@@ -1,53 +1,40 @@
-import { useQuery } from '@tanstack/react-query'
-import { api, unwrap, type Schemas } from '../../api/client'
+import { Link } from 'react-router'
 import { can, useMe } from '../../app/auth'
-import { Empty, ErrorNote, Loading, PageHeader } from '../../components/ui'
-import { formatBaht } from '../../lib/format'
+import { useFilter } from '../../components/Filters'
+import { Empty, ErrorNote, Loading, PageHeader, Status } from '../../components/ui'
+import { formatDate } from '../../lib/format'
+import { useProjects } from './useProjects'
 
 export function ProjectsPage() {
   const me = useMe()
-  const projects = useQuery({ queryKey: ['projects'], queryFn: () => unwrap(api.GET('/api/v1/projects')) })
-  const showBudget = !me.hidesCost && can(me, 'boq', 'READ')
+  const projects = useProjects()
+  const { rows, filters } = useFilter(projects.data, (p) => `${p.code} ${p.name} ${p.clientName} ${p.pm ?? ''}`)
   return (
     <>
-      <PageHeader title="โครงการและงบประมาณ" detail={showBudget && 'คงเหลือ = Control Budget − (Committed + Uninstalled + Actual)'} />
+      <PageHeader title="โครงการและงบประมาณ" detail="เปิดโครงการเพื่อดูงบต่อ WBS และทีมหน้างาน"
+        actions={can(me, 'project', 'CREATE') && <Link className="button primary" to="/projects/new">เปิดโครงการ</Link>} />
       <ErrorNote error={projects.error} />
       {projects.isPending && <Loading />}
       {projects.data?.length === 0 && <Empty>คุณยังไม่ได้รับมอบหมายโครงการ</Empty>}
-      {projects.data?.map((p) => (
-        <section className="card" key={p.id}>
-          <h2>{p.code} {p.name}</h2>
-          <p className="muted">PM: {p.pm ?? 'ยังไม่มอบหมาย'}</p>
-          {showBudget && <BudgetTable project={p} />}
-        </section>
-      ))}
+      {filters}
+      {rows.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>รหัส</th><th>โครงการ</th><th>PM</th><th>ระยะเวลา</th><th>สถานะ</th></tr></thead>
+            <tbody>
+              {rows.map((p) => (
+                <tr key={p.id}>
+                  <td><Link to={`/projects/${p.id}`}>{p.code}</Link></td>
+                  <td>{p.name}<div className="muted">{p.clientName}</div></td>
+                  <td>{p.pm ?? 'ยังไม่มอบหมาย'}</td>
+                  <td>{p.startDate && p.endDate ? `${formatDate(p.startDate)} ถึง ${formatDate(p.endDate)}` : '-'}</td>
+                  <td><Status value={p.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
-  )
-}
-
-function BudgetTable({ project }: { project: Schemas['Project'] }) {
-  const budgets = useQuery({
-    queryKey: ['budgets', project.id],
-    queryFn: () => unwrap(api.GET('/api/v1/projects/{id}/budgets', { params: { path: { id: project.id } } })),
-  })
-  if (budgets.error) return <ErrorNote error={budgets.error} />
-  if (!budgets.data) return <Loading />
-  return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr><th>WBS</th><th className="num">Control Budget</th><th className="num">Committed</th><th className="num">Uninstalled</th><th className="num">Actual</th><th className="num">คงเหลือ</th></tr>
-        </thead>
-        <tbody>
-          {budgets.data.map((b) => (
-            <tr key={b.wbsCode}>
-              <td>{b.wbsCode} {b.wbsName}</td>
-              {[b.control, b.committed, b.uninstalled, b.actual].map((v, i) => <td key={i} className="num">{formatBaht(v)}</td>)}
-              <td className={`num strong ${b.remaining.startsWith('-') ? 'over' : ''}`}>{formatBaht(b.remaining)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   )
 }

@@ -258,6 +258,333 @@ export interface paths {
             };
         };
         put?: never;
+        /** เปิดโครงการ */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Project"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดโครงการ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Project"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขโครงการ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Project"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/pm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** มอบหมาย PM และแจ้งเตือน */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        pmId: string;
+                    } & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Project"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ทีมหน้างาน */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Team"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** เพิ่มสมาชิกทีม (เฉพาะ PM ของโครงการ) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        userId: string;
+                        roleCode: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Team"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/team/{userId}/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** นำสมาชิกออกจากทีม */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    userId: string;
+                    role: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Team"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/project-leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ตัวเลือก Senior PM และภาระงานของ PM แต่ละคน */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Leads"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/boq-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ปริมาณคงเหลือใน BOQ ต่อ WBS และสินค้า ไม่มีราคา */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BOQItem"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -350,17 +677,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** รหัสสินค้าที่เปิดใช้งาน */
+        /** รายการรหัสสินค้า */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description true คืนทุกสถานะ ไม่ส่งคืนเฉพาะที่เปิดใช้งาน */
+                    all?: boolean;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description รายการสินค้า */
+                /** @description สำเร็จ */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -373,6 +703,896 @@ export interface paths {
             };
         };
         put?: never;
+        /** สร้างรหัสสินค้าฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ItemInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดรหัสสินค้าและเส้นทางอนุมัติ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขรหัสสินค้า */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ItemInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งรหัสสินค้าขออนุมัติตาม TOA */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wbs-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ทะเบียนรหัส WBS กลาง */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WBSCode"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** เพิ่มรหัส WBS */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WBSInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WBSCode"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wbs-codes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** แก้ชื่อหรือปิดใช้รหัส WBS */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WBSInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WBSCode"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการสัญญาลูกค้า */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContractSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างสัญญาลูกค้าฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContractInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Contract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contracts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดสัญญาลูกค้าและเส้นทางอนุมัติ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Contract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขสัญญาลูกค้า */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContractInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Contract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contracts/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งสัญญาลูกค้าขออนุมัติตาม TOA */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Contract"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boqs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการBOQ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BOQSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างBOQฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BOQInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BOQ"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boqs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดBOQและเส้นทางอนุมัติ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BOQ"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขBOQ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BOQInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BOQ"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boqs/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งBOQขออนุมัติตาม TOA */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BOQ"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boqs/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์ Excel แม่แบบสำหรับนำเข้า BOQ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boqs/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** อ่านไฟล์ .xlsx หรือ .csv เป็นรายการ BOQ โดยยังไม่บันทึก */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BOQFile"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการคู่ค้า */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VendorSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างคู่ค้าฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VendorInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Vendor"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดคู่ค้าและเส้นทางอนุมัติ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Vendor"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขคู่ค้า */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VendorInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Vendor"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendors/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งคู่ค้าขออนุมัติตาม TOA */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Vendor"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendors/{id}/bank-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** เปลี่ยนบัญชีธนาคาร พักการจ่ายเงินทันทีและส่งอนุมัติ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        bank: components["schemas"]["BankInput"];
+                    } & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Vendor"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -503,7 +1723,7 @@ export interface paths {
                 query?: never;
                 header: {
                     /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
-                    "Idempotency-Key": string;
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
                 };
                 path?: never;
                 cookie?: never;
@@ -688,7 +1908,18 @@ export interface components {
             name: string;
             /** @enum {string} */
             status: "DRAFT" | "READY_TO_ASSIGN" | "ACTIVE" | "ON_HOLD" | "CLOSED";
+            clientName: string;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: date */
+            endDate: string | null;
+            /** Format: uuid */
+            pmId: string | null;
             pm: string | null;
+            /** Format: uuid */
+            seniorPmId: string | null;
+            seniorPm: string | null;
+            version: number;
         };
         WBS: {
             /** Format: uuid */
@@ -705,6 +1936,15 @@ export interface components {
             actual: components["schemas"]["Decimal"];
             remaining: components["schemas"]["Decimal"];
         };
+        Version: {
+            version: number;
+        };
+        /** @enum {string} */
+        DocStatus: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED_LOCKED";
+        /** @enum {string} */
+        ItemStatus: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "ACTIVE" | "INACTIVE";
+        /** @enum {string} */
+        ItemType: "CONSUMABLE" | "REUSABLE";
         Item: {
             /** Format: uuid */
             id: string;
@@ -712,6 +1952,265 @@ export interface components {
             name: string;
             spec: string;
             unit: string;
+            itemType: components["schemas"]["ItemType"];
+            referencePrice: components["schemas"]["NullableDecimal"];
+            status: components["schemas"]["ItemStatus"];
+            changeStatus: string | null;
+        };
+        ItemRevision: {
+            revision: number;
+            name: string;
+            spec: string;
+            unit: string;
+            itemType: components["schemas"]["ItemType"];
+            referencePrice: components["schemas"]["NullableDecimal"];
+            qtyTolerancePct: components["schemas"]["Decimal"];
+            isActive: boolean;
+            reason: string;
+            status: components["schemas"]["RevisionStatus"];
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        RevisionStatus: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED";
+        ItemDetail: components["schemas"]["Item"] & {
+            qtyTolerancePct: components["schemas"]["Decimal"];
+            version: number;
+            canEdit: boolean;
+            canSubmit: boolean;
+            revisions: components["schemas"]["ItemRevision"][];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        ItemInput: {
+            code: string;
+            name: string;
+            spec: string;
+            unit: string;
+            itemType: components["schemas"]["ItemType"];
+            referencePrice: components["schemas"]["NullableDecimal"];
+            qtyTolerancePct: components["schemas"]["Decimal"];
+            isActive: boolean;
+            reason: string;
+        };
+        WBSCode: components["schemas"]["WBS"] & {
+            isActive: boolean;
+        };
+        WBSInput: {
+            code: string;
+            name: string;
+            isActive: boolean;
+        };
+        ProjectInput: {
+            code: string;
+            name: string;
+            clientName: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            /** Format: uuid */
+            seniorPmId: string;
+        };
+        Member: {
+            /** Format: uuid */
+            userId: string;
+            name: string;
+            roleCode: string;
+            role: string;
+        };
+        Team: {
+            canManage: boolean;
+            members: components["schemas"]["Member"][];
+            candidates: components["schemas"]["Member"][];
+        };
+        PMWorkload: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            projectCount: number;
+            remainingValue: components["schemas"]["Decimal"];
+            delayedProjects: number;
+            unvaluedProjects: number;
+        };
+        SeniorPM: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        Leads: {
+            seniorPms: components["schemas"]["SeniorPM"][];
+            pms: components["schemas"]["PMWorkload"][];
+        };
+        ContractSummary: {
+            /** Format: uuid */
+            id: string;
+            contractNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            clientName: string;
+            originalValue: components["schemas"]["Decimal"];
+            approvedVoValue: components["schemas"]["Decimal"];
+            /** Format: date */
+            deliveryDate: string;
+            /** Format: date */
+            nextGuaranteeExpiry: string | null;
+            status: components["schemas"]["DocStatus"];
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        Milestone: {
+            description: string;
+            pct: components["schemas"]["Decimal"];
+            /** Format: date */
+            dueDate: string | null;
+        };
+        /** @enum {string} */
+        GuaranteeKind: "ADVANCE" | "PERFORMANCE" | "RETENTION" | "BID";
+        Guarantee: {
+            kind: components["schemas"]["GuaranteeKind"];
+            bankName: string;
+            referenceNo: string;
+            amount: components["schemas"]["Decimal"];
+            /** Format: date */
+            expiresOn: string;
+        };
+        Contract: components["schemas"]["ContractSummary"] & {
+            clientTaxId: string | null;
+            advancePct: components["schemas"]["Decimal"];
+            retentionPct: components["schemas"]["Decimal"];
+            version: number;
+            canEdit: boolean;
+            milestones: components["schemas"]["Milestone"][];
+            guarantees: components["schemas"]["Guarantee"][];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        ContractInput: {
+            /** Format: uuid */
+            projectId: string;
+            contractNo: string;
+            clientTaxId: string;
+            originalValue: components["schemas"]["Decimal"];
+            advancePct: components["schemas"]["Decimal"];
+            retentionPct: components["schemas"]["Decimal"];
+            /** Format: date */
+            deliveryDate: string;
+            milestones: components["schemas"]["Milestone"][];
+            guarantees: components["schemas"]["Guarantee"][];
+        };
+        BOQSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            lineCount: number;
+            sellingTotal: components["schemas"]["Decimal"];
+            controlTotal: components["schemas"]["Decimal"];
+            status: components["schemas"]["DocStatus"];
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BOQLine: {
+            wbsCode: string;
+            itemCode: string;
+            description: string;
+            unit: string;
+            qty: components["schemas"]["Decimal"];
+            sellingAmount: components["schemas"]["Decimal"];
+            controlAmount: components["schemas"]["Decimal"];
+        };
+        BOQWBSTotal: {
+            wbsCode: string;
+            wbsName: string;
+            sellingAmount: components["schemas"]["Decimal"];
+            controlAmount: components["schemas"]["Decimal"];
+        };
+        BOQ: components["schemas"]["BOQSummary"] & {
+            overPriceReason: string | null;
+            version: number;
+            canEdit: boolean;
+            wbsTotals: components["schemas"]["BOQWBSTotal"][];
+            lines: components["schemas"]["BOQLine"][];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        BOQInput: {
+            /** Format: uuid */
+            projectId: string;
+            overPriceReason: string;
+            lines: components["schemas"]["BOQLine"][];
+        };
+        BOQFileError: {
+            row: number;
+            message: string;
+        };
+        BOQFile: {
+            lines: components["schemas"]["BOQLine"][];
+            errors: components["schemas"]["BOQFileError"][];
+        };
+        BOQItem: {
+            /** Format: uuid */
+            wbsId: string;
+            /** Format: uuid */
+            itemId: string;
+            boqQty: components["schemas"]["Decimal"];
+            requestedQty: components["schemas"]["Decimal"];
+            remainingQty: components["schemas"]["Decimal"];
+        };
+        /** @enum {string} */
+        VendorStatus: "REQUESTED" | "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "ACTIVE" | "ON_HOLD_BANK" | "REJECTED" | "INACTIVE";
+        /** @enum {string} */
+        VendorType: "SUPPLIER" | "SUBCONTRACTOR" | "BOTH";
+        VendorSummary: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            taxId: string;
+            branchNo: string;
+            vendorType: components["schemas"]["VendorType"];
+            creditDays: number;
+            status: components["schemas"]["VendorStatus"];
+            requestedBy: string | null;
+        };
+        /** @enum {string} */
+        BankAccountStatus: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "ACTIVE" | "REJECTED" | "SUPERSEDED";
+        BankAccount: {
+            bankCode: string;
+            accountName: string;
+            accountNo: string | null;
+            last4: string;
+            status: components["schemas"]["BankAccountStatus"];
+            changedBy: string;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        Vendor: components["schemas"]["VendorSummary"] & {
+            version: number;
+            canEdit: boolean;
+            canSubmit: boolean;
+            canChangeBank: boolean;
+            bankAccounts: components["schemas"]["BankAccount"][];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        BankInput: {
+            bankCode: string;
+            accountName: string;
+            accountNo: string;
+        };
+        VendorInput: {
+            name: string;
+            taxId: string;
+            branchNo: string;
+            vendorType: components["schemas"]["VendorType"];
+            creditDays: number;
+            bank?: components["schemas"]["BankInput"];
         };
         /** @enum {string} */
         ApprovalStatus: "PENDING" | "APPROVED" | "REJECTED" | "RETURNED" | "SUPERSEDED";
@@ -824,6 +2323,8 @@ export interface components {
     };
     parameters: {
         Id: string;
+        /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+        IdempotencyKey: string;
     };
     requestBodies: never;
     headers: never;
