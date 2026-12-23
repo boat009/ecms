@@ -16,7 +16,12 @@ export function ProjectPage() {
   const canUpdate = can(me, 'project', 'UPDATE') && project.status !== 'CLOSED'
   return (
     <>
-      <PageHeader title={`${project.code} ${project.name}`} detail={<Status value={project.status} />} actions={canUpdate && <Link className="button" to="edit">แก้ไข</Link>} />
+      <PageHeader title={`${project.code} ${project.name}`} detail={<Status value={project.status} />} actions={(
+        <>
+          {can(me, 'timeline', 'READ') && <Link className="button" to={`/timeline?q=${encodeURIComponent(project.code)}`}>ดูแผนงาน</Link>}
+          {canUpdate && <Link className="button" to="edit">แก้ไข</Link>}
+        </>
+      )} />
       <section className="card">
         <dl>
           <div><dt>ลูกค้า</dt><dd>{project.clientName}</dd></div>

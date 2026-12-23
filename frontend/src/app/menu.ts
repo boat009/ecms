@@ -18,7 +18,8 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     items: [
       { path: '/projects', label: 'โครงการและงบประมาณ', resource: 'site_pr' },
       { path: '/contracts', label: 'สัญญาลูกค้า', resource: 'contract' },
-      { path: '/timeline', label: 'แผนงาน (Gantt)', resource: 'timeline', planned: 'FR-2.1 ถึง FR-2.3' },
+      { path: '/timeline', label: 'แผนงาน (Gantt)', resource: 'timeline' },
+      { path: '/daily-reports', label: 'รายงานประจำวัน', resource: 'timeline' },
       { path: '/boq', label: 'BOQ และ Control Budget', resource: 'boq' },
       { path: '/wbs', label: 'รหัส WBS', resource: 'wbs' },
       { path: '/variation-orders', label: 'งานเพิ่ม-ลด (VO)', resource: 'vo', planned: 'FR-4.1' },

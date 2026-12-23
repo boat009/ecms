@@ -14,9 +14,15 @@ import { ItemPage } from '../features/items/ItemPage'
 import { ProjectFormPage } from '../features/projects/ProjectFormPage'
 import { ProjectPage } from '../features/projects/ProjectPage'
 import { ProjectsPage } from '../features/projects/ProjectsPage'
+import { ReportListPage } from '../features/reports/ReportListPage'
+import { ReportPage } from '../features/reports/ReportPage'
 import { RequisitionFormPage } from '../features/requisitions/RequisitionFormPage'
 import { RequisitionListPage } from '../features/requisitions/RequisitionListPage'
 import { RequisitionPage } from '../features/requisitions/RequisitionPage'
+import { BaselineFormPage } from '../features/schedule/BaselineFormPage'
+import { BaselineListPage } from '../features/schedule/BaselineListPage'
+import { BaselinePage } from '../features/schedule/BaselinePage'
+import { TimelinePage } from '../features/schedule/TimelinePage'
 import { VendorFormPage } from '../features/vendors/VendorFormPage'
 import { VendorListPage } from '../features/vendors/VendorListPage'
 import { VendorPage } from '../features/vendors/VendorPage'
@@ -55,6 +61,19 @@ export function App() {
             <Route path="new" element={<BoqFormPage />} />
             <Route path=":id" element={<BoqPage />} />
             <Route path=":id/edit" element={<BoqFormPage />} />
+          </Route>
+          <Route path="timeline">
+            <Route index element={<TimelinePage />} />
+            <Route path="baselines">
+              <Route index element={<BaselineListPage />} />
+              <Route path="new" element={<BaselineFormPage />} />
+              <Route path=":id" element={<BaselinePage />} />
+              <Route path=":id/edit" element={<BaselineFormPage />} />
+            </Route>
+          </Route>
+          <Route path="daily-reports">
+            <Route index element={<ReportListPage />} />
+            <Route path=":id" element={<ReportPage />} />
           </Route>
           <Route path="wbs" element={<WbsPage />} />
           <Route path="items">
