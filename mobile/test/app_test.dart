@@ -159,6 +159,7 @@ void main() {
       await until(find.textContaining('สมศักดิ์ ลงพื้นที่'));
       await shot('a-inbox');
       await tester.ensureVisible(find.textContaining('สมศักดิ์ ลงพื้นที่').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.textContaining('สมศักดิ์ ลงพื้นที่').last);
       await until(find.text('ทดสอบเส้นทางหลัก ${brightness.name}'));
       await shot('b-report');
