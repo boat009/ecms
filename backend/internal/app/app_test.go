@@ -42,6 +42,9 @@ const (
 	steel    = "40000000-0000-0000-0000-000000000002" // ราคาอ้างอิง 200 บาท
 )
 
+// later คือวันที่ในอนาคตสำหรับช่องที่ห้ามเป็นวันที่ผ่านมาแล้ว
+var later = time.Now().AddDate(0, 2, 0).Format(time.DateOnly)
+
 func user(n int) string { return fmt.Sprintf("10000000-0000-0000-0000-%012d", n) }
 
 var (
@@ -234,7 +237,7 @@ type pr struct {
 }
 
 func prBody(project, wbs string, qty int) map[string]any {
-	return map[string]any{"projectId": project, "wbsId": wbs, "neededBy": "2027-01-15", "purpose": "ทดสอบ",
+	return map[string]any{"projectId": project, "wbsId": wbs, "neededBy": later, "purpose": "ทดสอบ",
 		"lines": []map[string]any{{"itemId": steel, "qty": fmt.Sprint(qty)}}}
 }
 

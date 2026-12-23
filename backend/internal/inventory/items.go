@@ -31,6 +31,11 @@ type Service struct {
 func NewService(d *db.DB, a *approval.Service) *Service {
 	s := &Service{db: d, approvals: a}
 	a.Handle(docItem, s.onItemDecided)
+	a.Handle(docMR, s.onMRDecided)
+	a.Handle(docSiteToSite, s.onTransferDecided)
+	a.Handle(docReturn, s.onTransferDecided)
+	a.Handle(docWriteOff, s.onAdjustmentDecided)
+	a.Handle(docWriteDown, s.onAdjustmentDecided)
 	return s
 }
 
