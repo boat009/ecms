@@ -1,0 +1,78 @@
+name: Mobile
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: [mobile/**, api/**, backend/**, .github/workflows/mobile.yml]
+permissions:
+  contents: read
+# push ใหม่ยกเลิกรอบเดิม เพราะ build Android ใช้เวลาราว 10 นาที
+concurrency:
+  group: mobile-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+env:
+  FLUTTER_VERSION: 3.50.4
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: dev, POSTGRES_DB: ecms }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
+    env:
+      OWNER_URL: postgres://postgres:dev@localhost:5432/ecms?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: backend/go.mod, cache-dependency-path: backend/go.sum }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
+      - run: flutter pub get && dart format --output=none --set-exit-if-changed lib test && flutter analyze
+        working-directory: mobile
+      - name: เปิด API พร้อมข้อมูลตัวอย่าง
+        working-directory: backend
+        run: |
+          export APP_ENV=development MIGRATE_DATABASE_URL="$OWNER_URL" DATA_KEYS="ci:$(openssl rand -base64 32)"
+          go run ./cmd/migrate up
+          psql "$OWNER_URL" -q -f ../deploy/dev-roles.sql
+          go run ./cmd/migrate seed-dev
+          go build -o /tmp/api ./cmd/api
+          DEV_LOGIN=true PUBLIC_URL=http://localhost:5173 STORAGE_DIR=/tmp/uploads \
+            DATABASE_URL="postgres://ecms_api:dev@localhost:5432/ecms?sslmode=disable" \
+            nohup /tmp/api >/tmp/api.log 2>&1 &
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8080/readyz
+      - run: flutter test -j 1
+        working-directory: mobile
+        env: { TEST_API_URL: "http://localhost:8080" }
+  # แยกเครื่องกัน เพราะ build สองแบบในเครื่องเดียวทำให้ดิสก์เต็ม
+  android:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: release, args: "--target-platform android-arm64 --dart-define=API_URL=https://ecms.example.com" }
+          # ฉบับสำหรับลองกับ make api บน emulator
+          - { mode: debug, args: "--target-platform android-arm64,android-x64 --dart-define=API_URL=http://10.0.2.2:8080 --dart-define=DEV_LOGIN=true" }
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
+      - run: flutter build apk --${{ matrix.mode }} ${{ matrix.args }}
+      - uses: actions/upload-artifact@v4
+        if: matrix.mode == 'debug'
+        with: { name: ecms-mobile-debug, path: mobile/build/app/outputs/flutter-apk/app-debug.apk, retention-days: 14 }
+  # เครื่อง macOS คิดนาทีแพงกว่า 10 เท่า จึงรันเมื่อติดป้าย ios ที่ PR
+  ios:
+    if: contains(github.event.pull_request.labels.*.name, 'ios')
+    runs-on: macos-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
+      - run: flutter build ios --release --no-codesign --dart-define=API_URL=https://ecms.example.com

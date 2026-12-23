@@ -277,10 +277,10 @@ func (s *Service) CreateReport(w http.ResponseWriter, r *http.Request) error {
 			}
 			_, err = tx.Exec(ctx, `
 				INSERT INTO project.daily_reports (id, doc_no, project_id, report_date, weather, manpower, obstacles, note, device_captured_at, monotonic_elapsed_ms, last_server_offset_ms,
-				  delayed_sync, clock_suspect, created_by)
-				VALUES ($1, $2, $3, $4, nullif($5, ''), $6, nullif($7, ''), nullif($8, ''), $9, $10, $11, $12, $13, $14)`,
+				  delayed_sync, clock_suspect, created_by, last_server_sync_at)
+				VALUES ($1, $2, $3, $4, nullif($5, ''), $6, nullif($7, ''), nullif($8, ''), $9, $10, $11, $12, $13, $14, $15)`,
 				in.ID, docNo, in.ProjectID, in.ReportDate, in.Weather, in.Manpower, in.Obstacles, in.Note, in.DeviceCapturedAt, in.MonotonicElapsedMS, in.LastServerOffsetMS,
-				in.DelayedSync, in.Suspect, u.ID)
+				in.DelayedSync, in.Suspect, u.ID, in.LastServerSyncAt)
 			if db.Violates(err, "daily_reports_pkey") {
 				return in.ID, httpx.NewError(http.StatusConflict, "ALREADY_SYNCED", "รายงานนี้ส่งขึ้นระบบแล้ว โปรดโหลดฉบับล่าสุดก่อนแก้ไข")
 			}
@@ -513,7 +513,7 @@ func (s *Service) PutPhoto(w http.ResponseWriter, r *http.Request) error {
 		if count >= maxPhotos {
 			return httpx.NewError(http.StatusUnprocessableEntity, "TOO_MANY_PHOTOS", "รายงานหนึ่งฉบับมีรูปได้ไม่เกิน 100 รูป")
 		}
-		added, err := attach.Save(ctx, tx, s.photos, photoID, attach.Owner{Type: docReport, ID: id, ProjectID: d.ProjectID}, photo, u.ID)
+		added, err := attach.Save(ctx, tx, s.photos, photoID, attach.Owner{Type: docReport, ID: id, ProjectID: &d.ProjectID}, photo, u.ID)
 		if err != nil || !added {
 			return err
 		}

@@ -146,9 +146,9 @@ func (s *Service) CreateSafety(w http.ResponseWriter, r *http.Request) error {
 				return in.ID, err
 			}
 			_, err = tx.Exec(ctx, `
-				INSERT INTO site.safety_reports (id, doc_no, project_id, report_date, location, risk_level, finding, action_taken, device_captured_at, monotonic_elapsed_ms, last_server_offset_ms, delayed_sync, clock_suspect, created_by)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, nullif($8, ''), $9, $10, $11, $12, $13, $14)`,
-				in.ID, docNo, in.ProjectID, in.ReportDate, in.Location, in.RiskLevel, in.Finding, in.Action, in.DeviceCapturedAt, in.MonotonicElapsedMS, in.LastServerOffsetMS, in.DelayedSync, in.Suspect, u.ID)
+				INSERT INTO site.safety_reports (id, doc_no, project_id, report_date, location, risk_level, finding, action_taken, device_captured_at, monotonic_elapsed_ms, last_server_offset_ms, last_server_sync_at, delayed_sync, clock_suspect, created_by)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, nullif($8, ''), $9, $10, $11, $12, $13, $14, $15)`,
+				in.ID, docNo, in.ProjectID, in.ReportDate, in.Location, in.RiskLevel, in.Finding, in.Action, in.DeviceCapturedAt, in.MonotonicElapsedMS, in.LastServerOffsetMS, in.LastServerSyncAt, in.DelayedSync, in.Suspect, u.ID)
 			if db.Violates(err, "safety_reports_pkey") {
 				return in.ID, httpx.NewError(http.StatusConflict, "ALREADY_SYNCED", "รายงานนี้ส่งขึ้นระบบแล้ว")
 			}

@@ -22,7 +22,7 @@ export function SafetyFormPage() {
   const { save, isPending, error, fields } = useSave(
     // หน้าเว็บส่งขึ้นระบบทันที จึงไม่มีช่วงออฟไลน์ให้ชดเชยเวลา
     (body: Omit<Schemas['SafetyInput'], keyof Schemas['Capture']>, key) =>
-      unwrap(api.POST('/api/v1/safety-reports', { params: { header: { 'Idempotency-Key': key } }, body: { ...body, deviceCapturedAt: startedAt, monotonicElapsedMs: 0, lastServerOffsetMs: 0 } })),
+      unwrap(api.POST('/api/v1/safety-reports', { params: { header: { 'Idempotency-Key': key } }, body: { ...body, deviceCapturedAt: startedAt, monotonicElapsedMs: 0, lastServerOffsetMs: 0, lastServerSyncAt: startedAt } })),
     (saved) => void navigate(`/safety-reports/${saved.id}`),
   )
   return (

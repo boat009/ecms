@@ -85,7 +85,7 @@ func (s *Service) putPhoto(a album) httpx.HandlerFunc {
 			if count >= maxPhotos {
 				return httpx.NewError(http.StatusUnprocessableEntity, "TOO_MANY_PHOTOS", "เอกสารหนึ่งฉบับมีรูปได้ไม่เกิน 30 รูป")
 			}
-			added, err := attach.Save(ctx, tx, s.photos, photoID, attach.Owner{Type: a.docType, ID: id, ProjectID: project}, photo, u.ID)
+			added, err := attach.Save(ctx, tx, s.photos, photoID, attach.Owner{Type: a.docType, ID: id, ProjectID: &project}, photo, u.ID)
 			if err != nil || !added {
 				return err
 			}

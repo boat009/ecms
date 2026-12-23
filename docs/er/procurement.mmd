@@ -15,6 +15,11 @@ erDiagram
     boolean delayed_sync 
     timestamp_with_time_zone created_at 
     text note 
+    timestamp_with_time_zone device_captured_at 
+    bigint monotonic_elapsed_ms 
+    bigint last_server_offset_ms 
+    timestamp_with_time_zone last_server_sync_at 
+    boolean clock_suspect 
   }
   gr_exceptions {
     uuid id PK

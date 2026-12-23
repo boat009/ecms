@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- ให้รุ่น debug ต่อ API บนเครื่องพัฒนาที่ไม่มี TLS ได้ รุ่น release ต่อได้เฉพาะ https -->
+    <application android:usesCleartextTraffic="true"/>
+</manifest>
