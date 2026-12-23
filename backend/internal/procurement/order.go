@@ -350,6 +350,27 @@ type Orderable struct {
 const lineOrdered = `coalesce((SELECT sum(x.qty) FROM procurement.po_lines x JOIN procurement.purchase_orders o ON o.id = x.po_id
 	WHERE x.pr_line_id = l.id AND o.status NOT IN ('REJECTED','VOIDED','CANCELLED')), 0)`
 
+type Seller struct {
+	ID         uuid.UUID `json:"id"`
+	Code       string    `json:"code"`
+	Name       string    `json:"name"`
+	CreditDays int       `json:"creditDays"`
+}
+
+// ListSellers คืนเฉพาะข้อมูลที่ใช้เลือกคู่ค้าในใบสั่งซื้อ เพราะจัดซื้ออาวุโสไม่มีสิทธิ์อ่านทะเบียนคู่ค้าตาม SRS
+func (s *Service) ListSellers(w http.ResponseWriter, r *http.Request) error {
+	var out []Seller
+	err := s.db.InTx(r.Context(), auth.Current(r.Context()).Scope, func(tx pgx.Tx) (err error) {
+		out, err = db.List[Seller](r.Context(), tx, `
+			SELECT id, code, name, credit_days FROM procurement.vendors WHERE status IN ('ACTIVE','ON_HOLD_BANK') AND vendor_type <> 'SUBCONTRACTOR' ORDER BY code`)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, http.StatusOK, out)
+}
+
 func (s *Service) ListOrderable(w http.ResponseWriter, r *http.Request) error {
 	ctx, u := r.Context(), auth.Current(r.Context())
 	out := []Orderable{}

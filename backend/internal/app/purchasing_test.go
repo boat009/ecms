@@ -208,6 +208,15 @@ func TestPurchaseOrderRules(t *testing.T) {
 	e := setup(t)
 	prID, line := e.approvedPR(siteEng, tiles, 100)
 	buy := e.login(buyer, false)
+
+	// จัดซื้ออาวุโสอ่านทะเบียนคู่ค้าไม่ได้ แต่ต้องเลือกผู้ขายได้ และไม่เห็นผู้รับเหมาช่วง
+	var sellers []struct{ Code string }
+	buy.do("GET", "/api/v1/purchase-orders/sellers", nil, 200, &sellers)
+	if len(sellers) != 2 || sellers[0].Code != "V-DEMO-01" || sellers[1].Code != "V-DEMO-03" {
+		t.Errorf("sellers = %+v", sellers)
+	}
+	e.login(siteStore, false).fails("GET", "/api/v1/purchase-orders/sellers", nil, 403, "FORBIDDEN")
+
 	buy.invalid("POST", "/api/v1/purchase-orders", with(poBody(prID, line, 100, "200"), m{"quotations": []m{}}), "quotations")
 	buy.invalid("POST", "/api/v1/purchase-orders", with(poBody(prID, line, 100, "200"), m{"singleSource": true, "singleSourceReason": ""}), "singleSourceReason")
 	buy.invalid("POST", "/api/v1/purchase-orders", poBody(prID, line, 101, "200"), "lines.0.qty")

@@ -56,7 +56,7 @@ export function Register<T extends { id: string; status: StatusCode }>({ title, 
 }
 
 export const Details = ({ items }: { items: [label: string, value: ReactNode][] }) => (
-  <dl>{items.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+  <dl>{items.filter(([, v]) => v !== null && v !== undefined && v !== '' && v !== false).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 )
 
 export const ItemCell = ({ name, code, note }: { name: string; code: string; note?: ReactNode }) => <>{name}<div className="muted">{code}{note && <> · {note}</>}</div></>
