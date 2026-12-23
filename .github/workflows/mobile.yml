@@ -5,6 +5,10 @@ on:
     paths: [mobile/**, api/**, backend/**, .github/workflows/mobile.yml]
 permissions:
   contents: read
+# push ใหม่ยกเลิกรอบเดิม เพราะ build Android ใช้เวลาราว 10 นาที
+concurrency:
+  group: mobile-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 env:
   FLUTTER_VERSION: 3.50.4
 jobs:
@@ -41,7 +45,15 @@ jobs:
       - run: flutter test -j 1
         working-directory: mobile
         env: { TEST_API_URL: "http://localhost:8080" }
+  # แยกเครื่องกัน เพราะ build สองแบบในเครื่องเดียวทำให้ดิสก์เต็ม
   android:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: release, args: "--target-platform android-arm64 --dart-define=API_URL=https://ecms.example.com" }
+          # ฉบับสำหรับลองกับ make api บน emulator
+          - { mode: debug, args: "--target-platform android-arm64,android-x64 --dart-define=API_URL=http://10.0.2.2:8080 --dart-define=DEV_LOGIN=true" }
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: mobile } }
     steps:
@@ -50,10 +62,9 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
-      - run: flutter build apk --release --dart-define=API_URL=https://ecms.example.com
-      # ฉบับสำหรับลองกับ make api บน emulator
-      - run: flutter build apk --debug --dart-define=API_URL=http://10.0.2.2:8080 --dart-define=DEV_LOGIN=true
+      - run: flutter build apk --${{ matrix.mode }} ${{ matrix.args }}
       - uses: actions/upload-artifact@v4
+        if: matrix.mode == 'debug'
         with: { name: ecms-mobile-debug, path: mobile/build/app/outputs/flutter-apk/app-debug.apk, retention-days: 14 }
   # เครื่อง macOS คิดนาทีแพงกว่า 10 เท่า จึงรันเมื่อติดป้าย ios ที่ PR
   ios:
