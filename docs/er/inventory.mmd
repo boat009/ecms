@@ -92,6 +92,8 @@ erDiagram
     uuid created_by FK
     timestamp_with_time_zone created_at 
     integer version 
+    text purpose 
+    date needed_by 
   }
   mr_lines {
     uuid id PK
@@ -109,6 +111,7 @@ erDiagram
     numeric received_qty 
     numeric material_value 
     numeric freight_share 
+    numeric received_value 
   }
   stock_adjustments {
     uuid id PK
@@ -125,15 +128,18 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    uuid wbs_id FK
+    integer version 
   }
   stock_balances {
-    uuid warehouse_id PK,FK
-    uuid item_id PK,FK
+    uuid warehouse_id FK
+    uuid item_id FK
     numeric on_hand 
     numeric reserved 
     numeric total_value 
     numeric reorder_point 
     numeric reorder_qty 
+    uuid wbs_id FK
   }
   stock_count_lines {
     uuid count_id PK,FK
@@ -149,6 +155,10 @@ erDiagram
     uuid counter_id FK
     uuid witness_id FK
     text status 
+    uuid created_by FK
+    timestamp_with_time_zone submitted_at 
+    timestamp_with_time_zone reconciled_at 
+    integer version 
   }
   stock_movements {
     bigint id PK
@@ -163,6 +173,7 @@ erDiagram
     date posting_date 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    uuid wbs_id FK
   }
   stock_reservations {
     uuid id PK
@@ -174,6 +185,8 @@ erDiagram
     numeric committed_amount 
     timestamp_with_time_zone expires_at 
     text status 
+    uuid sto_line_id FK,UK
+    uuid wbs_id FK
   }
   stock_transfer_orders {
     uuid id PK
@@ -195,6 +208,7 @@ erDiagram
     uuid created_by FK
     timestamp_with_time_zone created_at 
     integer version 
+    text reason 
   }
   transfer_discrepancies {
     uuid id PK
@@ -235,15 +249,21 @@ erDiagram
   items ||--o{ stock_adjustments : "item_id"
   stock_counts |o--o{ stock_adjustments : "count_id"
   warehouses ||--o{ stock_adjustments : "warehouse_id"
+  "project.wbs_codes" |o--o{ stock_adjustments : "wbs_id"
   items ||--o{ stock_balances : "item_id"
   warehouses ||--o{ stock_balances : "warehouse_id"
+  "project.wbs_codes" |o--o{ stock_balances : "wbs_id"
   items ||--o{ stock_count_lines : "item_id"
   stock_counts ||--o{ stock_count_lines : "count_id"
   warehouses ||--o{ stock_counts : "warehouse_id"
   items ||--o{ stock_movements : "item_id"
   warehouses ||--o{ stock_movements : "warehouse_id"
-  mr_lines ||--o| stock_reservations : "mr_line_id"
-  stock_balances ||--o{ stock_reservations : "warehouse_id, item_id"
+  "project.wbs_codes" |o--o{ stock_movements : "wbs_id"
+  items ||--o{ stock_reservations : "item_id"
+  mr_lines |o--o| stock_reservations : "mr_line_id"
+  sto_lines |o--o| stock_reservations : "sto_line_id"
+  warehouses ||--o{ stock_reservations : "warehouse_id"
+  "project.wbs_codes" |o--o{ stock_reservations : "wbs_id"
   material_requisitions |o--o{ stock_transfer_orders : "mr_id"
   warehouses ||--o{ stock_transfer_orders : "from_warehouse"
   warehouses ||--o{ stock_transfer_orders : "to_warehouse"

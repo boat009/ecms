@@ -53,7 +53,7 @@ export function OrderPage() {
           onConfirm={(reason) => close.mutate({ kind: closing, reason, version: o.version }, { onSuccess: () => setClosing(undefined) })} />
       )}
       {o.budget && (
-        <p className={`note ${Number(o.budget.required) > Number(o.budget.remaining) ? 'bad' : 'warn'}`}>
+        <p className={`note ${Number(o.budget.required) > Number(o.budget.remaining) ? 'bad' : ''}`}>
           {o.projectCode ? `งบคงเหลือของ ${o.wbsCode} ${o.wbsName}` : 'งบคลังกลางคงเหลือ'} {formatBaht(o.budget.remaining)} บาท ใบนี้ใช้เพิ่ม {formatBaht(o.budget.required)} บาท
           {Number(o.budget.openRequisitions) > 0 && ` และมีใบขอซื้ออื่นที่อนุมัติแล้วยังไม่ออก PO อีก ${formatBaht(o.budget.openRequisitions)} บาท`}
         </p>

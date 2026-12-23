@@ -33,10 +33,12 @@ export function StockPage() {
         actions={!me.hidesCost && <Link className="button" to="/stock/aging">รายงานอายุสต็อก</Link>} />
       <ErrorNote error={warehouses.error ?? stock.error} />
       <div className="filters">
-        <select aria-label="คลัง" value={house?.id ?? ''} onChange={(e) => setQuery({ warehouse: e.target.value }, { replace: true })}>
-          {warehouses.data?.map((w) => <option key={w.id} value={w.id}>{warehouseLabel(w)}</option>)}
-        </select>
-        <input type="search" placeholder="ค้นหารหัสหรือชื่อสินค้า" aria-label="ค้นหา" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Field label="คลัง">
+          <select value={house?.id ?? ''} onChange={(e) => setQuery({ warehouse: e.target.value }, { replace: true })}>
+            {warehouses.data?.map((w) => <option key={w.id} value={w.id}>{warehouseLabel(w)}</option>)}
+          </select>
+        </Field>
+        <Field label="ค้นหา"><input type="search" value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
       </div>
       {stock.isPending && <Loading />}
       {stock.data?.some((s) => s.counting) && <p className="note warn">คลังนี้กำลังตรวจนับโดยมีคุณร่วมนับ ระบบจึงซ่อนยอดจนกว่าจะส่งผลนับ</p>}
@@ -47,7 +49,7 @@ export function StockPage() {
           columns={[
             { head: 'สินค้า', cell: (s) => <><Link to={`/stock/${s.warehouseId}/${s.itemId}`}>{s.itemName}</Link><div className="muted">{s.itemCode}</div></> },
             house?.kind === 'SITE' && { head: 'WBS', cell: (s) => (s.wbsCode ? <ItemCell name={s.wbsCode} code={s.wbsName ?? ''} /> : '-') },
-            { head: 'ในคลัง', num: true, cell: (s) => `${qty(s.onHand)} ${s.unit}` },
+            { head: 'ในคลัง', num: true, cell: (s) => (s.onHand === null ? 'ซ่อน' : `${formatQty(s.onHand)} ${s.unit}`) },
             { head: 'จองไว้', num: true, cell: (s) => qty(s.reserved) },
             { head: 'พร้อมจ่าย', num: true, cell: (s) => <span className={low(s) ? 'over strong' : 'strong'}>{qty(s.available)}</span> },
             hq && { head: 'จุดสั่งซื้อ', num: true, cell: (s) => <>{s.reorderPoint ? formatQty(s.reorderPoint) : '-'}{low(s) && <div className="over">ถึงจุดสั่งซื้อ</div>}</> },

@@ -74,8 +74,8 @@ function OrderForm({ existing, amend, source }: { existing: Schemas['Order'] | u
     existing?.quotations.length ? existing.quotations.map((q) => ({ key: q.vendorId, vendorId: q.vendorId, total: q.total, validUntil: q.validUntil ?? '' })) : [newQuotation()])
   const [reason, setReason] = useState('')
 
-  const vendors = useQuery({ queryKey: ['vendors'], queryFn: () => unwrap(api.GET('/api/v1/vendors')) })
-  const sellers = vendors.data?.filter((v) => v.vendorType !== 'SUBCONTRACTOR' && (v.status === 'ACTIVE' || v.status === 'ON_HOLD_BANK')) ?? []
+  const vendors = useQuery({ queryKey: ['sellers'], queryFn: () => unwrap(api.GET('/api/v1/purchase-orders/sellers')) })
+  const sellers = vendors.data ?? []
   const used = lines.filter((l) => l.qty !== '')
   const total = sum(used.map((l) => multiply(l.qty, l.unitPrice, 2)), 2)
 

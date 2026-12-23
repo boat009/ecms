@@ -793,6 +793,15 @@ paths:
           description: สำเร็จ
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Orderable" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/purchase-orders/sellers:
+    get:
+      tags: [purchase-order]
+      summary: คู่ค้าที่สั่งซื้อวัสดุได้ สำหรับช่องเลือกในใบสั่งซื้อ
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Seller" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/purchase-orders/{id}:
     get:
       tags: [purchase-order]
@@ -2054,6 +2063,14 @@ components:
         qty: { $ref: "#/components/schemas/Decimal" }
         remaining: { $ref: "#/components/schemas/Decimal" }
         estUnitPrice: { $ref: "#/components/schemas/Decimal" }
+    Seller:
+      type: object
+      required: [id, code, name, creditDays]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        creditDays: { type: integer }
     Orderable:
       type: object
       required: [prId, docNo, kind, projectCode, purpose, neededBy, overBudget, lines]

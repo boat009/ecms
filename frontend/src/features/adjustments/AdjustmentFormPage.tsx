@@ -48,7 +48,7 @@ function AdjustmentForm({ existing, discrepancy }: { existing: Schemas['Adjustme
   const places = stock.data?.filter((s) => s.itemId === itemId) ?? []
   const items = [...new Map(stock.data?.map((s) => [s.itemId, s])).values()]
   const wbsChoices = places.filter((s) => s.wbsId)
-  const row = wbsChoices.length > 0 ? wbsChoices.find((s) => s.wbsId === wbsId) : places[0]
+  const row = wbsChoices.length > 1 ? wbsChoices.find((s) => s.wbsId === wbsId) : places[0]
 
   const { save, isPending, error, fields } = useSave(
     (body: Schemas['AdjustmentInput'], key) =>
@@ -93,7 +93,7 @@ function AdjustmentForm({ existing, discrepancy }: { existing: Schemas['Adjustme
             </Field>
             {wbsChoices.length > 0 && (
               <Field label="WBS ที่ของสูญหาย" error={fields.wbsId}>
-                <select value={wbsId} onChange={(e) => setWbsId(e.target.value)} required>
+                <select value={row?.wbsId ?? ''} onChange={(e) => setWbsId(e.target.value)} required>
                   <option value="">เลือก WBS</option>
                   {wbsChoices.map((s) => <option key={s.wbsId} value={s.wbsId ?? ''}>{s.wbsCode} {s.wbsName}{s.available && ` (พร้อมตัด ${formatQty(s.available)})`}</option>)}
                 </select>

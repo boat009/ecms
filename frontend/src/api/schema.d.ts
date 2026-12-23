@@ -2315,6 +2315,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders/sellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** คู่ค้าที่สั่งซื้อวัสดุได้ สำหรับช่องเลือกในใบสั่งซื้อ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Seller"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-orders/{id}": {
         parameters: {
             query?: never;
@@ -4894,6 +4931,13 @@ export interface components {
             qty: components["schemas"]["Decimal"];
             remaining: components["schemas"]["Decimal"];
             estUnitPrice: components["schemas"]["Decimal"];
+        };
+        Seller: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            creditDays: number;
         };
         Orderable: {
             /** Format: uuid */
