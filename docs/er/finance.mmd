@@ -21,6 +21,7 @@ erDiagram
     text hold_reason 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    uuid retention_release_id FK,UK
   }
   ap_payment_lines {
     uuid payment_id PK,FK
@@ -197,6 +198,7 @@ erDiagram
   "procurement.purchase_orders" |o--o{ ap_invoices : "po_id"
   "procurement.vendors" ||--o{ ap_invoices : "vendor_id"
   "subcon.ipcs" |o--o| ap_invoices : "ipc_id"
+  "subcon.retention_releases" |o--o| ap_invoices : "retention_release_id"
   ap_invoices ||--o{ ap_payment_lines : "invoice_id"
   ap_payments ||--o{ ap_payment_lines : "payment_id"
   bank_exports |o--o{ ap_payments : "bank_export_id"

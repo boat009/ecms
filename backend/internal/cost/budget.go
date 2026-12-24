@@ -53,6 +53,9 @@ func NewService(d *db.DB, a *approval.Service) *Service {
 	s := &Service{db: d, approvals: a}
 	a.Handle(docBOQ, s.onBOQDecided)
 	a.Handle(docHQBudget, s.onHQBudgetDecided)
+	a.Handle(docVO, s.onVODecided)
+	a.Handle(docVOClaim, s.onClaimDecided)
+	a.Handle(docRework, s.onReworkDecided)
 	return s
 }
 

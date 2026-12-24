@@ -160,4 +160,25 @@ FROM (VALUES (1, 100, date '2026-06-05', date '2026-09-05'), (2, 100, '2026-09-0
 WHERE t.id = ('80000000-0000-0000-0000-' || lpad(v.n::text, 12, '0'))::uuid;
 UPDATE project.daily_reports SET status = 'APPROVED', approved_at = created_at + interval '2 hours' WHERE doc_no < 'DR-2026-00005';
 INSERT INTO core.document_sequences (prefix, year, last_no) VALUES ('DR', 2026, 5);
+
+-- อุปกรณ์หมุนเวียนในคลัง HQ พร้อมอัตราค่าเช่า 10 บาทต่อ ตร.ม. ต่อวัน ตามตัวอย่างใน SRS (100 ตร.ม. 15 วัน = 15,000 บาท)
+INSERT INTO inventory.items (id, code, name, spec, unit, item_type, reference_price, status, created_by) VALUES
+  ('40000000-0000-0000-0000-000000000004', 'FRM-001', 'แบบเหล็ก', 'แผ่น 60x120 ซม.', 'ตร.ม.', 'REUSABLE', 1000, 'ACTIVE', '10000000-0000-0000-0000-000000000013');
+WITH b AS (
+  INSERT INTO inventory.stock_balances (warehouse_id, item_id, on_hand, total_value) SELECT id, '40000000-0000-0000-0000-000000000004', 500, 500000 FROM inventory.warehouses WHERE kind = 'HQ' RETURNING *)
+INSERT INTO inventory.stock_movements (warehouse_id, item_id, movement_type, qty, value, source_type, source_id, document_date, posting_date, created_by)
+SELECT warehouse_id, item_id, 'OPENING', on_hand, total_value, 'OPENING_BALANCE', gen_random_uuid(), date '2026-06-01', date '2026-06-01', '10000000-0000-0000-0000-000000000011' FROM b;
+INSERT INTO inventory.equipment_rental_rates (doc_no, item_id, depreciation, maintenance, rate_per_day, effective_from, status, approved_by, created_by) VALUES
+  ('RR-2026-00001', '40000000-0000-0000-0000-000000000004', 7, 3, 10, '2026-06-01', 'APPROVED', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000010');
+
+-- คนงานและเครื่องจักรจาก HR Feed อัตราค่าจ้างต้องเข้ารหัส จึงใส่ด้วย seed.Wages
+INSERT INTO site.workers (id, employee_id, display_name, kind) VALUES
+  ('90000000-0000-0000-0000-000000000001', 'W001', 'ช่างปูน สมมติ หนึ่ง', 'LABOR'),
+  ('90000000-0000-0000-0000-000000000002', 'W002', 'กรรมกร สมมติ สอง', 'LABOR'),
+  ('90000000-0000-0000-0000-000000000003', 'M001', 'รถขุด สมมติ PC200', 'MACHINE'),
+  ('90000000-0000-0000-0000-000000000004', 'W003', 'ช่างเหล็ก สมมติ สาม', 'LABOR');
+INSERT INTO project.project_members (project_id, user_id, role_code, added_by) VALUES
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000022', 'SAFETY_OFFICER', '10000000-0000-0000-0000-000000000006'),
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000023', 'SITE_ADMIN', '10000000-0000-0000-0000-000000000006');
+INSERT INTO core.document_sequences (prefix, year, last_no) VALUES ('RR', 2026, 1);
 COMMIT;

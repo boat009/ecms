@@ -4,7 +4,8 @@ import { api, unwrap, type Schemas } from '../../api/client'
 import { ErrorNote, Loading, PageHeader, Status } from '../../components/ui'
 import { formatDate, formatDateTime, formatQty } from '../../lib/format'
 import { ApprovalPanel } from '../approvals/ApprovalPanel'
-import { SyncTags } from './SyncTags'
+import { Photos } from '../../components/Photos'
+import { SyncTags } from '../../components/SyncTags'
 
 type Report = Schemas['DailyReport']
 
@@ -13,6 +14,7 @@ export function ReportPage() {
   const { data: report, error } = useQuery({ queryKey: ['daily-report', id], queryFn: () => unwrap(api.GET('/api/v1/daily-reports/{id}', { params: { path: { id } } })) })
   if (error) return <ErrorNote error={error} />
   if (!report) return <Loading />
+  const names = new Map(report.entries.map((e) => [e.taskId, e.name]))
   return (
     <>
       <PageHeader title={`รายงานประจำวันที่ ${formatDate(report.reportDate)}`} detail={<>{report.docNo} <Status value={report.status} /> <SyncTags {...report} /></>} />
@@ -35,7 +37,8 @@ export function ReportPage() {
         </div>
         {report.route && <ApprovalPanel key={report.route.id} route={report.route} />}
       </div>
-      <Photos report={report} />
+      <Photos base={`daily-reports/${report.id}`} photos={report.photos} empty="รายงานนี้ไม่มีรูปถ่าย"
+        caption={(p) => (p.taskId && names.get(p.taskId)) || 'ภาพรวมหน้างาน'} />
     </>
   )
 }
@@ -59,33 +62,6 @@ function Entries({ report }: { report: Report }) {
             ))}
           </tbody>
         </table>
-      </div>
-    </section>
-  )
-}
-
-function Photos({ report }: { report: Report }) {
-  const names = new Map(report.entries.map((e) => [e.taskId, e.name]))
-  return (
-    <section className="card">
-      <h2>รูปถ่าย {report.photos.length} รูป</h2>
-      {report.photos.length === 0 && <p className="muted">รายงานนี้ไม่มีรูปถ่าย</p>}
-      <div className="photos">
-        {report.photos.map((p) => {
-          const src = `/api/v1/daily-reports/${report.id}/photos/${p.id}`
-          const task = (p.taskId && names.get(p.taskId)) || 'ภาพรวมหน้างาน'
-          return (
-            <figure key={p.id}>
-              <a href={src} target="_blank" rel="noreferrer"><img src={src} alt={`${task} ถ่ายเมื่อ ${formatDateTime(p.deviceCapturedAt)}`} loading="lazy" /></a>
-              <figcaption>
-                {task}
-                <div className="muted">{formatDateTime(p.deviceCapturedAt)}</div>
-                {p.latitude !== null && p.longitude !== null && <div className="muted">พิกัด {p.latitude.toFixed(5)}, {p.longitude.toFixed(5)}</div>}
-                <SyncTags {...p} />
-              </figcaption>
-            </figure>
-          )
-        })}
       </div>
     </section>
   )

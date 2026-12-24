@@ -65,7 +65,10 @@ const (
 	testLogin  = "ecms_test_login"
 )
 
-var testServer *url.URL
+var (
+	testServer *url.URL
+	testKeys   = crypt.NewTestKeyring() // ใช้ร่วมกันทุก test เพราะอัตราค่าจ้างในฐานต้นแบบเข้ารหัสไว้แล้ว
+)
 
 // TestMain สร้างฐานข้อมูลต้นแบบครั้งเดียว แล้วแต่ละ test คัดลอกไปใช้
 func TestMain(m *testing.M) {
@@ -125,6 +128,9 @@ func prepareTemplate(base string) error {
 	if err := seed.Dev(ctx, owner); err != nil {
 		return err
 	}
+	if err := seed.Wages(ctx, owner, testKeys); err != nil {
+		return err
+	}
 	_, err = owner.Exec("DO $$ BEGIN CREATE ROLE " + testLogin + " LOGIN PASSWORD 'test' IN ROLE ecms_app; EXCEPTION WHEN duplicate_object THEN NULL; END $$")
 	return err
 }
@@ -150,7 +156,7 @@ func setup(t *testing.T) *env {
 	d, err := db.Open(context.Background(), databaseURL(name, url.UserPassword(testLogin, "test")))
 	must(t, err)
 	t.Cleanup(d.Pool.Close)
-	h, err := New(context.Background(), config.Config{Env: config.Development, DevLogin: true, DataKeys: crypt.NewTestKeyring(), Storage: blob.Config{Dir: t.TempDir()}}, d)
+	h, err := New(context.Background(), config.Config{Env: config.Development, DevLogin: true, DataKeys: testKeys, Storage: blob.Config{Dir: t.TempDir()}}, d)
 	must(t, err)
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)

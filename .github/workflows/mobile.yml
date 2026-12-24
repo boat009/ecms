@@ -33,14 +33,14 @@ jobs:
       - name: เปิด API พร้อมข้อมูลตัวอย่าง
         working-directory: backend
         run: |
-          export APP_ENV=development MIGRATE_DATABASE_URL="$OWNER_URL"
+          export APP_ENV=development MIGRATE_DATABASE_URL="$OWNER_URL" DATA_KEYS="ci:$(openssl rand -base64 32)"
           go run ./cmd/migrate up
           psql "$OWNER_URL" -q -f ../deploy/dev-roles.sql
           go run ./cmd/migrate seed-dev
           go build -o /tmp/api ./cmd/api
           DEV_LOGIN=true PUBLIC_URL=http://localhost:5173 STORAGE_DIR=/tmp/uploads \
             DATABASE_URL="postgres://ecms_api:dev@localhost:5432/ecms?sslmode=disable" \
-            DATA_KEYS="ci:$(openssl rand -base64 32)" nohup /tmp/api >/tmp/api.log 2>&1 &
+            nohup /tmp/api >/tmp/api.log 2>&1 &
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8080/readyz
       - run: flutter test -j 1
         working-directory: mobile

@@ -1,4 +1,16 @@
 erDiagram
+  equipment_charges {
+    uuid id PK
+    uuid project_id FK
+    uuid holding_id FK
+    date charged_from 
+    date charged_until 
+    integer days 
+    numeric qty 
+    numeric rate_per_day 
+    numeric amount 
+    timestamp_with_time_zone created_at 
+  }
   equipment_holdings {
     uuid id PK
     uuid item_id FK
@@ -10,6 +22,8 @@ erDiagram
     date on_site_from 
     date returned_on 
     date charged_until 
+    numeric book_value 
+    text status 
   }
   equipment_losses {
     uuid id PK
@@ -20,6 +34,11 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    text doc_no UK
+    uuid project_id FK
+    date found_on 
+    text reason 
+    integer version 
   }
   equipment_rental_rates {
     uuid id PK
@@ -29,6 +48,11 @@ erDiagram
     numeric maintenance 
     date effective_from 
     uuid approved_by FK
+    text doc_no UK
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+    integer version 
   }
   item_revisions {
     uuid id PK
@@ -112,6 +136,7 @@ erDiagram
     numeric material_value 
     numeric freight_share 
     numeric received_value 
+    uuid holding_id FK
   }
   stock_adjustments {
     uuid id PK
@@ -209,6 +234,7 @@ erDiagram
     timestamp_with_time_zone created_at 
     integer version 
     text reason 
+    date planned_return_on 
   }
   transfer_discrepancies {
     uuid id PK
@@ -226,12 +252,15 @@ erDiagram
     uuid project_id FK
     uuid custodian_id FK
   }
+  equipment_holdings ||--o{ equipment_charges : "holding_id"
+  "project.projects" ||--o{ equipment_charges : "project_id"
   items ||--o{ equipment_holdings : "item_id"
   stock_transfer_orders ||--o{ equipment_holdings : "out_sto_id"
   stock_transfer_orders |o--o{ equipment_holdings : "return_sto_id"
   "project.projects" ||--o{ equipment_holdings : "project_id"
   "project.wbs_codes" ||--o{ equipment_holdings : "wbs_id"
   equipment_holdings ||--o{ equipment_losses : "holding_id"
+  "project.projects" ||--o{ equipment_losses : "project_id"
   items ||--o{ equipment_rental_rates : "item_id"
   items ||--o{ item_revisions : "item_id"
   items ||--o{ material_issue_lines : "item_id"
@@ -244,6 +273,7 @@ erDiagram
   "project.wbs_codes" ||--o{ material_requisitions : "wbs_id"
   items ||--o{ mr_lines : "item_id"
   material_requisitions ||--o{ mr_lines : "mr_id"
+  equipment_holdings |o--o{ sto_lines : "holding_id"
   items ||--o{ sto_lines : "item_id"
   stock_transfer_orders ||--o{ sto_lines : "sto_id"
   items ||--o{ stock_adjustments : "item_id"

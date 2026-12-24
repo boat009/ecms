@@ -2,12 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../api/client'
 import type { ItemOption } from '../components/ItemLines'
 
-/** วัสดุสิ้นเปลืองที่เปิดใช้งาน สำหรับช่องเลือกในฟอร์ม */
-export function useConsumables() {
+/** สินค้าที่เปิดใช้งาน สำหรับช่องเลือกในฟอร์ม */
+function useItemOptions(type: Schemas['ItemType']) {
   const items = useQuery({ queryKey: ['items'], queryFn: () => unwrap(api.GET('/api/v1/items')) })
-  const options = (items.data ?? []).filter((i) => i.itemType === 'CONSUMABLE').map((i): ItemOption => ({ id: i.id, unit: i.unit, label: `${i.code} ${i.name} ${i.spec}` }))
+  const options = (items.data ?? []).filter((i) => i.itemType === type).map((i): ItemOption => ({ id: i.id, unit: i.unit, label: `${i.code} ${i.name} ${i.spec}` }))
   return { options, error: items.error }
 }
+
+export const useConsumables = () => useItemOptions('CONSUMABLE')
+export const useReusables = () => useItemOptions('REUSABLE')
 
 /** ยอดของคลัง ไม่ระบุคลังคือคลัง HQ */
 export const useStock = (warehouseId?: string, enabled = true) =>

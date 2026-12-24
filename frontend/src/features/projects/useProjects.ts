@@ -8,3 +8,10 @@ export const useProject = (id: string | undefined) =>
 
 /** เรียกได้เฉพาะผู้ที่แก้โครงการได้ */
 export const useLeads = () => useQuery({ queryKey: ['project-leads'], queryFn: () => unwrap(api.GET('/api/v1/project-leads')) })
+
+export const useProjectWbs = (projectId: string) =>
+  useQuery({
+    queryKey: ['wbs', projectId],
+    queryFn: () => unwrap(api.GET('/api/v1/projects/{id}/wbs', { params: { path: { id: projectId } } })),
+    enabled: projectId !== '',
+  })

@@ -36,6 +36,9 @@ func NewService(d *db.DB, a *approval.Service) *Service {
 	a.Handle(docReturn, s.onTransferDecided)
 	a.Handle(docWriteOff, s.onAdjustmentDecided)
 	a.Handle(docWriteDown, s.onAdjustmentDecided)
+	a.Handle(docEquipment, s.onEquipmentDecided)
+	a.Handle(docRentalRate, s.onRentalRateDecided)
+	a.Handle(docEquipmentLoss, s.onLossDecided)
 	return s
 }
 

@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { can, useMe } from '../../app/auth'
+import { Photos } from '../../components/Photos'
+import { SyncTags } from '../../components/SyncTags'
 import { Details, ItemCell, Table } from '../../components/Table'
 import { ErrorNote, Loading, PageHeader, Status } from '../../components/ui'
 import { formatBaht, formatDate, formatDateTime, formatQty } from '../../lib/format'
-import { SyncTags } from '../reports/SyncTags'
 import { useAction } from '../../lib/useSave'
 
 const RESOLUTIONS = { RETURN_TO_VENDOR: 'คืนส่วนเกินให้ผู้ขาย', AMEND_PO: 'แก้ PO ให้ครอบคลุมส่วนเกิน' }
@@ -43,26 +44,7 @@ export function ReceiptPage() {
             !me.hidesCost && { head: 'มูลค่า (บาท)', num: true, cell: (l) => l.value && formatBaht(l.value) },
           ]} />
       </section>
-      {r.photos.length > 0 && (
-        <section className="card">
-          <h2>รูปหลักฐาน {r.photos.length} รูป</h2>
-          <div className="photos">
-            {r.photos.map((p) => {
-              const src = `/api/v1/goods-receipts/${r.id}/photos/${p.id}`
-              return (
-                <figure key={p.id}>
-                  <a href={src} target="_blank" rel="noreferrer"><img src={src} alt={`รูปรับของ ถ่ายเมื่อ ${formatDateTime(p.deviceCapturedAt)}`} loading="lazy" /></a>
-                  <figcaption>
-                    <div className="muted">{formatDateTime(p.deviceCapturedAt)}</div>
-                    {p.latitude !== null && p.longitude !== null && <div className="muted">พิกัด {p.latitude.toFixed(5)}, {p.longitude.toFixed(5)}</div>}
-                    <SyncTags {...p} />
-                  </figcaption>
-                </figure>
-              )
-            })}
-          </div>
-        </section>
-      )}
+      {r.photos.length > 0 && <Photos base={`goods-receipts/${r.id}`} photos={r.photos} caption={() => 'รูปรับของ'} empty="" />}
       {r.exceptions.length > 0 && (
         <section className="card">
           <h2>ส่วนที่รับเกินใบสั่งซื้อ</h2>

@@ -16,6 +16,8 @@ import (
 	"ecms/backend/internal/procurement"
 	"ecms/backend/internal/project"
 	"ecms/backend/internal/schedule"
+	"ecms/backend/internal/site"
+	"ecms/backend/internal/subcon"
 )
 
 func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error) {
@@ -30,6 +32,8 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	}
 	purchasing := procurement.NewService(d, approvals, cfg.DataKeys, files)
 	plans := schedule.NewService(d, approvals, files)
+	subcons := subcon.NewService(d, approvals)
+	sites := site.NewService(d, approvals, files, cfg.DataKeys)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -204,6 +208,87 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	mux.Handle("GET /api/v1/stock-adjustments/{id}", authn.RequirePermission("stock", "READ", items.GetAdjustment))
 	mux.Handle("PUT /api/v1/stock-adjustments/{id}", authn.RequirePermission("stock", "READ", items.UpdateAdjustment))
 	mux.Handle("POST /api/v1/stock-adjustments/{id}/submit", authn.RequirePermission("stock", "READ", items.SubmitAdjustment))
+
+	// PM มีสิทธิ์สร้างอย่างเดียวและเห็นเฉพาะใบของตนเอง (SRS 4.1) จึงตรวจสิทธิ์อ่านใน handler
+	mux.Handle("GET /api/v1/subcontracts", authn.Require(subcons.ListContracts))
+	mux.Handle("POST /api/v1/subcontracts", authn.RequirePermission("subcon_contract", "CREATE", subcons.CreateContract))
+	mux.Handle("GET /api/v1/subcontracts/contractors", authn.RequirePermission("subcon_contract", "CREATE", subcons.ListContractors))
+	mux.Handle("GET /api/v1/subcontracts/billable", authn.RequirePermission("subcon_ipc", "CREATE", subcons.ListBillable))
+	mux.Handle("GET /api/v1/subcontracts/{id}", authn.Require(subcons.GetContract))
+	mux.Handle("PUT /api/v1/subcontracts/{id}", authn.RequirePermission("subcon_contract", "CREATE", subcons.UpdateContract))
+	mux.Handle("POST /api/v1/subcontracts/{id}/submit", authn.RequirePermission("subcon_contract", "UPDATE", subcons.SubmitContract))
+	mux.Handle("POST /api/v1/subcontracts/{id}/amend", authn.RequirePermission("subcon_contract", "UPDATE", subcons.AmendContract))
+	mux.Handle("POST /api/v1/subcontracts/{id}/cancel", authn.RequirePermission("subcon_contract", "CREATE", subcons.CancelContract))
+	mux.Handle("POST /api/v1/subcontracts/{id}/void", authn.RequirePermission("subcon_contract", "VOID", subcons.VoidContract))
+	mux.Handle("POST /api/v1/subcontracts/{id}/short-close", authn.RequirePermission("subcon_contract", "VOID", subcons.ShortCloseContract))
+	mux.Handle("POST /api/v1/subcontracts/{id}/retention-releases", authn.RequirePermission("retention", "CREATE", subcons.CreateRelease))
+
+	mux.Handle("GET /api/v1/ipcs", authn.RequirePermission("subcon_ipc", "READ", subcons.ListIPCs))
+	mux.Handle("POST /api/v1/ipcs", authn.RequirePermission("subcon_ipc", "UPDATE", subcons.CreateIPC))
+	mux.Handle("GET /api/v1/ipcs/{id}", authn.RequirePermission("subcon_ipc", "READ", subcons.GetIPC))
+	mux.Handle("PUT /api/v1/ipcs/{id}", authn.RequirePermission("subcon_ipc", "UPDATE", subcons.UpdateIPC))
+	mux.Handle("POST /api/v1/ipcs/{id}/submit", authn.RequirePermission("subcon_ipc", "UPDATE", subcons.SubmitIPC))
+	mux.Handle("POST /api/v1/ipcs/{id}/cancel", authn.RequirePermission("subcon_ipc", "UPDATE", subcons.CancelIPC))
+	mux.Handle("GET /api/v1/retention-releases/{id}", authn.RequirePermission("retention", "READ", subcons.GetRelease))
+	mux.Handle("PUT /api/v1/retention-releases/{id}", authn.RequirePermission("retention", "UPDATE", subcons.UpdateRelease))
+	mux.Handle("POST /api/v1/retention-releases/{id}/submit", authn.RequirePermission("retention", "UPDATE", subcons.SubmitRelease))
+
+	mux.Handle("GET /api/v1/variation-orders", authn.Require(costs.ListVOs))
+	mux.Handle("POST /api/v1/variation-orders", authn.RequirePermission("vo", "CREATE", costs.CreateVO))
+	mux.Handle("GET /api/v1/variation-orders/{id}", authn.Require(costs.GetVO))
+	mux.Handle("PUT /api/v1/variation-orders/{id}", authn.RequirePermission("vo", "CREATE", costs.UpdateVO))
+	mux.Handle("POST /api/v1/variation-orders/{id}/submit", authn.RequirePermission("vo", "CREATE", costs.SubmitVO))
+	mux.Handle("POST /api/v1/variation-orders/{id}/cancel", authn.RequirePermission("vo", "CREATE", costs.CancelVO))
+	mux.Handle("POST /api/v1/variation-orders/{id}/client-decision", authn.RequirePermission("vo", "CREATE", costs.DecideVO))
+	mux.Handle("POST /api/v1/variation-orders/{id}/claim", authn.RequirePermission("vo", "CREATE", costs.ClaimVO))
+
+	mux.Handle("GET /api/v1/inspections", authn.RequirePermission("inspection", "READ", sites.ListInspections))
+	mux.Handle("POST /api/v1/inspections", authn.RequirePermission("inspection", "CREATE", sites.CreateInspection))
+	mux.Handle("GET /api/v1/inspections/{id}", authn.RequirePermission("inspection", "READ", sites.GetInspection))
+	mux.Handle("PUT /api/v1/inspections/{id}", authn.RequirePermission("inspection", "UPDATE", sites.UpdateInspection))
+	mux.Handle("POST /api/v1/inspections/{id}/submit", authn.RequirePermission("inspection", "UPDATE", sites.SubmitInspection))
+	mux.Handle("POST /api/v1/inspections/{id}/close-ncr", authn.RequirePermission("inspection", "UPDATE", sites.CloseNCR))
+	mux.Handle("GET /api/v1/inspections/{id}/photos/{photoId}", authn.RequirePermission("inspection", "READ", sites.GetInspectionPhoto()))
+	mux.Handle("PUT /api/v1/inspections/{id}/photos/{photoId}", authn.RequirePermission("inspection", "UPDATE", sites.PutInspectionPhoto()))
+	mux.Handle("DELETE /api/v1/inspections/{id}/photos/{photoId}", authn.RequirePermission("inspection", "UPDATE", sites.DeleteInspectionPhoto()))
+
+	mux.Handle("GET /api/v1/safety-reports", authn.RequirePermission("safety", "READ", sites.ListSafety))
+	mux.Handle("POST /api/v1/safety-reports", authn.RequirePermission("safety", "CREATE", sites.CreateSafety))
+	mux.Handle("GET /api/v1/safety-reports/{id}", authn.RequirePermission("safety", "READ", sites.GetSafety))
+	mux.Handle("POST /api/v1/safety-reports/{id}/resolve", authn.RequirePermission("safety", "UPDATE", sites.ResolveSafety))
+	mux.Handle("GET /api/v1/safety-reports/{id}/photos/{photoId}", authn.RequirePermission("safety", "READ", sites.GetSafetyPhoto()))
+	mux.Handle("PUT /api/v1/safety-reports/{id}/photos/{photoId}", authn.RequirePermission("safety", "UPDATE", sites.PutSafetyPhoto()))
+	mux.Handle("DELETE /api/v1/safety-reports/{id}/photos/{photoId}", authn.RequirePermission("safety", "UPDATE", sites.DeleteSafetyPhoto()))
+
+	mux.Handle("GET /api/v1/workers", authn.RequirePermission("timesheet", "CREATE", sites.ListWorkers))
+	mux.Handle("GET /api/v1/timesheets", authn.RequirePermission("timesheet", "READ", sites.ListTimesheets))
+	mux.Handle("POST /api/v1/timesheets", authn.RequirePermission("timesheet", "CREATE", sites.CreateTimesheet))
+	mux.Handle("GET /api/v1/timesheets/{id}", authn.RequirePermission("timesheet", "READ", sites.GetTimesheet))
+	mux.Handle("PUT /api/v1/timesheets/{id}", authn.RequirePermission("timesheet", "UPDATE", sites.UpdateTimesheet))
+	mux.Handle("POST /api/v1/timesheets/{id}/submit", authn.RequirePermission("timesheet", "UPDATE", sites.SubmitTimesheet))
+	mux.Handle("POST /api/v1/timesheets/{id}/cancel", authn.RequirePermission("timesheet", "UPDATE", sites.CancelTimesheet))
+
+	// ผู้ยืม ผู้ส่ง และผู้รับอุปกรณ์กำหนดด้วยบทบาทตาม SOD-02 จึงตรวจใน handler
+	mux.Handle("GET /api/v1/equipment-holdings", authn.RequirePermission("equipment", "READ", items.ListHoldings))
+	mux.Handle("GET /api/v1/equipment-transfers", authn.RequirePermission("equipment", "READ", items.ListEquipmentTransfers))
+	mux.Handle("POST /api/v1/equipment-transfers", authn.RequirePermission("equipment", "CREATE", items.CreateEquipmentTransfer))
+	mux.Handle("GET /api/v1/equipment-transfers/{id}", authn.RequirePermission("equipment", "READ", items.GetEquipmentTransfer))
+	mux.Handle("PUT /api/v1/equipment-transfers/{id}", authn.RequirePermission("equipment", "CREATE", items.UpdateEquipmentTransfer))
+	mux.Handle("POST /api/v1/equipment-transfers/{id}/submit", authn.RequirePermission("equipment", "CREATE", items.SubmitEquipmentTransfer))
+	mux.Handle("POST /api/v1/equipment-transfers/{id}/cancel", authn.RequirePermission("equipment", "CREATE", items.CancelEquipmentTransfer))
+	mux.Handle("POST /api/v1/equipment-transfers/{id}/inspection", authn.RequirePermission("equipment", "CREATE", items.InspectEquipment))
+	mux.Handle("POST /api/v1/equipment-transfers/{id}/ship", authn.RequirePermission("equipment", "CREATE", items.ShipEquipment))
+	mux.Handle("POST /api/v1/equipment-transfers/{id}/receive", authn.RequirePermission("equipment", "CREATE", items.ReceiveEquipment))
+	mux.Handle("GET /api/v1/equipment-losses", authn.RequirePermission("equipment", "READ", items.ListLosses))
+	mux.Handle("POST /api/v1/equipment-losses", authn.RequirePermission("equipment", "CREATE", items.CreateLoss))
+	mux.Handle("GET /api/v1/equipment-losses/{id}", authn.RequirePermission("equipment", "READ", items.GetLoss))
+	mux.Handle("PUT /api/v1/equipment-losses/{id}", authn.RequirePermission("equipment", "CREATE", items.UpdateLoss))
+	mux.Handle("POST /api/v1/equipment-losses/{id}/submit", authn.RequirePermission("equipment", "CREATE", items.SubmitLoss))
+	mux.Handle("GET /api/v1/rental-rates", authn.RequirePermission("rental_rate", "READ", items.ListRentalRates))
+	mux.Handle("POST /api/v1/rental-rates", authn.RequirePermission("rental_rate", "CREATE", items.CreateRentalRate))
+	mux.Handle("GET /api/v1/rental-rates/{id}", authn.RequirePermission("rental_rate", "READ", items.GetRentalRate))
+	mux.Handle("PUT /api/v1/rental-rates/{id}", authn.RequirePermission("rental_rate", "UPDATE", items.UpdateRentalRate))
+	mux.Handle("POST /api/v1/rental-rates/{id}/submit", authn.RequirePermission("rental_rate", "UPDATE", items.SubmitRentalRate))
 
 	// กัน CSRF ด้วย Sec-Fetch-Site / Origin คู่กับ cookie แบบ SameSite=Lax
 	return httpx.Middleware(http.NewCrossOriginProtection().Handler(mux)), nil

@@ -98,6 +98,12 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    integer version 
+    numeric loss_amount 
+    text claim_basis 
+    text client_reference 
+    date client_decided_on 
+    text client_note 
   }
   vo_lines {
     uuid id PK
@@ -106,6 +112,7 @@ erDiagram
     text description 
     numeric selling_delta 
     numeric control_delta 
+    integer line_no 
   }
   boqs ||--o{ boq_lines : "boq_id"
   "inventory.items" |o--o{ boq_lines : "item_id"

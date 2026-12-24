@@ -6,7 +6,7 @@ import { useFilter } from '../../components/Filters'
 import { Empty, ErrorNote, Field, Loading, PageHeader, Status } from '../../components/ui'
 import { dayNumber, dayToDate } from '../../lib/dates'
 import { formatDate, todayInBangkok } from '../../lib/format'
-import { SyncTags } from './SyncTags'
+import { SyncTags } from '../../components/SyncTags'
 
 export function ReportListPage() {
   const [from, setFrom] = useState(() => dayToDate(dayNumber(todayInBangkok()) - 30))
