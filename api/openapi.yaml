@@ -19,6 +19,14 @@ tags:
   - name: vendor
   - name: approval
   - name: purchase-requisition
+  - name: central-budget
+  - name: purchase-order
+  - name: goods-receipt
+  - name: stock
+  - name: material-requisition
+  - name: transfer
+  - name: stock-count
+  - name: stock-adjustment
 paths:
   /api/v1/auth/login:
     get:
@@ -846,6 +854,732 @@ paths:
           description: ส่งอนุมัติแล้ว
           content: { application/json: { schema: { $ref: "#/components/schemas/Requisition" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/hq-budgets:
+    get:
+      tags: [central-budget]
+      summary: งบคลังกลางทุกปี
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/HQBudget" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [central-budget]
+      summary: สร้างงบคลังกลางประจำปีฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/HQBudgetInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/HQBudgetDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/hq-budgets/{id}:
+    get:
+      tags: [central-budget]
+      summary: งบคลังกลางและเส้นทางอนุมัติ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/HQBudgetDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [central-budget]
+      summary: แก้ไขฉบับร่างหรือฉบับที่ถูกส่งกลับ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/HQBudgetInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/HQBudgetDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/hq-budgets/{id}/submit:
+    post:
+      tags: [central-budget]
+      summary: ส่งอนุมัติตาม TOA 30
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/HQBudgetDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/hq-requisitions:
+    get:
+      tags: [purchase-requisition]
+      summary: ใบขอซื้อเติมคลัง HQ ล่าสุด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/HQRequisitionSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [purchase-requisition]
+      summary: สร้างใบขอซื้อเติมคลัง HQ ฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/HQRequisitionInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/HQRequisition" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/hq-requisitions/{id}:
+    get:
+      tags: [purchase-requisition]
+      summary: รายละเอียดและเส้นทางอนุมัติ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/HQRequisition" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [purchase-requisition]
+      summary: แก้ไขฉบับร่าง ผู้แก้ใบที่ระบบสร้างจะกลายเป็นผู้ขอ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/HQRequisitionInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/HQRequisition" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/hq-requisitions/{id}/submit:
+    post:
+      tags: [purchase-requisition]
+      summary: ตัดงบคลังกลางและส่งอนุมัติตาม TOA 1H
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/HQRequisition" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/purchase-orders:
+    get:
+      tags: [purchase-order]
+      summary: ใบสั่งซื้อล่าสุดในขอบเขตของผู้ใช้
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/OrderSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [purchase-order]
+      summary: สร้างใบสั่งซื้อฉบับร่างจากใบขอซื้อที่อนุมัติแล้ว
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrderInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/purchase-orders/orderable-requisitions:
+    get:
+      tags: [purchase-order]
+      summary: ใบขอซื้อที่ยังออก PO ไม่ครบ
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Orderable" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/purchase-orders/sellers:
+    get:
+      tags: [purchase-order]
+      summary: คู่ค้าที่สั่งซื้อวัสดุได้ สำหรับช่องเลือกในใบสั่งซื้อ
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Seller" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/purchase-orders/{id}:
+    get:
+      tags: [purchase-order]
+      summary: รายละเอียด คู่เทียบ ประวัติแก้ไข และการรับของ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [purchase-order]
+      summary: แก้ไขฉบับร่างหรือฉบับที่ถูกส่งกลับ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/OrderInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/purchase-orders/{id}/submit:
+    post:
+      tags: [purchase-order]
+      summary: ตรวจงบและส่งอนุมัติตาม TOA 3 หรือ 4
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/purchase-orders/{id}/amend:
+    post:
+      tags: [purchase-order]
+      summary: แก้ PO ที่อนุมัติแล้ว เก็บฉบับเดิมและเริ่มอนุมัติใหม่ทั้งหมด
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/OrderInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/purchase-orders/{id}/cancel:
+    post:
+      tags: [purchase-order]
+      summary: ยกเลิกฉบับร่าง หรือถอนการแก้ไขที่ถูกส่งกลับ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/purchase-orders/{id}/void:
+    post:
+      tags: [purchase-order]
+      summary: ยกเลิก PO ที่ยังไม่เคยรับของ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/Version" }, { type: object, required: [reason], properties: { reason: { type: string } } }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/purchase-orders/{id}/short-close:
+    post:
+      tags: [purchase-order]
+      summary: ปิดยอดส่วนที่ยังไม่ได้รับและคืน Committed
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/Version" }, { type: object, required: [reason], properties: { reason: { type: string } } }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/goods-receipts:
+    get:
+      tags: [goods-receipt]
+      summary: ใบรับของและใบคืนผู้ขายล่าสุด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ReceiptSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [goods-receipt]
+      summary: รับของตาม PO หรือคืนผู้ขาย ส่งฉบับออฟไลน์ซ้ำด้วย id เดิมได้ใบเดิม
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ReceiptInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/Receipt" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/goods-receipts/receivable-orders:
+    get:
+      tags: [goods-receipt]
+      summary: PO ที่ผู้ใช้ตรวจรับหรือคืนของได้ ไม่มีราคา
+      parameters: [{ name: kind, in: query, schema: { $ref: "#/components/schemas/ReceiptKind" } }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Receivable" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/goods-receipts/{id}:
+    get:
+      tags: [goods-receipt]
+      summary: รายละเอียดใบรับของ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Receipt" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/goods-receipts/{id}/exceptions/{exceptionId}/resolve:
+    post:
+      tags: [goods-receipt]
+      summary: ตัดสินส่วนที่รับเกิน PO
+      parameters: [{ $ref: "#/components/parameters/Id" }, { name: exceptionId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [resolution], properties: { resolution: { type: string, enum: [RETURN_TO_VENDOR, AMEND_PO] } } } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Receipt" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/warehouses:
+    get:
+      tags: [stock]
+      summary: คลังที่ผู้ใช้เห็น
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Warehouse" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock:
+    get:
+      tags: [stock]
+      summary: ยอดคงเหลือของคลัง ไม่ระบุคลังคือคลัง HQ
+      parameters: [{ name: warehouseId, in: query, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/StockRow" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock/movements:
+    get:
+      tags: [stock]
+      summary: บัตรคุมสินค้าในคลัง
+      parameters: [{ name: warehouseId, in: query, required: true, schema: { type: string, format: uuid } }, { name: itemId, in: query, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/StockMovement" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock/aging:
+    get:
+      tags: [stock]
+      summary: รายงานอายุสินค้าและค่าเผื่อของคลัง HQ (TAS 2)
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/StockAge" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock/reorder-level:
+    put:
+      tags: [stock]
+      summary: ตั้งจุดสั่งซื้อของสินค้าในคลัง HQ
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [itemId, reorderPoint, reorderQty], properties: { itemId: { type: string, format: uuid }, reorderPoint: { $ref: "#/components/schemas/NullableDecimal" }, reorderQty: { $ref: "#/components/schemas/NullableDecimal" } } } } }
+      responses:
+        "204": { description: สำเร็จ }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/material-requisitions:
+    get:
+      tags: [material-requisition]
+      summary: ใบเบิกคลัง HQ ล่าสุด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/MRSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [material-requisition]
+      summary: สร้างใบเบิกฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MRInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/MR" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/material-requisitions/{id}:
+    get:
+      tags: [material-requisition]
+      summary: รายละเอียดและเส้นทางอนุมัติ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/MR" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [material-requisition]
+      summary: แก้ไขฉบับร่างหรือฉบับที่ถูกส่งกลับ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/MRInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/MR" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/material-requisitions/{id}/submit:
+    post:
+      tags: [material-requisition]
+      summary: ตรวจของและงบ แล้วส่งอนุมัติตาม TOA 24 หรือ 2
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/MR" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/material-requisitions/{id}/cancel:
+    post:
+      tags: [material-requisition]
+      summary: ยกเลิก ปล่อยจองและคืน Committed
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/MR" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/material-requisitions/{id}/ship:
+    post:
+      tags: [material-requisition]
+      summary: จัดส่งทั้งใบและออกใบโอน
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ShipInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/MR" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/transfers:
+    get:
+      tags: [transfer]
+      summary: ใบโอนที่ต้นทางหรือปลายทางอยู่ในขอบเขตของผู้ใช้
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TransferSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [transfer]
+      summary: สร้างใบโอนข้ามไซต์หรือใบคืนคลัง HQ
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TransferInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/Transfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/transfers/destinations:
+    get:
+      tags: [transfer]
+      summary: โครงการและ WBS ที่โอนไปได้
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TransferDestination" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/transfers/in-transit:
+    get:
+      tags: [transfer]
+      summary: ของระหว่างทาง ณ สิ้นวันที่กำหนด
+      parameters: [{ name: asOf, in: query, schema: { type: string, format: date } }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/InTransit" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/transfers/discrepancies:
+    get:
+      tags: [transfer]
+      summary: คิวของขาดระหว่างส่ง
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Discrepancy" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/transfers/{id}:
+    get:
+      tags: [transfer]
+      summary: รายละเอียดใบโอน
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Transfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [transfer]
+      summary: แก้ไขฉบับร่าง ผลประเมินของ QC เดิมจะใช้ไม่ได้
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/TransferInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Transfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/transfers/{id}/inspection:
+    post:
+      tags: [transfer]
+      summary: QC บันทึกผลประเมินสภาพก่อนคืนคลัง HQ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/Version" }, { type: object, required: [passed, note], properties: { passed: { type: boolean }, note: { type: string } } }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Transfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/transfers/{id}/submit:
+    post:
+      tags: [transfer]
+      summary: ส่งอนุมัติตาม TOA 27 หรือ 28
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Transfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/transfers/{id}/cancel:
+    post:
+      tags: [transfer]
+      summary: ยกเลิกและปล่อยจอง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Transfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/transfers/{id}/ship:
+    post:
+      tags: [transfer]
+      summary: จัดส่งออกจากไซต์ต้นทาง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ShipInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Transfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/transfers/{id}/receive:
+    post:
+      tags: [transfer]
+      summary: รับของปลายทาง ส่วนที่ขาดเข้าคิวของขาด
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/TransferReceiptInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Transfer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/material-issues:
+    get:
+      tags: [stock]
+      summary: ใบเบิกใช้หน้างานล่าสุด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Issue" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [stock]
+      summary: เบิกวัสดุไปติดตั้ง ย้าย Uninstalled เป็น Actual
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/IssueInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/Issue" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock-counts:
+    get:
+      tags: [stock-count]
+      summary: ใบตรวจนับล่าสุด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CountSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [stock-count]
+      summary: เริ่มตรวจนับและพักคลัง
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [warehouseId, witnessId], properties: { warehouseId: { type: string, format: uuid }, witnessId: { type: string, format: uuid } } } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/Count" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock-counts/witnesses:
+    get:
+      tags: [stock-count]
+      summary: บัญชีและ Internal Audit ที่ร่วมตรวจนับได้
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CountWitness" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock-counts/{id}:
+    get:
+      tags: [stock-count]
+      summary: ใบตรวจนับ ยอดในระบบเป็น null จนกว่าจะส่งผลนับ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Count" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [stock-count]
+      summary: บันทึกหรือส่งผลนับ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/Version" }, { type: object, required: [lines, submit], properties: { submit: { type: boolean }, lines: { type: array, items: { type: object, required: [itemId, countedQty], properties: { itemId: { type: string, format: uuid }, countedQty: { $ref: "#/components/schemas/NullableDecimal" } } } } } }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Count" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock-counts/{id}/confirm:
+    post:
+      tags: [stock-count]
+      summary: ผู้ร่วมนับยืนยันผล
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Count" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock-counts/{id}/reject:
+    post:
+      tags: [stock-count]
+      summary: ผู้ร่วมนับไม่ยอมรับผล ต้องเริ่มนับใหม่
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Count" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock-counts/{id}/cancel:
+    post:
+      tags: [stock-count]
+      summary: ยกเลิกการนับและปลดการพักคลัง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Count" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock-adjustments:
+    get:
+      tags: [stock-adjustment]
+      summary: ใบตัดสูญหายและค่าเผื่อล่าสุด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/AdjustmentSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [stock-adjustment]
+      summary: สร้างใบตัดสูญหายหรือใบตั้งค่าเผื่อ
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AdjustmentInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/Adjustment" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock-adjustments/{id}:
+    get:
+      tags: [stock-adjustment]
+      summary: รายละเอียดและเส้นทางอนุมัติ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Adjustment" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [stock-adjustment]
+      summary: แก้ไขฉบับร่างหรือฉบับที่ถูกส่งกลับ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/AdjustmentInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Adjustment" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/stock-adjustments/{id}/submit:
+    post:
+      tags: [stock-adjustment]
+      summary: ส่งอนุมัติตาม TOA 19 หรือ 29
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Adjustment" } } }
+        default: { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: __Host-ecms_session }
@@ -1539,4 +2273,672 @@ components:
             version: { type: integer }
             canEdit: { type: boolean }
             lines: { type: array, items: { $ref: "#/components/schemas/RequisitionLine" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    ReviewStatus: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, APPROVED] }
+    OrderStatus: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, APPROVED, PARTIALLY_RECEIVED, CLOSED, SHORT_CLOSED, VOIDED, CANCELLED] }
+    OrderAction: { type: string, enum: [EDIT, SUBMIT, WITHDRAW_AMENDMENT, CANCEL, AMEND, VOID, SHORT_CLOSE] }
+    ReceiptKind: { type: string, enum: [RECEIPT, VENDOR_RETURN] }
+    ReceiptStatus: { type: string, enum: [POSTED, EXCEPTION] }
+    WarehouseKind: { type: string, enum: [HQ, SITE, IN_TRANSIT] }
+    MovementType: { type: string, enum: [PO_RECEIPT, VENDOR_RETURN, SHIP_OUT, TRANSIT_IN, TRANSIT_OUT, TRANSFER_RECEIPT, ISSUE, SITE_RETURN, WRITE_OFF, COUNT_GAIN, OPENING] }
+    MRStatus: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, APPROVED_RESERVED, SHIPPED, RECEIVED, DISCREPANCY_ON_HOLD, AUTO_RELEASED, CANCELLED] }
+    MRAction: { type: string, enum: [EDIT, SUBMIT, CANCEL, SHIP] }
+    TransferKind: { type: string, enum: [HQ_TO_SITE, SITE_TO_SITE, SITE_TO_HQ] }
+    TransferStatus: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, APPROVED, IN_TRANSIT, RECEIVED, DISCREPANCY_ON_HOLD, AUTO_RELEASED, CANCELLED] }
+    TransferAction: { type: string, enum: [EDIT, INSPECT, SUBMIT, CANCEL, SHIP, RECEIVE] }
+    CountStatus: { type: string, enum: [COUNTING, SUBMITTED, RECONCILED, CANCELLED] }
+    CountAction: { type: string, enum: [COUNT, CANCEL, CONFIRM, RECOUNT] }
+    AdjustmentKind: { type: string, enum: [WRITE_OFF_SITE, WRITE_OFF_HQ, WRITE_DOWN, WRITE_DOWN_REVERSAL] }
+    HQBudget:
+      type: object
+      required: [id, year, amount, consumed, remaining, status, createdBy, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        year: { type: integer }
+        amount: { $ref: "#/components/schemas/Decimal" }
+        consumed: { $ref: "#/components/schemas/Decimal" }
+        remaining: { $ref: "#/components/schemas/Decimal" }
+        status: { $ref: "#/components/schemas/ReviewStatus" }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+    HQBudgetDetail:
+      allOf:
+        - { $ref: "#/components/schemas/HQBudget" }
+        - type: object
+          required: [canEdit, route]
+          properties:
+            canEdit: { type: boolean }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    HQBudgetInput:
+      type: object
+      required: [year, amount]
+      properties:
+        year: { type: integer }
+        amount: { $ref: "#/components/schemas/Decimal" }
+    HQRequisitionInput:
+      type: object
+      required: [neededBy, purpose, lines]
+      properties:
+        neededBy: { type: string, format: date }
+        purpose: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/QtyLine" } }
+    HQRequisitionSummary:
+      type: object
+      required: [id, docNo, purpose, neededBy, total, overBudget, status, createdBy, bySystem, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        purpose: { type: string }
+        neededBy: { type: string, format: date }
+        total: { $ref: "#/components/schemas/NullableDecimal" }
+        overBudget: { type: boolean }
+        status: { $ref: "#/components/schemas/RequisitionStatus" }
+        createdBy: { type: string }
+        bySystem: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+    HQRequisition:
+      allOf:
+        - { $ref: "#/components/schemas/HQRequisitionSummary" }
+        - type: object
+          required: [budgetYear, canEdit, lines, route]
+          properties:
+            budgetYear: { type: integer }
+            canEdit: { type: boolean }
+            lines: { type: array, items: { $ref: "#/components/schemas/RequisitionLine" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    OrderSummary:
+      type: object
+      required: [id, docNo, revision, prDocNo, vendorName, projectCode, deliverTo, deliveryDate, singleSource, total, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        revision: { type: integer }
+        prDocNo: { type: string }
+        vendorName: { type: string }
+        projectCode: { type: [string, "null"] }
+        deliverTo: { type: string }
+        deliveryDate: { type: string, format: date }
+        singleSource: { type: boolean }
+        total: { $ref: "#/components/schemas/NullableDecimal" }
+        status: { $ref: "#/components/schemas/OrderStatus" }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    OrderLine:
+      type: object
+      required: [id, prLineId, itemId, itemCode, itemName, unit, qty, receivedQty, unitPrice, amount]
+      properties:
+        id: { type: string, format: uuid }
+        prLineId: { type: string, format: uuid }
+        itemId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        receivedQty: { $ref: "#/components/schemas/Decimal" }
+        unitPrice: { $ref: "#/components/schemas/NullableDecimal" }
+        amount: { $ref: "#/components/schemas/NullableDecimal" }
+    OrderQuotation:
+      type: object
+      required: [vendorId, vendorName, total, validUntil]
+      properties:
+        vendorId: { type: string, format: uuid }
+        vendorName: { type: string }
+        total: { $ref: "#/components/schemas/Decimal" }
+        validUntil: { type: [string, "null"], format: date }
+    OrderRevision:
+      type: object
+      required: [revision, total, reason, createdBy, createdAt]
+      properties:
+        revision: { type: integer }
+        total: { $ref: "#/components/schemas/NullableDecimal" }
+        reason: { type: string }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    OrderBudget:
+      type: object
+      required: [remaining, required, openRequisitions]
+      properties:
+        remaining: { $ref: "#/components/schemas/Decimal" }
+        required: { $ref: "#/components/schemas/Decimal" }
+        openRequisitions: { $ref: "#/components/schemas/Decimal" }
+    Order:
+      allOf:
+        - { $ref: "#/components/schemas/OrderSummary" }
+        - type: object
+          required: [prId, prKind, vendorId, vendorCode, wbsCode, wbsName, paymentTerms, singleSourceReason, vat, closeReason, version, lines, quotations, revisions, receipts, budget, actions, route]
+          properties:
+            prId: { type: string, format: uuid }
+            prKind: { type: string, enum: [SITE, HQ_REPLENISHMENT] }
+            vendorId: { type: string, format: uuid }
+            vendorCode: { type: string }
+            wbsCode: { type: [string, "null"] }
+            wbsName: { type: [string, "null"] }
+            paymentTerms: { type: string }
+            singleSourceReason: { type: [string, "null"] }
+            vat: { $ref: "#/components/schemas/NullableDecimal" }
+            closeReason: { type: [string, "null"] }
+            version: { type: integer }
+            lines: { type: array, items: { $ref: "#/components/schemas/OrderLine" } }
+            quotations: { type: array, items: { $ref: "#/components/schemas/OrderQuotation" } }
+            revisions: { type: array, items: { $ref: "#/components/schemas/OrderRevision" } }
+            receipts: { type: array, items: { $ref: "#/components/schemas/ReceiptSummary" } }
+            budget: { anyOf: [{ $ref: "#/components/schemas/OrderBudget" }, { type: "null" }] }
+            actions: { type: array, items: { $ref: "#/components/schemas/OrderAction" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    OrderLineInput:
+      type: object
+      required: [prLineId, qty, unitPrice]
+      properties:
+        prLineId: { type: string, format: uuid }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        unitPrice: { $ref: "#/components/schemas/Decimal" }
+    QuotationInput:
+      type: object
+      required: [vendorId, total]
+      properties:
+        vendorId: { type: string, format: uuid }
+        total: { $ref: "#/components/schemas/Decimal" }
+        validUntil: { type: [string, "null"], format: date }
+    OrderInput:
+      type: object
+      required: [prId, vendorId, paymentTerms, deliveryDate, vatRate, singleSource, singleSourceReason, lines, quotations]
+      properties:
+        prId: { type: string, format: uuid }
+        vendorId: { type: string, format: uuid }
+        paymentTerms: { type: string }
+        deliveryDate: { type: string, format: date }
+        vatRate: { type: integer }
+        singleSource: { type: boolean }
+        singleSourceReason: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/OrderLineInput" } }
+        quotations: { type: array, items: { $ref: "#/components/schemas/QuotationInput" } }
+        reason: { type: string }
+    OrderableLine:
+      type: object
+      required: [prLineId, itemCode, itemName, unit, qty, remaining, estUnitPrice]
+      properties:
+        prLineId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        remaining: { $ref: "#/components/schemas/Decimal" }
+        estUnitPrice: { $ref: "#/components/schemas/Decimal" }
+    Seller:
+      type: object
+      required: [id, code, name, creditDays]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        creditDays: { type: integer }
+    Orderable:
+      type: object
+      required: [prId, docNo, kind, projectCode, purpose, neededBy, overBudget, lines]
+      properties:
+        prId: { type: string, format: uuid }
+        docNo: { type: string }
+        kind: { type: string, enum: [SITE, HQ_REPLENISHMENT] }
+        projectCode: { type: [string, "null"] }
+        purpose: { type: string }
+        neededBy: { type: string, format: date }
+        overBudget: { type: boolean }
+        lines: { type: array, items: { $ref: "#/components/schemas/OrderableLine" } }
+    ReceiptSummary:
+      type: object
+      required: [id, docNo, kind, poId, poDocNo, vendorName, warehouseName, deliveryNoteNo, documentDate, postingDate, status, receivedBy, substitute, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        kind: { $ref: "#/components/schemas/ReceiptKind" }
+        poId: { type: string, format: uuid }
+        poDocNo: { type: string }
+        vendorName: { type: string }
+        warehouseName: { type: string }
+        deliveryNoteNo: { type: string }
+        documentDate: { type: string, format: date }
+        postingDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/ReceiptStatus" }
+        receivedBy: { type: string }
+        substitute: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    ReceiptLine:
+      type: object
+      required: [poLineId, itemCode, itemName, unit, qty, value]
+      properties:
+        poLineId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        value: { $ref: "#/components/schemas/NullableDecimal" }
+    ReceiptException:
+      type: object
+      required: [id, itemCode, itemName, unit, excessQty, resolution, resolvedBy, resolvedAt]
+      properties:
+        id: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        excessQty: { $ref: "#/components/schemas/Decimal" }
+        resolution: { type: [string, "null"], enum: [RETURN_TO_VENDOR, AMEND_PO, null] }
+        resolvedBy: { type: [string, "null"] }
+        resolvedAt: { type: [string, "null"], format: date-time }
+    Receipt:
+      allOf:
+        - { $ref: "#/components/schemas/ReceiptSummary" }
+        - type: object
+          required: [note, substituteReason, delayedSync, lines, exceptions, canResolve]
+          properties:
+            note: { type: string }
+            substituteReason: { type: [string, "null"] }
+            delayedSync: { type: boolean }
+            lines: { type: array, items: { $ref: "#/components/schemas/ReceiptLine" } }
+            exceptions: { type: array, items: { $ref: "#/components/schemas/ReceiptException" } }
+            canResolve: { type: boolean }
+    ReceiptLineInput:
+      type: object
+      required: [poLineId, qty]
+      properties:
+        poLineId: { type: string, format: uuid }
+        qty: { $ref: "#/components/schemas/Decimal" }
+    ReceiptInput:
+      type: object
+      required: [poId, kind, deliveryNoteNo, documentDate, lines]
+      properties:
+        id: { type: [string, "null"], format: uuid }
+        poId: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ReceiptKind" }
+        deliveryNoteNo: { type: string }
+        documentDate: { type: string, format: date }
+        note: { type: string }
+        substituteReason: { type: string }
+        offline: { type: boolean }
+        capturedAt: { type: [string, "null"], format: date-time }
+        lines: { type: array, items: { $ref: "#/components/schemas/ReceiptLineInput" } }
+    ReceivableLine:
+      type: object
+      required: [poLineId, itemCode, itemName, unit, qty, receivedQty, maxQty, returnableQty]
+      properties:
+        poLineId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        receivedQty: { $ref: "#/components/schemas/Decimal" }
+        maxQty: { $ref: "#/components/schemas/Decimal" }
+        returnableQty: { $ref: "#/components/schemas/Decimal" }
+    Receivable:
+      type: object
+      required: [poId, docNo, vendorName, warehouseName, projectCode, deliveryDate, status, substitute, blocked, lines]
+      properties:
+        poId: { type: string, format: uuid }
+        docNo: { type: string }
+        vendorName: { type: string }
+        warehouseName: { type: string }
+        projectCode: { type: [string, "null"] }
+        deliveryDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/OrderStatus" }
+        substitute: { type: boolean }
+        blocked: { type: boolean }
+        lines: { type: array, items: { $ref: "#/components/schemas/ReceivableLine" } }
+    Warehouse:
+      type: object
+      required: [id, code, name, kind, projectId]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        kind: { $ref: "#/components/schemas/WarehouseKind" }
+        projectId: { type: [string, "null"], format: uuid }
+    StockRow:
+      type: object
+      required: [warehouseId, itemId, itemCode, itemName, unit, wbsId, wbsCode, wbsName, onHand, reserved, available, value, averageCost, reorderPoint, reorderQty, counting]
+      properties:
+        warehouseId: { type: string, format: uuid }
+        itemId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        wbsId: { type: [string, "null"], format: uuid }
+        wbsCode: { type: [string, "null"] }
+        wbsName: { type: [string, "null"] }
+        onHand: { $ref: "#/components/schemas/NullableDecimal" }
+        reserved: { $ref: "#/components/schemas/NullableDecimal" }
+        available: { $ref: "#/components/schemas/NullableDecimal" }
+        value: { $ref: "#/components/schemas/NullableDecimal" }
+        averageCost: { $ref: "#/components/schemas/NullableDecimal" }
+        reorderPoint: { $ref: "#/components/schemas/NullableDecimal" }
+        reorderQty: { $ref: "#/components/schemas/NullableDecimal" }
+        counting: { type: boolean }
+    StockMovement:
+      type: object
+      required: [id, type, wbsCode, qty, value, sourceNo, documentDate, postingDate, createdBy, createdAt]
+      properties:
+        id: { type: integer }
+        type: { $ref: "#/components/schemas/MovementType" }
+        wbsCode: { type: [string, "null"] }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        value: { $ref: "#/components/schemas/NullableDecimal" }
+        sourceNo: { type: string }
+        documentDate: { type: string, format: date }
+        postingDate: { type: string, format: date }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    StockAge:
+      type: object
+      required: [itemId, itemCode, itemName, unit, onHand, value, buckets, lastReceipt, lastIssue, allowance]
+      properties:
+        itemId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        onHand: { $ref: "#/components/schemas/Decimal" }
+        value: { $ref: "#/components/schemas/Decimal" }
+        buckets: { type: array, items: { $ref: "#/components/schemas/Decimal" } }
+        lastReceipt: { type: [string, "null"], format: date }
+        lastIssue: { type: [string, "null"], format: date }
+        allowance: { $ref: "#/components/schemas/Decimal" }
+    QtyLine:
+      type: object
+      required: [itemId, qty]
+      properties:
+        itemId: { type: string, format: uuid }
+        qty: { $ref: "#/components/schemas/Decimal" }
+    MRInput:
+      type: object
+      required: [projectId, wbsId, purpose, neededBy, lines]
+      properties:
+        projectId: { type: string, format: uuid }
+        wbsId: { type: string, format: uuid }
+        purpose: { type: string }
+        neededBy: { type: string, format: date }
+        lines: { type: array, items: { $ref: "#/components/schemas/QtyLine" } }
+    MRSummary:
+      type: object
+      required: [id, docNo, projectId, projectCode, projectName, wbsId, wbsCode, wbsName, purpose, neededBy, total, overBudget, status, expiresAt, createdBy, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        wbsId: { type: string, format: uuid }
+        wbsCode: { type: string }
+        wbsName: { type: string }
+        purpose: { type: string }
+        neededBy: { type: string, format: date }
+        total: { $ref: "#/components/schemas/NullableDecimal" }
+        overBudget: { type: boolean }
+        status: { $ref: "#/components/schemas/MRStatus" }
+        expiresAt: { type: [string, "null"], format: date-time }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+    MRLine:
+      type: object
+      required: [itemId, itemCode, itemName, unit, qty, availableQty]
+      properties:
+        itemId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        availableQty: { $ref: "#/components/schemas/NullableDecimal" }
+    MR:
+      allOf:
+        - { $ref: "#/components/schemas/MRSummary" }
+        - type: object
+          required: [transferId, lines, actions, route]
+          properties:
+            transferId: { type: [string, "null"], format: uuid }
+            lines: { type: array, items: { $ref: "#/components/schemas/MRLine" } }
+            actions: { type: array, items: { $ref: "#/components/schemas/MRAction" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    ShipInput:
+      type: object
+      required: [freight, documentDate]
+      properties:
+        freight: { $ref: "#/components/schemas/Decimal" }
+        documentDate: { type: string, format: date }
+    TransferInput:
+      type: object
+      required: [kind, fromProjectId, fromWbsId, reason, lines]
+      properties:
+        kind: { type: string, enum: [SITE_TO_SITE, SITE_TO_HQ] }
+        fromProjectId: { type: string, format: uuid }
+        fromWbsId: { type: string, format: uuid }
+        toProjectId: { type: [string, "null"], format: uuid }
+        toWbsId: { type: [string, "null"], format: uuid }
+        reason: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/QtyLine" } }
+    TransferSummary:
+      type: object
+      required: [id, docNo, kind, mrDocNo, fromName, toName, reason, value, freight, status, shippedAt, receivedAt, createdBy, createdAt, version, mrId, fromProjectId, toProjectId, fromWbsId, fromWbsCode, toWbsId, toWbsCode]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        kind: { $ref: "#/components/schemas/TransferKind" }
+        mrDocNo: { type: [string, "null"] }
+        fromName: { type: string }
+        toName: { type: string }
+        reason: { type: string }
+        value: { $ref: "#/components/schemas/NullableDecimal" }
+        freight: { $ref: "#/components/schemas/NullableDecimal" }
+        status: { $ref: "#/components/schemas/TransferStatus" }
+        shippedAt: { type: [string, "null"], format: date-time }
+        receivedAt: { type: [string, "null"], format: date-time }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+        mrId: { type: [string, "null"], format: uuid }
+        fromProjectId: { type: [string, "null"], format: uuid }
+        toProjectId: { type: [string, "null"], format: uuid }
+        fromWbsId: { type: [string, "null"], format: uuid }
+        fromWbsCode: { type: [string, "null"] }
+        toWbsId: { type: [string, "null"], format: uuid }
+        toWbsCode: { type: [string, "null"] }
+    TransferLine:
+      type: object
+      required: [itemId, itemCode, itemName, unit, qty, receivedQty, value, freightShare]
+      properties:
+        itemId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        receivedQty: { $ref: "#/components/schemas/NullableDecimal" }
+        value: { $ref: "#/components/schemas/NullableDecimal" }
+        freightShare: { $ref: "#/components/schemas/NullableDecimal" }
+    Transfer:
+      allOf:
+        - { $ref: "#/components/schemas/TransferSummary" }
+        - type: object
+          required: [inspection, inspectedBy, substitute, lines, actions, route]
+          properties:
+            inspection: { type: [string, "null"], enum: [PASSED, FAILED, null] }
+            inspectedBy: { type: [string, "null"] }
+            substitute: { type: boolean }
+            lines: { type: array, items: { $ref: "#/components/schemas/TransferLine" } }
+            actions: { type: array, items: { $ref: "#/components/schemas/TransferAction" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    TransferReceiptInput:
+      type: object
+      required: [documentDate, lines]
+      properties:
+        documentDate: { type: string, format: date }
+        substituteReason: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/QtyLine" } }
+    DestinationWBS:
+      type: object
+      required: [id, code, name]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+    TransferDestination:
+      type: object
+      required: [projectId, projectCode, projectName, wbs]
+      properties:
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        wbs: { type: array, items: { $ref: "#/components/schemas/DestinationWBS" } }
+    InTransit:
+      type: object
+      required: [transferId, docNo, fromName, toName, itemCode, itemName, unit, qty, value, shippedOn]
+      properties:
+        transferId: { type: string, format: uuid }
+        docNo: { type: string }
+        fromName: { type: string }
+        toName: { type: string }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        value: { $ref: "#/components/schemas/NullableDecimal" }
+        shippedOn: { type: string, format: date }
+    Discrepancy:
+      type: object
+      required: [id, transferId, docNo, fromName, toName, itemCode, itemName, unit, missingQty, value, adjustmentId, resolvedAt]
+      properties:
+        id: { type: string, format: uuid }
+        transferId: { type: string, format: uuid }
+        docNo: { type: string }
+        fromName: { type: string }
+        toName: { type: string }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        missingQty: { $ref: "#/components/schemas/Decimal" }
+        value: { $ref: "#/components/schemas/NullableDecimal" }
+        adjustmentId: { type: [string, "null"], format: uuid }
+        resolvedAt: { type: [string, "null"], format: date-time }
+    IssueInput:
+      type: object
+      required: [projectId, wbsId, documentDate, issuedTo, lines]
+      properties:
+        projectId: { type: string, format: uuid }
+        wbsId: { type: string, format: uuid }
+        documentDate: { type: string, format: date }
+        issuedTo: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/QtyLine" } }
+    IssueLine:
+      type: object
+      required: [itemCode, itemName, unit, qty, value]
+      properties:
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        value: { $ref: "#/components/schemas/NullableDecimal" }
+    Issue:
+      type: object
+      required: [id, docNo, projectCode, projectName, wbsCode, wbsName, documentDate, postingDate, issuedTo, issuedBy, value, createdAt, lines]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectCode: { type: string }
+        projectName: { type: string }
+        wbsCode: { type: string }
+        wbsName: { type: string }
+        documentDate: { type: string, format: date }
+        postingDate: { type: string, format: date }
+        issuedTo: { type: string }
+        issuedBy: { type: string }
+        value: { $ref: "#/components/schemas/NullableDecimal" }
+        createdAt: { type: string, format: date-time }
+        lines: { type: array, items: { $ref: "#/components/schemas/IssueLine" } }
+    CountSummary:
+      type: object
+      required: [id, docNo, warehouseId, warehouseName, countDate, counter, witness, status, submittedAt, reconciledAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        warehouseId: { type: string, format: uuid }
+        warehouseName: { type: string }
+        countDate: { type: string, format: date }
+        counter: { type: string }
+        witness: { type: string }
+        status: { $ref: "#/components/schemas/CountStatus" }
+        submittedAt: { type: [string, "null"], format: date-time }
+        reconciledAt: { type: [string, "null"], format: date-time }
+        version: { type: integer }
+    CountLine:
+      type: object
+      required: [itemId, itemCode, itemName, unit, countedQty, systemQty, difference]
+      properties:
+        itemId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        countedQty: { $ref: "#/components/schemas/NullableDecimal" }
+        systemQty: { $ref: "#/components/schemas/NullableDecimal" }
+        difference: { $ref: "#/components/schemas/NullableDecimal" }
+    Count:
+      allOf:
+        - { $ref: "#/components/schemas/CountSummary" }
+        - type: object
+          required: [lines, actions]
+          properties:
+            lines: { type: array, items: { $ref: "#/components/schemas/CountLine" } }
+            actions: { type: array, items: { $ref: "#/components/schemas/CountAction" } }
+    CountWitness:
+      type: object
+      required: [id, name, role]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string }
+    AdjustmentInput:
+      type: object
+      required: [kind, reason, documentDate]
+      properties:
+        kind: { type: string, enum: [WRITE_OFF, WRITE_DOWN, WRITE_DOWN_REVERSAL] }
+        warehouseId: { type: string, format: uuid }
+        itemId: { type: string, format: uuid }
+        wbsId: { type: [string, "null"], format: uuid }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        amount: { $ref: "#/components/schemas/Decimal" }
+        countId: { type: [string, "null"], format: uuid }
+        discrepancyId: { type: [string, "null"], format: uuid }
+        reason: { type: string }
+        documentDate: { type: string, format: date }
+    AdjustmentSummary:
+      type: object
+      required: [id, docNo, kind, warehouseId, warehouseName, itemId, itemCode, itemName, unit, wbsId, wbsCode, qty, amount, countId, countDocNo, discrepancyId, transferDocNo, reason, documentDate, postingDate, status, createdBy, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        kind: { $ref: "#/components/schemas/AdjustmentKind" }
+        warehouseId: { type: string, format: uuid }
+        warehouseName: { type: string }
+        itemId: { type: string, format: uuid }
+        itemCode: { type: string }
+        itemName: { type: string }
+        unit: { type: string }
+        wbsId: { type: [string, "null"], format: uuid }
+        wbsCode: { type: [string, "null"] }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        amount: { $ref: "#/components/schemas/NullableDecimal" }
+        countId: { type: [string, "null"], format: uuid }
+        countDocNo: { type: [string, "null"] }
+        discrepancyId: { type: [string, "null"], format: uuid }
+        transferDocNo: { type: [string, "null"] }
+        reason: { type: string }
+        documentDate: { type: string, format: date }
+        postingDate: { type: [string, "null"], format: date }
+        status: { $ref: "#/components/schemas/ReviewStatus" }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+    Adjustment:
+      allOf:
+        - { $ref: "#/components/schemas/AdjustmentSummary" }
+        - type: object
+          required: [canEdit, route]
+          properties:
+            canEdit: { type: boolean }
             route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }

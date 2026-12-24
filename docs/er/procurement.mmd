@@ -14,6 +14,7 @@ erDiagram
     text status 
     boolean delayed_sync 
     timestamp_with_time_zone created_at 
+    text note 
   }
   gr_exceptions {
     uuid id PK
@@ -30,6 +31,7 @@ erDiagram
     uuid po_line_id FK
     numeric qty 
     numeric unit_cost 
+    numeric value 
   }
   po_lines {
     uuid id PK
@@ -78,6 +80,10 @@ erDiagram
     uuid created_by FK
     timestamp_with_time_zone created_at 
     integer version 
+    timestamp_with_time_zone submitted_at 
+    numeric committed_amount 
+    boolean split_flagged 
+    text close_reason 
   }
   purchase_requisitions {
     uuid id PK
@@ -96,15 +102,15 @@ erDiagram
     timestamp_with_time_zone created_at 
     timestamp_with_time_zone submitted_at 
     integer version 
+    numeric budget_consumed 
   }
   quotations {
     uuid id PK
-    uuid pr_id FK
     uuid vendor_id FK
     numeric total_amount 
     date valid_until 
-    boolean is_selected 
     uuid created_by FK
+    uuid po_id FK
   }
   vendor_bank_accounts {
     uuid id PK
@@ -140,7 +146,7 @@ erDiagram
   goods_receipts ||--o{ gr_lines : "gr_id"
   po_lines ||--o{ gr_lines : "po_line_id"
   "inventory.items" ||--o{ po_lines : "item_id"
-  pr_lines |o--o{ po_lines : "pr_line_id"
+  pr_lines ||--o{ po_lines : "pr_line_id"
   purchase_orders ||--o{ po_lines : "po_id"
   "project.wbs_codes" |o--o{ po_lines : "wbs_id"
   purchase_orders ||--o{ po_revisions : "po_id"
@@ -153,6 +159,6 @@ erDiagram
   "cost.hq_inventory_budgets" |o--o{ purchase_requisitions : "hq_budget_id"
   "project.projects" |o--o{ purchase_requisitions : "project_id"
   "project.wbs_codes" |o--o{ purchase_requisitions : "wbs_id"
-  purchase_requisitions ||--o{ quotations : "pr_id"
+  purchase_orders ||--o{ quotations : "po_id"
   vendors ||--o{ quotations : "vendor_id"
   vendors ||--o{ vendor_bank_accounts : "vendor_id"
