@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { ApiError } from '../api/client'
-import { Empty, ErrorNote, Loading, PageHeader } from '../components/ui'
+import { Empty, ErrorNote, Loading } from '../components/ui'
 import { AdjustmentFormPage } from '../features/adjustments/AdjustmentFormPage'
 import { AdjustmentListPage } from '../features/adjustments/AdjustmentListPage'
 import { AdjustmentPage } from '../features/adjustments/AdjustmentPage'
@@ -22,6 +22,7 @@ import { ContractListPage } from '../features/contracts/ContractListPage'
 import { ContractPage } from '../features/contracts/ContractPage'
 import { CountListPage } from '../features/counts/CountListPage'
 import { CountPage } from '../features/counts/CountPage'
+import { DelegationsPage } from '../features/delegations/DelegationsPage'
 import { EacFormPage } from '../features/eac/EacFormPage'
 import { EacListPage } from '../features/eac/EacListPage'
 import { EacPage } from '../features/eac/EacPage'
@@ -59,6 +60,7 @@ import { ItemPage } from '../features/items/ItemPage'
 import { MaterialRequisitionFormPage } from '../features/materialRequisitions/MaterialRequisitionFormPage'
 import { MaterialRequisitionListPage } from '../features/materialRequisitions/MaterialRequisitionListPage'
 import { MaterialRequisitionPage } from '../features/materialRequisitions/MaterialRequisitionPage'
+import { NotificationsPage } from '../features/notifications/NotificationsPage'
 import { OpeningFormPage } from '../features/openings/OpeningFormPage'
 import { OpeningListPage } from '../features/openings/OpeningListPage'
 import { OpeningPage } from '../features/openings/OpeningPage'
@@ -102,6 +104,16 @@ import { BaselineFormPage } from '../features/schedule/BaselineFormPage'
 import { BaselineListPage } from '../features/schedule/BaselineListPage'
 import { BaselinePage } from '../features/schedule/BaselinePage'
 import { TimelinePage } from '../features/schedule/TimelinePage'
+import { ApproversPage } from '../features/settings/ApproversPage'
+import { ParameterChangePage } from '../features/settings/ParameterChangePage'
+import { ParametersPage } from '../features/settings/ParametersPage'
+import { RolesPage } from '../features/settings/RolesPage'
+import { ToaEditPage } from '../features/settings/ToaEditPage'
+import { ToaListPage } from '../features/settings/ToaListPage'
+import { ToaPage } from '../features/settings/ToaPage'
+import { UserListPage } from '../features/settings/UserListPage'
+import { UserNewPage } from '../features/settings/UserNewPage'
+import { UserPage } from '../features/settings/UserPage'
 import { StockAgingPage } from '../features/stock/StockAgingPage'
 import { StockMovementsPage } from '../features/stock/StockMovementsPage'
 import { StockPage } from '../features/stock/StockPage'
@@ -125,7 +137,6 @@ import { VendorPage } from '../features/vendors/VendorPage'
 import { WbsPage } from '../features/wbs/WbsPage'
 import { MeContext, useMeQuery } from './auth'
 import { Login } from './Login'
-import { MENU, type MenuItem } from './menu'
 import { Shell } from './Shell'
 
 export function App() {
@@ -140,6 +151,8 @@ export function App() {
         <Route element={<Shell />}>
           <Route index element={<Navigate to="/approvals" replace />} />
           <Route path="approvals" element={<ApprovalsPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="delegations" element={<DelegationsPage />} />
           <Route path="projects">
             <Route index element={<ProjectsPage />} />
             <Route path="new" element={<ProjectFormPage />} />
@@ -370,17 +383,22 @@ export function App() {
           <Route path="control-exceptions" element={<ExceptionListPage />} />
           <Route path="access-reviews" element={<AccessReviewPage />} />
           <Route path="integrations" element={<IntegrationsPage />} />
-          {MENU.flatMap((g) => g.items).filter((i) => i.planned).map((i) => <Route key={i.path} path={i.path} element={<PlannedPage item={i} />} />)}
+          <Route path="settings">
+            <Route index element={<Navigate to="users" replace />} />
+            <Route path="users" element={<UserListPage />} />
+            <Route path="users/new" element={<UserNewPage />} />
+            <Route path="users/:id" element={<UserPage />} />
+            <Route path="roles" element={<RolesPage />} />
+            <Route path="approvers" element={<ApproversPage />} />
+            <Route path="toa" element={<ToaListPage />} />
+            <Route path="toa/:id" element={<ToaPage />} />
+            <Route path="toa/:id/edit" element={<ToaEditPage />} />
+            <Route path="parameters" element={<ParametersPage />} />
+            <Route path="parameters/changes/:id" element={<ParameterChangePage />} />
+          </Route>
           <Route path="*" element={<Empty>ไม่พบหน้านี้</Empty>} />
         </Route>
       </Routes>
     </MeContext>
   )
 }
-
-const PlannedPage = ({ item }: { item: MenuItem }) => (
-  <>
-    <PageHeader title={item.label} />
-    <Empty>หน้านี้ยังไม่พัฒนา ข้อกำหนดอยู่ใน SRS {item.planned}</Empty>
-  </>
-)

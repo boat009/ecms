@@ -73,6 +73,10 @@ export type StatusCode =
   | Schemas['ARBillingSummary']['status']
   | Schemas['OnerousProvisionSummary']['status']
   | Schemas['OpeningBalanceSummary']['status']
+  | Schemas['ParameterChange']['status']
+  | Schemas['ToaVersion']['status']
+  | Schemas['UserAccount']['status']
+  | Schemas['Delegation']['status']
 
 const STATUS: Record<StatusCode, [label: string, tone: string]> = {
   DRAFT: ['ฉบับร่าง', ''],
@@ -133,6 +137,12 @@ const STATUS: Record<StatusCode, [label: string, tone: string]> = {
   ETAX_ISSUED: ['ออก e-Tax แล้ว', 'ok'],
   ETAX_FAILED: ['ออก e-Tax ไม่สำเร็จ', 'bad'],
   LOCKED: ['อนุมัติและล็อกแล้ว', 'ok'],
+  RETIRED: ['เลิกใช้แล้ว', ''],
+  SUSPENDED: ['ระงับการใช้งาน', 'bad'],
+  TERMINATED: ['พ้นสภาพ', ''],
+  SCHEDULED: ['ยังไม่ถึงวันเริ่ม', 'warn'],
+  EXPIRED: ['หมดเวลาแล้ว', ''],
+  REVOKED: ['เพิกถอนแล้ว', 'bad'],
 }
 
 export const statusLabel = (value: StatusCode) => STATUS[value][0]

@@ -79,6 +79,7 @@ erDiagram
     timestamp_with_time_zone terminated_at 
     timestamp_with_time_zone created_at 
     timestamp_with_time_zone updated_at 
+    integer version 
   }
   roles ||--o{ access_reviews : "role_code"
   users |o--o{ access_reviews : "reviewed_by"

@@ -148,7 +148,7 @@ func (s *Service) applyWorker(ctx context.Context, tx pgx.Tx, e Employee) (chang
 func terminate(ctx context.Context, tx pgx.Tx, employeeID string) (bool, error) {
 	var user uuid.UUID
 	var name string
-	err := tx.QueryRow(ctx, `UPDATE iam.users SET status = 'TERMINATED', terminated_at = now(), updated_at = now() WHERE employee_id = $1 AND status <> 'TERMINATED' AND NOT is_system RETURNING id, display_name`, employeeID).Scan(&user, &name)
+	err := tx.QueryRow(ctx, `UPDATE iam.users SET status = 'TERMINATED', terminated_at = now(), updated_at = now(), version = version + 1 WHERE employee_id = $1 AND status <> 'TERMINATED' AND NOT is_system RETURNING id, display_name`, employeeID).Scan(&user, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -158,7 +158,7 @@ func terminate(ctx context.Context, tx pgx.Tx, employeeID string) (bool, error) 
 	if _, err := tx.Exec(ctx, `UPDATE iam.sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, user); err != nil {
 		return false, err
 	}
-	stuck, err := approval.Withdraw(ctx, tx, user)
+	stuck, err := approval.Withdraw(ctx, tx, user, audit.SystemUser, "Approver terminated")
 	if err != nil {
 		return false, err
 	}
@@ -166,7 +166,7 @@ func terminate(ctx context.Context, tx pgx.Tx, employeeID string) (bool, error) 
 	if len(stuck) > 0 {
 		title += fmt.Sprintf(" มีเอกสารรออนุมัติ %d ฉบับที่ไม่มีผู้แทน: %s", len(stuck), strings.Join(stuck[:min(len(stuck), 5)], ", "))
 	}
-	if err := notify.Role(ctx, tx, "SYSTEM_ADMIN", "USER_TERMINATED", title, linkEvents); err != nil {
+	if err := notify.Role(ctx, tx, "SYSTEM_ADMIN", "USER_TERMINATED", title, "/settings/approvers"); err != nil {
 		return false, err
 	}
 	return true, audit.Write(ctx, tx, audit.SystemUser, "TERMINATE", "USER", user.String(), map[string]any{"employee_id": employeeID, "without_stand_in": stuck})

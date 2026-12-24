@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { can, useMe } from '../../app/auth'
 import { Table } from '../../components/Table'
@@ -9,6 +10,7 @@ import { useAction } from '../../lib/useSave'
 
 export function AccessReviewPage() {
   const me = useMe()
+  const canOpen = can(me, 'settings', 'READ')
   const { data, error } = useQuery({ queryKey: ['access-reviews'], queryFn: () => unwrap(api.GET('/api/v1/access-reviews')) })
   const [wanted, setWanted] = useState('')
   const [text, setText] = useState('')
@@ -33,7 +35,7 @@ export function AccessReviewPage() {
           </div>
           <Table rows={rows} rowKey={(x) => x.id}
             columns={[
-              { head: 'ผู้ใช้', cell: (x) => <>{x.userName}<div className="muted">{x.employeeId}</div></> },
+              { head: 'ผู้ใช้', cell: (x) => <>{canOpen ? <Link to={`/settings/users/${x.userId}`}>{x.userName}</Link> : x.userName}<div className="muted">{x.employeeId}</div></> },
               { head: 'บทบาท', cell: (x) => <>{x.roleName}{!x.stillActive && <div><span className="tag">ถอนแล้ว</span></div>}</> },
               { head: 'ได้สิทธิ์เมื่อ', cell: (x) => (x.grantedAt ? formatDate(x.grantedAt) : '-') },
               { head: 'ใช้งานล่าสุด', cell: (x) => (x.lastSeenAt ? formatDateTime(x.lastSeenAt) : 'ไม่เคยเข้าใช้') },

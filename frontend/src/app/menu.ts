@@ -7,12 +7,10 @@ export interface MenuItem {
   resource?: string
   /** แสดงให้ผู้ที่สร้างได้แต่อ่านทั้งทะเบียนไม่ได้ด้วย หน้านั้นแสดงเฉพาะรายการของตนเอง */
   creators?: true
-  /** ข้อกำหนดใน SRS ของหน้าที่ยังไม่พัฒนา */
-  planned?: string
 }
 
 export const MENU: { group: string; items: MenuItem[] }[] = [
-  { group: 'งานของฉัน', items: [{ path: '/approvals', label: 'รออนุมัติ' }] },
+  { group: 'งานของฉัน', items: [{ path: '/approvals', label: 'รออนุมัติ' }, { path: '/notifications', label: 'การแจ้งเตือน' }, { path: '/delegations', label: 'มอบอำนาจอนุมัติ', resource: 'delegation' }] },
   {
     group: 'โครงการ',
     items: [
@@ -92,7 +90,10 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     group: 'ระบบ',
     items: [
       { path: '/integrations', label: 'การเชื่อมต่อภายนอก', resource: 'integration' },
-      { path: '/settings', label: 'ตั้งค่าและ TOA', resource: 'settings', planned: 'SRS 4.1 หมายเหตุ 9' },
+      { path: '/settings/users', label: 'ผู้ใช้และบทบาท', resource: 'settings' },
+      { path: '/settings/approvers', label: 'ผู้อนุมัติหลักและผู้แทน', resource: 'settings' },
+      { path: '/settings/toa', label: 'ตารางอนุมัติ (TOA)', resource: 'settings' },
+      { path: '/settings/parameters', label: 'พารามิเตอร์ควบคุม', resource: 'settings' },
     ],
   },
 ]

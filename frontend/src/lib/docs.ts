@@ -38,7 +38,13 @@ const PATHS: Record<string, string> = {
   ONEROUS_PROVISION: '/closing/provisions',
   PERIOD_REOPEN: '/closing/reopens',
   OPENING_BALANCE: '/opening-balances',
+  CONTROL_PARAMETER: '/settings/parameters/changes',
+  TOA_VERSION: '/settings/toa',
 }
+
+/** หน้าที่การแจ้งเตือนพาไป ไม่มีเมื่อเอกสารชนิดนั้นไม่มีหน้าของตนเอง */
+export const notificationPath = (n: { link: string | null; docType: string | null; docId: string | null }) =>
+  n.docType && n.docId && PATHS[n.docType] ? docPath(n.docType, n.docId) : n.link
 
 export const docPath = (docType: string, docId: string) => `${PATHS[docType] ?? '/approvals'}/${docId}`
 
