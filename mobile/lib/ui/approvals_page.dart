@@ -4,13 +4,17 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import 'approval_panel.dart';
 import 'format.dart';
+import 'inspection_pages.dart';
 import 'reports_page.dart';
+import 'timesheet_pages.dart';
 import 'widgets.dart';
 
 /// เอกสารที่แอปแสดงรายละเอียดได้ ชนิดอื่นต้องเปิดบนเว็บ เพราะไม่ควรอนุมัติโดยไม่เห็นเนื้อหา
 Widget? _detailPage(InboxItem i) => switch (i.docType) {
   'DAILY_REPORT' => ReportPage(reportId: i.docId),
   'SITE_PR' => RequisitionPage(id: i.docId),
+  'INSPECTION' => InspectionPage(id: i.docId),
+  'TIMESHEET' => TimesheetPage(id: i.docId),
   _ => null,
 };
 

@@ -284,6 +284,207 @@ class Receipt extends ReceiptSummary {
   final List<EvidencePhoto> photos;
 }
 
+class Wbs {
+  Wbs.fromJson(Json j) : id = j['id'] as String, code = j['code'] as String, name = j['name'] as String;
+  final String id;
+  final String code;
+  final String name;
+}
+
+/// สัญญาผู้รับเหมาช่วงที่ยังทำงานอยู่ แอปไม่อ่านยอดเงิน
+class SubconContract {
+  SubconContract.fromJson(Json j)
+    : id = j['id'] as String,
+      docNo = j['docNo'] as String,
+      projectId = j['projectId'] as String,
+      projectCode = j['projectCode'] as String,
+      vendorName = j['vendorName'] as String,
+      scope = j['scope'] as String,
+      openNcr = j['openNcr'] as bool;
+  final String id;
+  final String docNo;
+  final String projectId;
+  final String projectCode;
+  final String vendorName;
+  final String scope;
+  final bool openNcr;
+}
+
+DateTime? _time(dynamic v) => v == null ? null : DateTime.parse(v as String);
+ApprovalRoute? _route(dynamic v) => v == null ? null : ApprovalRoute.fromJson(v as Json);
+
+class InspectionSummary {
+  InspectionSummary.fromJson(Json j)
+    : id = j['id'] as String,
+      docNo = j['docNo'] as String,
+      projectId = j['projectId'] as String,
+      projectName = j['projectName'] as String,
+      purpose = j['purpose'] as String,
+      contractId = j['contractId'] as String?,
+      contractDocNo = j['contractDocNo'] as String?,
+      vendorName = j['vendorName'] as String?,
+      wbsId = j['wbsId'] as String?,
+      wbsCode = j['wbsCode'] as String?,
+      description = j['description'] as String,
+      result = j['result'] as String?,
+      status = j['status'] as String,
+      inspectedBy = j['inspectedBy'] as String?,
+      inspectedAt = _time(j['inspectedAt']);
+  final String id;
+  final String docNo;
+  final String projectId;
+  final String projectName;
+  final String purpose;
+  final String? contractId;
+  final String? contractDocNo;
+  final String? vendorName;
+  final String? wbsId;
+  final String? wbsCode;
+  final String description;
+  final String? result;
+  final String status;
+  final String? inspectedBy;
+  final DateTime? inspectedAt;
+}
+
+class Ncr {
+  Ncr.fromJson(Json j)
+    : description = j['description'] as String,
+      openedAt = DateTime.parse(j['openedAt'] as String),
+      correctiveAction = j['correctiveAction'] as String?,
+      closedBy = j['closedBy'] as String?,
+      closedAt = _time(j['closedAt']);
+  final String description;
+  final DateTime openedAt;
+  final String? correctiveAction;
+  final String? closedBy;
+  final DateTime? closedAt;
+}
+
+class Inspection extends InspectionSummary {
+  Inspection.fromJson(super.j)
+    : note = j['note'] as String,
+      version = j['version'] as int,
+      ncr = j['ncr'] == null ? null : Ncr.fromJson(j['ncr'] as Json),
+      photos = listOf(j['photos'], EvidencePhoto.fromJson),
+      actions = (j['actions'] as List).cast<String>(),
+      route = _route(j['route']),
+      super.fromJson();
+  final String note;
+  final int version;
+  final Ncr? ncr;
+  final List<EvidencePhoto> photos;
+  final List<String> actions;
+  final ApprovalRoute? route;
+}
+
+class SafetySummary {
+  SafetySummary.fromJson(Json j)
+    : id = j['id'] as String,
+      docNo = j['docNo'] as String,
+      projectName = j['projectName'] as String,
+      reportDate = j['reportDate'] as String,
+      location = j['location'] as String,
+      riskLevel = j['riskLevel'] as String,
+      finding = j['finding'] as String,
+      status = j['status'] as String,
+      photoCount = j['photoCount'] as int,
+      createdBy = j['createdBy'] as String;
+  final String id;
+  final String docNo;
+  final String projectName;
+  final String reportDate;
+  final String location;
+  final String riskLevel;
+  final String finding;
+  final String status;
+  final int photoCount;
+  final String createdBy;
+}
+
+class SafetyReport extends SafetySummary {
+  SafetyReport.fromJson(super.j)
+    : actionTaken = j['actionTaken'] as String?,
+      resolvedBy = j['resolvedBy'] as String?,
+      resolvedAt = _time(j['resolvedAt']),
+      photos = listOf(j['photos'], EvidencePhoto.fromJson),
+      canResolve = j['canResolve'] as bool,
+      super.fromJson();
+  final String? actionTaken;
+  final String? resolvedBy;
+  final DateTime? resolvedAt;
+  final List<EvidencePhoto> photos;
+  final bool canResolve;
+}
+
+/// คนงานหรือเครื่องจักรจาก HR ไม่มีอัตราค่าจ้าง (FR-6.2)
+class Worker {
+  Worker.fromJson(Json j) : id = j['id'] as String, employeeId = j['employeeId'] as String, name = j['name'] as String, isMachine = j['kind'] == 'MACHINE';
+  final String id;
+  final String employeeId;
+  final String name;
+  final bool isMachine;
+}
+
+class TimesheetSummary {
+  TimesheetSummary.fromJson(Json j)
+    : id = j['id'] as String,
+      docNo = j['docNo'] as String,
+      projectId = j['projectId'] as String,
+      projectName = j['projectName'] as String,
+      workDate = j['workDate'] as String,
+      workers = j['workers'] as int,
+      hours = j['hours'] as String,
+      cost = j['cost'] as String?,
+      status = j['status'] as String,
+      createdBy = j['createdBy'] as String;
+  final String id;
+  final String docNo;
+  final String projectId;
+  final String projectName;
+  final String workDate;
+  final int workers;
+  final String hours;
+
+  /// ยอดรวมทั้งใบ เป็น null เมื่อผู้ใช้ไม่มีสิทธิ์เห็นหรือยังไม่อนุมัติ
+  final String? cost;
+  final String status;
+  final String createdBy;
+}
+
+class TimesheetLine {
+  TimesheetLine.fromJson(Json j)
+    : workerId = j['workerId'] as String,
+      employeeId = j['employeeId'] as String,
+      workerName = j['workerName'] as String,
+      wbsId = j['wbsId'] as String,
+      wbsCode = j['wbsCode'] as String,
+      wbsName = j['wbsName'] as String,
+      hours = j['hours'] as String;
+  final String workerId;
+  final String employeeId;
+  final String workerName;
+  final String wbsId;
+  final String wbsCode;
+  final String wbsName;
+  final String hours;
+}
+
+class Timesheet extends TimesheetSummary {
+  Timesheet.fromJson(super.j)
+    : note = j['note'] as String,
+      version = j['version'] as int,
+      lines = listOf(j['lines'], TimesheetLine.fromJson),
+      canEdit = j['canEdit'] as bool,
+      route = _route(j['route']),
+      super.fromJson();
+  final String note;
+  final int version;
+  final List<TimesheetLine> lines;
+  final bool canEdit;
+  final ApprovalRoute? route;
+}
+
 class InboxItem {
   InboxItem.fromJson(Json j)
     : docId = j['docId'] as String,

@@ -8,7 +8,6 @@ import '../data/app_state.dart';
 import '../data/draft.dart';
 import '../data/models.dart';
 import '../data/pct.dart';
-import '../data/sync.dart';
 import 'format.dart';
 import 'photos.dart';
 import 'project_page.dart';
@@ -240,7 +239,7 @@ class _DraftPageState extends State<DraftPage> {
   );
 
   Widget _strip(List<DraftPhoto> photos, String? taskId, String subject) =>
-      PhotoStrip(docPath: '${SyncEngine.reportsPath}/${_draft.id}', photos: photos, subject: subject, onTake: () => _takePhotos(taskId, subject), onRemove: _removePhoto);
+      PhotoStrip(docPath: '${Draft.api}/${_draft.id}', photos: photos, subject: subject, onTake: () => _takePhotos(taskId, subject), onRemove: _removePhoto);
 }
 
 class _EntryEditor extends StatefulWidget {

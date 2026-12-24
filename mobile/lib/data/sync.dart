@@ -29,9 +29,6 @@ class SyncEngine extends ChangeNotifier {
   /// จบเมื่อรอบที่กำลังทำอยู่เสร็จ
   Future<void> get settled => _running;
 
-  static const reportsPath = '/api/v1/daily-reports';
-  static const receiptsPath = '/api/v1/goods-receipts';
-
   Future<void> run() {
     if (_busy) {
       _again = true;
@@ -66,14 +63,14 @@ class SyncEngine extends ChangeNotifier {
       notifyListeners();
       try {
         await switch (d) {
-          Draft() => _pushReport(d),
-          ReceiptDraft() => _pushReceipt(d),
+          EditableDoc() => _pushEditable(d),
+          PostedDoc() => _pushOnce(d),
         };
         _store.deleteDraft(d.id);
       } on ApiException catch (e) {
         // 5xx คือระบบขัดข้อง ให้ลองใหม่รอบหน้า นอกนั้นผู้ใช้ต้องแก้ข้อมูลก่อน
         if (e.status < 500 && !d.locked) d.state = DraftState.editing;
-        d.problem = errorText(e);
+        d.problem = d.explain(e.fields, e.message);
         _store.saveDraft(d);
       } on AppException {
         return; // ไม่มีสัญญาณหรือต้องเข้าสู่ระบบใหม่ คิวยังอยู่ครบ
@@ -91,15 +88,14 @@ class SyncEngine extends ChangeNotifier {
     if (_closed) throw const _Closed();
   }
 
-  Future<Report> _fetch(String path) async => Report.fromJson(await _api.get(path) as Json);
+  Future<_Remote> _fetch(EditableDoc d) async => _Remote(await _api.get(d.path) as Json);
 
-  Future<void> _pushReport(Draft d) async {
-    final path = '$reportsPath/${d.id}';
-    if (!await _sendContent(d, path)) return;
+  Future<void> _pushEditable(EditableDoc d) async {
+    if (!await _sendContent(d)) return;
 
     for (final id in _store.removedPhotos(d.id)) {
       try {
-        await _api.delete('$path/photos/$id');
+        await _api.delete('${d.path}/photos/$id');
       } on ApiException catch (e) {
         if (e.status != 404) rethrow;
       }
@@ -107,46 +103,44 @@ class SyncEngine extends ChangeNotifier {
       _store.forgetPhoto(id);
     }
 
-    await _sendPhotos(d.id, path);
+    await _sendPhotos(d);
 
     try {
-      await _api.post('$path/submit', {'version': d.serverVersion});
+      await _api.post('${d.path}/submit', {'version': d.serverVersion});
     } on ApiException catch (e) {
       if (e.status != 409) rethrow;
       // ตอบกลับของรอบก่อนอาจหายระหว่างทาง จึงถามสถานะจริงก่อนส่งซ้ำ
-      final now = await _fetch(path);
+      final now = await _fetch(d);
       if (!now.canEdit) return;
-      await _api.post('$path/submit', {'version': now.version});
+      await _api.post('${d.path}/submit', {'version': now.version});
     }
     _check();
   }
 
-  Future<void> _sendPhotos(String docId, String path) async {
-    final photos = _store.photos(docId, withBytes: false);
+  Future<void> _sendPhotos(LocalDoc d) async {
+    final photos = _store.photos(d.id, withBytes: false);
     var done = photos.where((p) => p.sent).length;
     for (final p in photos.where((p) => !p.sent)) {
       photoProgress = (done: done++, total: photos.length);
       notifyListeners();
       _store.markPhotoTried(p.id);
-      await _api.putPhoto('$path/photos/${p.id}', {...p.meta!, 'taskId': p.taskId}, _store.photoBytes(p.id)!);
+      await _api.putPhoto('${d.path}/photos/${p.id}', {...p.meta!, 'taskId': p.taskId}, _store.photoBytes(p.id)!);
       _check();
       _store.markPhotoSent(p.id);
     }
   }
 
-  /// ใบรับของลงบัญชีและเข้าสต็อกทันทีที่เซิร์ฟเวอร์รับ จึงแก้ไม่ได้อีกตั้งแต่เริ่มส่ง จนกว่าเซิร์ฟเวอร์จะตอบว่าไม่รับ
-  Future<void> _pushReceipt(ReceiptDraft d) async {
+  Future<void> _pushOnce(PostedDoc d) async {
     if (!d.posted) {
       d.tried = true;
       _store.saveDraft(d);
       try {
-        // เนื้อหาเปลี่ยนเมื่อกลายเป็นฉบับออฟไลน์ จึงใช้คนละ key ส่วนใบซ้ำกันด้วย id ของเอกสาร
-        await _api.post(receiptsPath, d.content(), idempotencyKey: '${d.id}-${d.offline ? 'offline' : 'online'}');
+        await _api.post(d.collection, d.content(), idempotencyKey: d.requestKey);
       } on ApiException catch (e) {
         if (e.status < 500) d.tried = false;
         rethrow;
       } on OfflineException {
-        d.offline = true;
+        d.missedSignal();
         if (!_closed) _store.saveDraft(d);
         rethrow;
       }
@@ -156,36 +150,44 @@ class SyncEngine extends ChangeNotifier {
         ..problem = null;
       _store.saveDraft(d);
     }
-    await _sendPhotos(d.id, '$receiptsPath/${d.id}');
+    await _sendPhotos(d);
   }
 
-  /// คืน false เมื่อรายงานส่งอนุมัติไปแล้วจากรอบก่อน
-  Future<bool> _sendContent(Draft d, String path) async {
+  /// คืน false เมื่อเอกสารส่งอนุมัติไปแล้วจากรอบก่อน
+  Future<bool> _sendContent(EditableDoc d) async {
     final content = d.content();
     final encoded = jsonEncode(content);
-    if (d.serverVersion != null && d.sentContent == encoded) return true;
+    if (d.onServer && d.sentContent == encoded) return true;
 
-    Report report;
+    _Remote now;
     try {
-      report = Report.fromJson(
-        await (d.serverVersion == null
-                ? _api.post(reportsPath, {'id': d.id, 'projectId': d.projectId, ...content, ...d.capture!}, idempotencyKey: d.id)
-                : _api.put(path, {...content, 'version': d.serverVersion}))
-            as Json,
-      );
+      if (d.onServer) {
+        now = _Remote(await _api.put(d.path, {...content, 'version': d.serverVersion}) as Json);
+      } else {
+        d.tried = true;
+        _store.saveDraft(d);
+        now = _Remote(await _api.post(d.collection, d.createBody(), idempotencyKey: d.id) as Json);
+      }
     } on ApiException catch (e) {
-      if (e.status != 409) rethrow;
-      report = await _fetch(path);
-      if (report.canEdit) report = Report.fromJson(await _api.put(path, {...content, 'version': report.version}) as Json);
+      if (e.status < 500) d.tried = false;
+      if (e.status != 409 || d.serverId == null) rethrow;
+      now = await _fetch(d);
+      if (now.canEdit) now = _Remote(await _api.put(d.path, {...content, 'version': now.version}) as Json);
     }
     _check();
-    if (!report.canEdit) return false;
-    d
-      ..serverVersion = report.version
-      ..sentContent = encoded;
+    if (!now.canEdit) return false;
+    d.accepted(now.id, now.version, encoded);
     _store.saveDraft(d);
     return true;
   }
+}
+
+/// ส่วนที่คิวซิงค์ต้องรู้จากเอกสารบนระบบ เหมือนกันทุกชนิด
+class _Remote {
+  _Remote(Json j) : id = j['id'] as String, version = j['version'] as int, canEdit = j['canEdit'] as bool? ?? (j['actions'] as List).contains('EDIT');
+  final String id;
+  final int version;
+  final bool canEdit;
 }
 
 class _Closed implements Exception {

@@ -7,7 +7,6 @@ import '../data/api.dart';
 import '../data/app_state.dart';
 import '../data/draft.dart';
 import '../data/qty.dart';
-import '../data/sync.dart';
 import 'format.dart';
 import 'photos.dart';
 import 'theme.dart';
@@ -138,7 +137,7 @@ class _ReceiptDraftPageState extends State<ReceiptDraftPage> {
                   const SizedBox(height: 24),
                   Text('รูปของและใบส่งของ', style: heading),
                   const SizedBox(height: 8),
-                  PhotoStrip(docPath: '${SyncEngine.receiptsPath}/${_draft.id}', photos: _photos, subject: 'รับของ ${_draft.poDocNo}', onTake: _takePhotos, onRemove: _removePhoto),
+                  PhotoStrip(docPath: '${ReceiptDraft.api}/${_draft.id}', photos: _photos, subject: 'รับของ ${_draft.poDocNo}', onTake: _takePhotos, onRemove: _removePhoto),
                   const SizedBox(height: 24),
                   _text('หมายเหตุ', _draft.note, (v) => _draft.note = v, lines: 2),
                 ],

@@ -11,6 +11,7 @@ import 'api.dart';
 import 'clock.dart';
 import 'draft.dart';
 import 'models.dart';
+import 'qty.dart';
 import 'store.dart';
 import 'sync.dart';
 
@@ -299,12 +300,19 @@ class AppState extends ChangeNotifier {
   static const timelinePath = '/api/v1/timeline';
 
   Future<Loaded<List<SiteProject>>> projects() => load(timelinePath, (j) => listOf(j, SiteProject.fromJson));
-  Future<Loaded<List<ReportSummary>>> reports() => load(SyncEngine.reportsPath, (j) => listOf(j, ReportSummary.fromJson));
+  Future<Loaded<List<ReportSummary>>> reports() => load(Draft.api, (j) => listOf(j, ReportSummary.fromJson));
 
-  static const receivablePath = '${SyncEngine.receiptsPath}/receivable-orders';
+  static const receivablePath = '${ReceiptDraft.api}/receivable-orders';
 
   Future<Loaded<List<Receivable>>> receivable() => load(receivablePath, (j) => listOf(j, Receivable.fromJson));
-  Future<Loaded<List<ReceiptSummary>>> receipts() => load(SyncEngine.receiptsPath, (j) => listOf(j, ReceiptSummary.fromJson));
+  Future<Loaded<List<ReceiptSummary>>> receipts() => load(ReceiptDraft.api, (j) => listOf(j, ReceiptSummary.fromJson));
+
+  Future<Loaded<List<InspectionSummary>>> inspections() => load(InspectionDraft.api, (j) => listOf(j, InspectionSummary.fromJson));
+  Future<Loaded<List<SafetySummary>>> safetyReports() => load(SafetyDraft.api, (j) => listOf(j, SafetySummary.fromJson));
+  Future<Loaded<List<TimesheetSummary>>> timesheets() => load(TimesheetDraft.api, (j) => listOf(j, TimesheetSummary.fromJson));
+  Future<Loaded<List<SubconContract>>> contracts() => load('/api/v1/subcontracts/billable', (j) => listOf(j, SubconContract.fromJson));
+  Future<Loaded<List<Worker>>> workers() => load('/api/v1/workers', (j) => listOf(j, Worker.fromJson));
+  Future<Loaded<List<Wbs>>> wbs(String projectId) => load('/api/v1/projects/$projectId/wbs', (j) => listOf(j, Wbs.fromJson));
 
   /// จบเมื่อเก็บข้อมูลที่ต้องใช้ตอนออฟไลน์ครบหรือสัญญาณหลุด
   Future<void> prepared = Future.value();
@@ -342,6 +350,65 @@ class AppState extends ChangeNotifier {
   void queueReceipt(ReceiptDraft d) {
     d.offline = !online;
     queueDraft(d);
+  }
+
+  /// ส่งเอกสารที่ NFR-1.1 ไม่ให้ทำออฟไลน์ คืน false เมื่อไม่มีสัญญาณ โดยฉบับร่างยังอยู่ในเครื่อง
+  ///
+  /// ถ้าสัญญาณหลุดหลังเริ่มส่ง คิวจะส่งส่วนที่เหลือต่อเอง
+  Future<bool> sendOnline(LocalDoc d) async {
+    await _refreshMe(); // online เป็นผลของคำขอล่าสุด ซึ่งอาจผ่านมานานแล้ว
+    if (!online) return false;
+    queueDraft(d);
+    return true;
+  }
+
+  // ---- ผลตรวจ จุดเสี่ยง และใบลงเวลาบนเครื่อง
+
+  InspectionDraft newInspection() => _opened(InspectionDraft(id: const Uuid().v4()));
+
+  Future<SafetyDraft> newSafety() async => _opened(SafetyDraft(id: const Uuid().v4(), capture: await clock.capture(device.clock.now()), reportDate: clock.today()));
+
+  TimesheetDraft newTimesheet() => _opened(TimesheetDraft(id: const Uuid().v4(), workDate: clock.today()));
+
+  /// ดึงผลตรวจที่ยังแก้ได้มาแก้บนเครื่อง ถ้าดึงไว้แล้วใช้ฉบับบนเครื่อง
+  InspectionDraft editInspection(Inspection i) {
+    if (_local<InspectionDraft>(i.id) case final existing?) return existing;
+    final d = _opened(
+      InspectionDraft(id: i.id, serverId: i.id, serverVersion: i.version, purpose: i.purpose)
+        ..projectId = i.projectId
+        ..projectName = i.projectName
+        ..contractId = i.contractId
+        ..contractName = [?i.contractDocNo, ?i.vendorName].join(' ')
+        ..wbsId = i.wbsId
+        ..wbsName = i.wbsCode ?? ''
+        ..description = i.description
+        ..result = i.result
+        ..note = i.note,
+    );
+    for (final p in i.photos) {
+      store.addPhoto(DraftPhoto(id: p.id, draftId: d.id, sent: true));
+    }
+    return d;
+  }
+
+  TimesheetDraft editTimesheet(Timesheet t) =>
+      _local<TimesheetDraft>(t.id) ??
+      _opened(
+        TimesheetDraft(id: t.id, serverId: t.id, serverVersion: t.version, workDate: t.workDate)
+          ..projectId = t.projectId
+          ..projectName = t.projectName
+          ..note = t.note
+          ..lines = [
+            for (final l in t.lines)
+              TimesheetDraftLine(workerId: l.workerId, workerName: l.workerName, wbsId: l.wbsId, wbsName: '${l.wbsCode} ${l.wbsName}', hours: Qty.parse(l.hours)),
+          ],
+      );
+
+  T? _local<T extends LocalDoc>(String serverId) => store.documents().whereType<T>().where((d) => d.serverId == serverId).firstOrNull;
+
+  T _opened<T extends LocalDoc>(T d) {
+    saveDraft(d);
+    return d;
   }
 
   // ---- รายงานบนเครื่อง
