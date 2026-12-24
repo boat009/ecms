@@ -17,6 +17,7 @@ import (
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
 
+	"ecms/backend/internal/platform/blob"
 	"ecms/backend/internal/platform/config"
 )
 
@@ -78,7 +79,7 @@ func TestOIDCLogin(t *testing.T) {
 	var handler http.Handler
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { handler.ServeHTTP(w, r) }))
 	t.Cleanup(srv.Close)
-	h, err := New(context.Background(), config.Config{Env: config.Development, PublicURL: srv.URL,
+	h, err := New(context.Background(), config.Config{Env: config.Development, Storage: blob.Config{Dir: t.TempDir()}, PublicURL: srv.URL,
 		OIDC: config.OIDC{Issuer: idp.URL, ClientID: "ecms", ClientSecret: "s"}}, e.db)
 	must(t, err)
 	handler = h

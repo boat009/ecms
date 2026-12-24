@@ -466,6 +466,209 @@ paths:
           description: สำเร็จ
           content: { application/json: { schema: { $ref: "#/components/schemas/BOQFile" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/timeline:
+    get:
+      tags: [schedule]
+      summary: แผนหลักของทุกโครงการในขอบเขตพร้อมความคืบหน้า
+      description: >
+        โครงการที่ปิดแล้วดูได้เมื่อระบุ projectId
+      parameters:
+        - { name: projectId, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TimelineProject" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/schedule-baselines:
+    get:
+      tags: [schedule]
+      summary: แผนหลักทุกฉบับ
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BaselineSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [schedule]
+      summary: สร้างแผนหลักหรือคำขอปรับแผนฉบับร่าง เฉพาะ PM ของโครงการ
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BaselineInput" } } }
+      responses:
+        "201":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Baseline" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/schedule-baselines/template:
+    get:
+      tags: [schedule]
+      summary: ไฟล์ Excel แม่แบบ เติมแผนที่ใช้งานอยู่ให้แล้ว
+      parameters:
+        - { name: projectId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/schedule-baselines/parse:
+    post:
+      tags: [schedule]
+      summary: อ่านไฟล์ .xlsx หรือ .csv เป็นรายการงานโดยยังไม่บันทึก
+      parameters:
+        - { name: projectId, in: query, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/octet-stream: { schema: { type: string, format: binary } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/PlanFile" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/schedule-baselines/{id}:
+    get:
+      tags: [schedule]
+      summary: รายละเอียดแผน เทียบฉบับก่อนหน้า และเส้นทางอนุมัติ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Baseline" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [schedule]
+      summary: แก้ไขแผนฉบับร่างหรือที่ถูกส่งกลับ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/BaselineInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Baseline" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/schedule-baselines/{id}/submit:
+    post:
+      tags: [schedule]
+      summary: ส่งแผนขออนุมัติตาม TOA 15A หรือ 15B
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Baseline" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/daily-reports:
+    get:
+      tags: [schedule]
+      summary: รายงานประจำวัน
+      description: >
+        ค่าเริ่มต้นคือ 30 วันล่าสุด รายงานที่ยังไม่จบแสดงเสมอ
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: projectId, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/DailyReportSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [schedule]
+      summary: รับรายงานจากแอปมือถือ
+      description: >
+        แอปสร้าง id เองขณะออฟไลน์ ตอบ 409 ALREADY_SYNCED เมื่อ id นี้ขึ้นระบบแล้ว
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/DailyReportInput" } } }
+      responses:
+        "201":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/DailyReport" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/daily-reports/{id}:
+    get:
+      tags: [schedule]
+      summary: รายละเอียดรายงานและเส้นทางอนุมัติ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/DailyReport" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [schedule]
+      summary: แก้ไขรายงานฉบับร่างหรือที่ถูกส่งกลับ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/DailyReportContent" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/DailyReport" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/daily-reports/{id}/submit:
+    post:
+      tags: [schedule]
+      summary: ส่งรายงานให้ PM อนุมัติ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/DailyReport" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/daily-reports/{id}/photos/{photoId}:
+    get:
+      tags: [schedule]
+      summary: ไฟล์รูป
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { image/*: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [schedule]
+      summary: ส่งรูปหนึ่งรูป ส่งซ้ำได้
+      description: >
+        รูป JPEG หรือ PNG ไม่เกิน 5 MB ต้องถ่ายจากกล้องในแอปและพิกัดต้องไม่ใช่พิกัดจำลอง
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { type: object, required: [meta, file], properties: { meta: { $ref: "#/components/schemas/PhotoMeta" }, file: { type: string, format: binary } } }, encoding: { meta: { contentType: application/json } } } }
+      responses:
+        "204":
+          description: สำเร็จ
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [schedule]
+      summary: ลบรูปก่อนส่งอนุมัติ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204":
+          description: สำเร็จ
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/vendors:
     get:
       tags: [vendor]
@@ -982,6 +1185,206 @@ components:
         boqQty: { $ref: "#/components/schemas/Decimal" }
         requestedQty: { $ref: "#/components/schemas/Decimal" }
         remainingQty: { $ref: "#/components/schemas/Decimal" }
+    BaselineStatus: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, ACTIVE, SUPERSEDED] }
+    DailyReportStatus: { type: string, enum: [DRAFT, PENDING_L1_APPROVAL, RETURNED, REJECTED, APPROVED] }
+    ScheduleTask:
+      type: object
+      required: [id, seq, wbsCode, name, weightPct, plannedStart, plannedFinish, isCritical, physicalPct, actualStart, actualFinish]
+      properties:
+        id: { type: string, format: uuid }
+        seq: { type: integer }
+        wbsCode: { type: string }
+        name: { type: string }
+        weightPct: { $ref: "#/components/schemas/Decimal" }
+        plannedStart: { type: string, format: date }
+        plannedFinish: { type: string, format: date }
+        isCritical: { type: boolean }
+        physicalPct: { $ref: "#/components/schemas/Decimal" }
+        actualStart: { type: [string, "null"], format: date }
+        actualFinish: { type: [string, "null"], format: date }
+    TimelineTask:
+      allOf:
+        - { $ref: "#/components/schemas/ScheduleTask" }
+        - type: object
+          required: [plannedPct, isLate]
+          properties:
+            plannedPct: { $ref: "#/components/schemas/Decimal" }
+            isLate: { type: boolean }
+    TimelineProject:
+      type: object
+      required: [id, code, name, status, pmId, pm, startDate, endDate, deliveryDate, baselineId, revision, plannedStart, plannedFinish, plannedPct, physicalPct, lateTasks, tasks]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [DRAFT, READY_TO_ASSIGN, ACTIVE, ON_HOLD, CLOSED] }
+        pmId: { type: [string, "null"], format: uuid }
+        pm: { type: [string, "null"] }
+        startDate: { type: [string, "null"], format: date }
+        endDate: { type: [string, "null"], format: date }
+        deliveryDate: { type: [string, "null"], format: date }
+        baselineId: { type: [string, "null"], format: uuid }
+        revision: { type: [integer, "null"] }
+        plannedStart: { type: [string, "null"], format: date }
+        plannedFinish: { type: [string, "null"], format: date }
+        plannedPct: { $ref: "#/components/schemas/Decimal" }
+        physicalPct: { $ref: "#/components/schemas/Decimal" }
+        lateTasks: { type: integer }
+        tasks: { type: array, items: { $ref: "#/components/schemas/TimelineTask" } }
+    BaselineSummary:
+      type: object
+      required: [id, docNo, projectId, projectCode, projectName, revision, reason, taskCount, plannedStart, plannedFinish, deliveryDate, affectsDelivery, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        revision: { type: integer }
+        reason: { type: string }
+        taskCount: { type: integer }
+        plannedStart: { type: [string, "null"], format: date }
+        plannedFinish: { type: [string, "null"], format: date }
+        deliveryDate: { type: [string, "null"], format: date }
+        affectsDelivery: { type: boolean }
+        status: { $ref: "#/components/schemas/BaselineStatus" }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    BaselineTask:
+      allOf:
+        - { $ref: "#/components/schemas/ScheduleTask" }
+        - type: object
+          required: [predecessors, previousStart, previousFinish]
+          properties:
+            predecessors: { type: string }
+            previousStart: { type: [string, "null"], format: date }
+            previousFinish: { type: [string, "null"], format: date }
+    Baseline:
+      allOf:
+        - { $ref: "#/components/schemas/BaselineSummary" }
+        - type: object
+          required: [version, canEdit, previousRevision, previousPlannedFinish, tasks, removedTasks, route]
+          properties:
+            version: { type: integer }
+            canEdit: { type: boolean }
+            previousRevision: { type: [integer, "null"] }
+            previousPlannedFinish: { type: [string, "null"], format: date }
+            tasks: { type: array, items: { $ref: "#/components/schemas/BaselineTask" } }
+            removedTasks: { type: array, items: { type: object, required: [wbsCode, name], properties: { wbsCode: { type: string }, name: { type: string } } } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    PlanTask:
+      type: object
+      required: [id, wbsCode, name, weightPct, plannedStart, plannedFinish, predecessors]
+      properties:
+        id: { type: [string, "null"], format: uuid, description: ว่างเมื่อเป็นงานใหม่ งานเดิมต้องส่ง id เพื่อให้ความคืบหน้าติดไปกับแผน }
+        wbsCode: { type: string }
+        name: { type: string }
+        weightPct: { $ref: "#/components/schemas/Decimal" }
+        plannedStart: { type: string, format: date }
+        plannedFinish: { type: string, format: date }
+        predecessors: { type: string, examples: ["3, 5SS+2"] }
+    BaselineInput:
+      type: object
+      required: [projectId, reason, tasks]
+      properties:
+        projectId: { type: string, format: uuid }
+        reason: { type: string }
+        tasks: { type: array, items: { $ref: "#/components/schemas/PlanTask" } }
+    PlanFile:
+      type: object
+      required: [tasks, errors]
+      properties:
+        tasks: { type: array, items: { $ref: "#/components/schemas/PlanTask" } }
+        errors: { type: array, items: { $ref: "#/components/schemas/BOQFileError" } }
+    DailyReportSummary:
+      type: object
+      required: [id, docNo, projectId, projectCode, projectName, reportDate, taskCount, photoCount, delayedSync, clockSuspect, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        reportDate: { type: string, format: date }
+        taskCount: { type: integer }
+        photoCount: { type: integer }
+        delayedSync: { type: boolean }
+        clockSuspect: { type: boolean }
+        status: { $ref: "#/components/schemas/DailyReportStatus" }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    DailyReportEntry:
+      type: object
+      required: [taskId, wbsCode, name, previousPct, newPct, reason]
+      properties:
+        taskId: { type: string, format: uuid }
+        wbsCode: { type: string }
+        name: { type: string }
+        previousPct: { $ref: "#/components/schemas/Decimal" }
+        newPct: { $ref: "#/components/schemas/Decimal" }
+        reason: { type: [string, "null"] }
+    DailyReportPhoto:
+      type: object
+      required: [id, taskId, latitude, longitude, deviceCapturedAt, serverSyncedAt, delayedSync, clockSuspect]
+      properties:
+        id: { type: string, format: uuid }
+        taskId: { type: [string, "null"], format: uuid }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        deviceCapturedAt: { type: string, format: date-time }
+        serverSyncedAt: { type: string, format: date-time }
+        delayedSync: { type: boolean }
+        clockSuspect: { type: boolean }
+    DailyReport:
+      allOf:
+        - { $ref: "#/components/schemas/DailyReportSummary" }
+        - type: object
+          required: [weather, manpower, obstacles, note, deviceCapturedAt, serverSyncedAt, version, canEdit, entries, photos, route]
+          properties:
+            weather: { type: [string, "null"] }
+            manpower: { type: [integer, "null"] }
+            obstacles: { type: [string, "null"] }
+            note: { type: [string, "null"] }
+            deviceCapturedAt: { type: [string, "null"], format: date-time }
+            serverSyncedAt: { type: string, format: date-time }
+            version: { type: integer }
+            canEdit: { type: boolean }
+            entries: { type: array, items: { $ref: "#/components/schemas/DailyReportEntry" } }
+            photos: { type: array, items: { $ref: "#/components/schemas/DailyReportPhoto" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    DailyReportContent:
+      type: object
+      required: [reportDate, entries]
+      properties:
+        reportDate: { type: string, format: date }
+        weather: { type: string }
+        manpower: { type: [integer, "null"] }
+        obstacles: { type: string }
+        note: { type: string }
+        entries: { type: array, items: { type: object, required: [taskId, newPct], properties: { taskId: { type: string, format: uuid }, newPct: { $ref: "#/components/schemas/Decimal" }, reason: { type: string } } } }
+    Capture:
+      type: object
+      required: [deviceCapturedAt, monotonicElapsedMs, lastServerOffsetMs]
+      properties:
+        deviceCapturedAt: { type: string, format: date-time }
+        monotonicElapsedMs: { type: integer, format: int64, description: เวลาที่ผ่านไปนับจากซิงค์ล่าสุด วัดด้วยนาฬิกาที่ผู้ใช้ตั้งไม่ได้ }
+        lastServerOffsetMs: { type: integer, format: int64, description: เวลาเซิร์ฟเวอร์ลบเวลาเครื่องตอนซิงค์ล่าสุด }
+    DailyReportInput:
+      allOf:
+        - { $ref: "#/components/schemas/DailyReportContent" }
+        - { $ref: "#/components/schemas/Capture" }
+        - { type: object, required: [id, projectId], properties: { id: { type: string, format: uuid }, projectId: { type: string, format: uuid } } }
+    PhotoMeta:
+      allOf:
+        - { $ref: "#/components/schemas/Capture" }
+        - type: object
+          required: [source, mockLocation]
+          properties:
+            taskId: { type: [string, "null"], format: uuid }
+            source: { type: string, enum: [IN_APP_CAMERA] }
+            mockLocation: { type: boolean }
+            latitude: { type: [number, "null"] }
+            longitude: { type: [number, "null"] }
     VendorStatus: { type: string, enum: [REQUESTED, DRAFT, PENDING_APPROVAL, RETURNED, ACTIVE, ON_HOLD_BANK, REJECTED, INACTIVE] }
     VendorType: { type: string, enum: [SUPPLIER, SUBCONTRACTOR, BOTH] }
     VendorSummary:
