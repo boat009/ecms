@@ -35,7 +35,7 @@ func startMobileSession(r *http.Request, tx pgx.Tx, userID uuid.UUID, mfa bool) 
 		hashToken(m.Token), hashToken(m.UnlockKey), userID, mfa, sessionLifetime).Scan(&m.ExpiresAt); err != nil {
 		return m, err
 	}
-	return m, audit.Write(r.Context(), tx, userID, "LOGIN", "user", userID.String(), map[string]any{"mfa": mfa, "client": "MOBILE"})
+	return m, audit.Write(r.Context(), tx, userID, "LOGIN", "USER", userID.String(), map[string]any{"mfa": mfa, "client": "MOBILE"})
 }
 
 // issueMobileCode ออกรหัสใช้ครั้งเดียวให้เบราว์เซอร์พากลับไปที่แอป token จริงจึงไม่ผ่าน URL

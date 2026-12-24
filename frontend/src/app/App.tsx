@@ -5,6 +5,8 @@ import { AdjustmentFormPage } from '../features/adjustments/AdjustmentFormPage'
 import { AdjustmentListPage } from '../features/adjustments/AdjustmentListPage'
 import { AdjustmentPage } from '../features/adjustments/AdjustmentPage'
 import { ApprovalsPage } from '../features/approvals/ApprovalsPage'
+import { AuditLogPage } from '../features/audit/AuditLogPage'
+import { SodPage } from '../features/audit/SodPage'
 import { BankExportListPage } from '../features/bankExports/BankExportListPage'
 import { BankExportPage } from '../features/bankExports/BankExportPage'
 import { BoqFormPage } from '../features/boq/BoqFormPage'
@@ -39,6 +41,8 @@ import { RentalRatePage } from '../features/equipment/RentalRatePage'
 import { AccountsPage } from '../features/gl/AccountsPage'
 import { BatchListPage } from '../features/gl/BatchListPage'
 import { BatchPage } from '../features/gl/BatchPage'
+import { HomePage } from '../features/home/HomePage'
+import { MyDocumentsPage } from '../features/home/MyDocumentsPage'
 import { HQBudgetFormPage } from '../features/hqBudgets/HQBudgetFormPage'
 import { HQBudgetListPage } from '../features/hqBudgets/HQBudgetListPage'
 import { HQBudgetPage } from '../features/hqBudgets/HQBudgetPage'
@@ -149,7 +153,8 @@ export function App() {
     <MeContext value={me.data}>
       <Routes>
         <Route element={<Shell />}>
-          <Route index element={<Navigate to="/approvals" replace />} />
+          <Route index element={<HomePage />} />
+          <Route path="my-documents" element={<MyDocumentsPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="delegations" element={<DelegationsPage />} />
@@ -381,6 +386,8 @@ export function App() {
             <Route path=":code" element={<ReportViewPage />} />
           </Route>
           <Route path="control-exceptions" element={<ExceptionListPage />} />
+          <Route path="audit-log" element={<AuditLogPage />} />
+          <Route path="sod-rules" element={<SodPage />} />
           <Route path="access-reviews" element={<AccessReviewPage />} />
           <Route path="integrations" element={<IntegrationsPage />} />
           <Route path="settings">

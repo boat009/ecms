@@ -23,12 +23,12 @@ export function Shell() {
     <div className="shell">
       <a className="skip" href="#main">ข้ามไปเนื้อหา</a>
       <nav ref={nav} aria-label="เมนูหลัก" className={open ? 'open' : ''} onClick={() => setOpen(false)}>
-        <strong className="brand">ECMS</strong>
+        <Link className="brand" to="/">ECMS</Link>
         {menuFor(me).map((g) => (
           <section key={g.group}>
             <h2>{g.group}</h2>
             {g.items.map((i) => (
-              <NavLink key={i.path} to={i.path}>
+              <NavLink key={i.path} to={i.path} end={i.path === '/'}>
                 {i.label}
                 {i.path === '/approvals' && !!inbox.data?.length && <span className="count">{inbox.data.length}</span>}
                 {i.path === '/notifications' && !!notices.data?.unread && <span className="count">{notices.data.unread}</span>}

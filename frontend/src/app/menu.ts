@@ -10,7 +10,13 @@ export interface MenuItem {
 }
 
 export const MENU: { group: string; items: MenuItem[] }[] = [
-  { group: 'งานของฉัน', items: [{ path: '/approvals', label: 'รออนุมัติ' }, { path: '/notifications', label: 'การแจ้งเตือน' }, { path: '/delegations', label: 'มอบอำนาจอนุมัติ', resource: 'delegation' }] },
+  { group: 'งานของฉัน', items: [
+    { path: '/', label: 'หน้าหลัก' },
+    { path: '/approvals', label: 'รออนุมัติ' },
+    { path: '/my-documents', label: 'เอกสารของฉัน' },
+    { path: '/notifications', label: 'การแจ้งเตือน' },
+    { path: '/delegations', label: 'มอบอำนาจอนุมัติ', resource: 'delegation' },
+  ] },
   {
     group: 'โครงการ',
     items: [
@@ -83,6 +89,8 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     items: [
       { path: '/reports', label: 'รายงาน', resource: 'report' },
       { path: '/control-exceptions', label: 'รายการผิดปกติ', resource: 'control_exception' },
+      { path: '/audit-log', label: 'Audit Log', resource: 'audit_log' },
+      { path: '/sod-rules', label: 'กฎแบ่งแยกหน้าที่ (SoD)', resource: 'sod' },
       { path: '/access-reviews', label: 'ทบทวนสิทธิ์ผู้ใช้', resource: 'access_review' },
     ],
   },

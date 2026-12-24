@@ -47,6 +47,7 @@ tags:
   - name: integration
   - name: report
   - name: oversight
+  - name: home
   - name: settings
   - name: delegation
   - name: notification
@@ -3428,6 +3429,66 @@ paths:
       responses:
         "204": { description: บันทึกแล้ว }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/audit-log:
+    get:
+      tags: [oversight]
+      summary: Audit Log เรียงจากล่าสุด หน้าละ 50 รายการ
+      description: System Admin เห็นเฉพาะรายการเกี่ยวกับผู้ใช้และการตั้งค่า
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, description: รวมวันนี้ด้วย, schema: { type: string, format: date } }
+        - { name: action, in: query, schema: { type: string } }
+        - { name: entityType, in: query, schema: { type: string } }
+        - { name: q, in: query, description: ชื่อผู้ทำรายการ เลขที่เอกสาร หรือรหัสคำขอ, schema: { type: string } }
+        - { name: before, in: query, description: ค่า next ของหน้าก่อน, schema: { type: integer } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/AuditPage" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/audit-log/status:
+    get:
+      tags: [oversight]
+      summary: ผลตรวจ Hash Chain และสำเนา WORM ล่าสุด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/AuditStatus" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/audit-log/verify:
+    post:
+      tags: [oversight]
+      summary: สั่งตรวจ Hash Chain และส่งสำเนาทันที
+      responses:
+        "202": { description: รับคำสั่งแล้ว ดูผลจาก status }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/sod-counts:
+    get:
+      tags: [oversight]
+      summary: จำนวนครั้งที่กฎแบ่งแยกหน้าที่ทำงานใน 90 วันล่าสุด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SoDCount" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/home:
+    get:
+      tags: [home]
+      summary: ตัวเลขสำคัญตามบทบาทและโครงการที่กำลังดำเนินอยู่
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Home" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/my-documents:
+    get:
+      tags: [home]
+      summary: เอกสารที่ผู้ใช้สร้างเอง งานที่ต้องทำต่ออยู่บนสุด ไม่เกิน 300 รายการ
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/MyDocument" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/settings/parameters:
     get:
       tags: [settings]
@@ -6704,6 +6765,97 @@ components:
         reviewedBy: { type: [string, 'null'] }
         reviewedAt: { type: [string, 'null'], format: date-time }
         isSelf: { type: boolean }
+    AuditEntry:
+      type: object
+      required: [seq, occurredAt, actor, action, entityType, entityId, docNo, detail, requestId, prevHash, hash]
+      properties:
+        seq: { type: integer }
+        occurredAt: { type: string, format: date-time }
+        actor: { type: string }
+        action: { type: string }
+        entityType: { type: string }
+        entityId: { type: string }
+        docNo: { type: [string, 'null'] }
+        detail: { type: object, additionalProperties: true }
+        requestId: { type: [string, 'null'] }
+        prevHash: { type: string }
+        hash: { type: string }
+    AuditPage:
+      type: object
+      required: [entries, names, next]
+      properties:
+        entries: { type: array, items: { $ref: "#/components/schemas/AuditEntry" } }
+        names: { type: object, description: ชื่อผู้ใช้ของ id ที่อยู่ใน detail, additionalProperties: { type: string } }
+        next: { type: [integer, 'null'] }
+    AuditStatus:
+      type: object
+      required: [entries, checkedAt, problem, brokenSeq, copiedTo, copiedAt, checking, filters]
+      properties:
+        entries: { type: integer }
+        checkedAt: { type: [string, 'null'], format: date-time }
+        problem: { type: [string, 'null'], enum: [CHAIN_BROKEN, COPY_MISMATCH, COPY_FAILED, null] }
+        brokenSeq: { type: [integer, 'null'] }
+        copiedTo: { type: integer, description: รายการล่าสุดที่มีสำเนา WORM }
+        copiedAt: { type: [string, 'null'], format: date-time }
+        checking: { type: boolean, description: มีคำสั่งตรวจที่ยังไม่เสร็จ }
+        filters:
+          type: object
+          required: [actions, entityTypes]
+          properties:
+            actions: { type: array, items: { type: string } }
+            entityTypes: { type: array, items: { type: string } }
+    SoDCount:
+      type: object
+      required: [rule, denied, exceptions, lastAt]
+      properties:
+        rule: { type: string, description: เช่น SOD-02 }
+        denied: { type: integer }
+        exceptions: { type: integer }
+        lastAt: { type: [string, 'null'], format: date-time }
+    Home:
+      type: object
+      required: [cards, projects]
+      properties:
+        cards:
+          type: array
+          items:
+            type: object
+            required: [code, value]
+            properties:
+              code: { $ref: "#/components/schemas/HomeCard" }
+              value: { $ref: "#/components/schemas/NullableDecimal" }
+        projects:
+          type: array
+          items:
+            type: object
+            required: [id, code, name, status, pm, deliveryDate, usedPct, remaining]
+            properties:
+              id: { type: string, format: uuid }
+              code: { type: string }
+              name: { type: string }
+              status: { type: string, enum: [ACTIVE, ON_HOLD] }
+              pm: { type: [string, 'null'] }
+              deliveryDate: { type: [string, 'null'], format: date }
+              usedPct: { type: [string, 'null'] }
+              remaining: { type: [string, 'null'] }
+    HomeCard:
+      type: string
+      enum: [PROJECTS_ACTIVE, BUDGET_NEAR_LIMIT, LOSS_PROJECTS, MARGIN_PCT, REVENUE, EAC_DUE, BOQ_OPEN, VO_WITH_CLIENT, IPC_PENDING, PR_TO_ORDER, PO_LATE, VENDOR_REQUESTS, GR_EXCEPTIONS, LOW_STOCK, MR_TO_SHIP, IN_TRANSIT, INSPECTIONS_OPEN, NCR_OPEN, DAILY_REPORTS, TIMESHEETS, SAFETY_OPEN, PETTY_CASH, AP_ON_HOLD, PAYMENTS_TO_SEND, AR_OVERDUE, EXCEPTIONS_OPEN, DENIED_WEEK, ACCESS_TO_REVIEW, USERS_ACTIVE, SETTINGS_PENDING, INTEGRATION_FAILED]
+    MyDocument:
+      type: object
+      required: [type, id, docNo, title, project, status, stage, createdAt, waitingOn, since, note]
+      properties:
+        type: { type: string }
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        title: { type: string }
+        project: { type: [string, 'null'] }
+        status: { type: string }
+        stage: { type: string, enum: [TODO, WAITING, DONE], description: งานอยู่ที่ผู้สร้าง อยู่ที่คนอื่น หรือจบแล้ว }
+        createdAt: { type: string, format: date-time }
+        waitingOn: { type: array, items: { type: string } }
+        since: { type: [string, 'null'], format: date-time }
+        note: { type: [string, 'null'], description: เหตุผลที่ถูกส่งกลับ }
     ParameterValue:
       description: >
         INTEGER เป็นจำนวนเต็ม DECIMAL เป็นตัวเลข CHOICE เป็นรหัส SLA_HOURS เป็น {ชนิดเอกสาร: [ชั่วโมงเตือน, ชั่วโมงส่งต่อ]} ECL_RATES เป็น {ช่วงอายุหนี้: ร้อยละ}

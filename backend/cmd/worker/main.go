@@ -48,6 +48,13 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := cfg.CheckAuditStore(); err != nil {
+		return err
+	}
+	copies, err := blob.OpenArchive(cfg.AuditStore, oversight.AuditKeepYears)
+	if err != nil {
+		return fmt.Errorf("audit copies: %w", err)
+	}
 	d, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
@@ -119,15 +126,13 @@ func run(ctx context.Context) error {
 	w.Handle(integration.JobHR, func(ctx context.Context, _ []byte) error { return feeds.Pull(ctx) })
 	watch := oversight.NewService(d)
 	w.Handle(oversight.JobQuarter, func(ctx context.Context, _ []byte) error { return watch.OpenQuarter(ctx) })
-	w.Handle("audit.verify", func(ctx context.Context, _ []byte) error {
-		var broken *int64
-		if err := d.Pool.QueryRow(ctx, `SELECT core.verify_audit_chain()`).Scan(&broken); err != nil {
-			return err
+	w.Handle(oversight.JobAudit, func(ctx context.Context, _ []byte) error { return watch.CheckAudit(ctx, copies) })
+	w.Handle(oversight.JobPhotos, func(ctx context.Context, _ []byte) error {
+		n, err := watch.PurgePhotos(ctx, files)
+		if n > 0 {
+			slog.Info("expired photos deleted", "count", n)
 		}
-		if broken != nil {
-			return fmt.Errorf("audit chain is broken at seq %d", *broken)
-		}
-		return nil
+		return err
 	})
 
 	slog.Info("worker started", "env", cfg.Env)
@@ -182,6 +187,9 @@ func schedule(ctx context.Context, d *db.DB, now time.Time) error {
 		if err := jobs.Enqueue(ctx, tx, oversight.JobQuarter, oversight.QuarterKey(now), nil); err != nil {
 			return err
 		}
-		return jobs.Enqueue(ctx, tx, "audit.verify", "audit.verify:"+now.Format(time.DateOnly), nil)
+		if err := jobs.Enqueue(ctx, tx, oversight.JobPhotos, oversight.JobPhotos+":"+now.In(db.Bangkok).Format(time.DateOnly), nil); err != nil {
+			return err
+		}
+		return jobs.Enqueue(ctx, tx, oversight.JobAudit, oversight.JobAudit+":"+now.Format(time.DateOnly), nil)
 	})
 }
