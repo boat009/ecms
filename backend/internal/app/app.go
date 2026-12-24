@@ -21,6 +21,7 @@ import (
 	"ecms/backend/internal/project"
 	"ecms/backend/internal/reporting"
 	"ecms/backend/internal/schedule"
+	"ecms/backend/internal/settings"
 	"ecms/backend/internal/site"
 	"ecms/backend/internal/subcon"
 )
@@ -44,6 +45,7 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	feeds := integration.NewService(d, cfg.DataKeys, cfg.External)
 	reports := reporting.NewService(d)
 	watch := oversight.NewService(d)
+	admin := settings.NewService(d, approvals)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -403,6 +405,32 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	mux.Handle("POST /api/v1/control-exceptions/{id}/review", authn.RequirePermission("control_exception", "UPDATE", watch.ReviewException))
 	mux.Handle("GET /api/v1/access-reviews", authn.RequirePermission("access_review", "READ", watch.ListReviews))
 	mux.Handle("POST /api/v1/access-reviews/{id}/decide", authn.RequirePermission("access_review", "UPDATE", watch.Decide))
+
+	mux.Handle("GET /api/v1/settings/parameters", authn.RequirePermission("settings", "READ", admin.ListParameters))
+	mux.Handle("GET /api/v1/settings/parameter-changes", authn.RequirePermission("settings", "READ", admin.ListParameterChanges))
+	mux.Handle("POST /api/v1/settings/parameter-changes", authn.RequirePermission("settings", "UPDATE", admin.ProposeParameter))
+	mux.Handle("GET /api/v1/settings/parameter-changes/{id}", authn.RequirePermission("settings", "READ", admin.GetParameterChange))
+	mux.Handle("GET /api/v1/settings/toa-versions", authn.RequirePermission("settings", "READ", admin.ListToaVersions))
+	mux.Handle("POST /api/v1/settings/toa-versions", authn.RequirePermission("settings", "CREATE", admin.CreateToaVersion))
+	mux.Handle("GET /api/v1/settings/toa-versions/{id}", authn.RequirePermission("settings", "READ", admin.GetToaVersion))
+	mux.Handle("PUT /api/v1/settings/toa-versions/{id}", authn.RequirePermission("settings", "UPDATE", admin.UpdateToaVersion))
+	mux.Handle("POST /api/v1/settings/toa-versions/{id}/submit", authn.RequirePermission("settings", "UPDATE", admin.SubmitToaVersion))
+	mux.Handle("POST /api/v1/settings/toa-versions/{id}/cancel", authn.RequirePermission("settings", "UPDATE", admin.CancelToaVersion))
+	mux.Handle("GET /api/v1/settings/roles", authn.RequirePermission("settings", "READ", admin.ListRoles))
+	mux.Handle("GET /api/v1/settings/users", authn.RequirePermission("settings", "READ", admin.ListUsers))
+	mux.Handle("POST /api/v1/settings/users", authn.RequirePermission("settings", "CREATE", admin.CreateUser))
+	mux.Handle("GET /api/v1/settings/users/{id}", authn.RequirePermission("settings", "READ", admin.GetUser))
+	mux.Handle("PUT /api/v1/settings/users/{id}", authn.RequirePermission("settings", "UPDATE", admin.UpdateUser))
+	mux.Handle("PUT /api/v1/settings/users/{id}/roles", authn.RequirePermission("settings", "UPDATE", admin.SetUserRoles))
+	mux.Handle("PUT /api/v1/settings/users/{id}/status", authn.RequirePermission("settings", "UPDATE", admin.SetUserStatus))
+	mux.Handle("GET /api/v1/settings/approvers", authn.RequirePermission("settings", "READ", admin.ListApprovers))
+	mux.Handle("PUT /api/v1/settings/approvers/{role}", authn.RequirePermission("settings", "UPDATE", admin.SetApprovers))
+	mux.Handle("GET /api/v1/delegations", authn.RequirePermission("delegation", "READ", admin.ListDelegations))
+	mux.Handle("GET /api/v1/delegations/options", authn.RequirePermission("delegation", "CREATE", admin.DelegationOptions))
+	mux.Handle("POST /api/v1/delegations", authn.RequirePermission("delegation", "CREATE", admin.CreateDelegation))
+	mux.Handle("POST /api/v1/delegations/{id}/revoke", authn.RequirePermission("delegation", "READ", admin.RevokeDelegation))
+	mux.Handle("GET /api/v1/notifications", authn.Require(admin.ListNotifications))
+	mux.Handle("POST /api/v1/notifications/read", authn.Require(admin.ReadNotifications))
 
 	// กัน CSRF ด้วย Sec-Fetch-Site / Origin คู่กับ cookie แบบ SameSite=Lax
 	return httpx.Middleware(http.NewCrossOriginProtection().Handler(mux)), nil

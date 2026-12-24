@@ -144,6 +144,7 @@ func (s *Service) OpenQuarter(ctx context.Context) error {
 type AccessReview struct {
 	ID          uuid.UUID  `json:"id"`
 	Quarter     string     `json:"quarter"`
+	UserID      uuid.UUID  `json:"userId"`
 	EmployeeID  *string    `json:"employeeId"`
 	UserName    string     `json:"userName"`
 	RoleCode    string     `json:"roleCode"`
@@ -162,7 +163,7 @@ func (s *Service) ListReviews(w http.ResponseWriter, r *http.Request) error {
 	var out []AccessReview
 	if err := s.db.InTx(ctx, u.Scope, func(tx pgx.Tx) (err error) {
 		out, err = db.List[AccessReview](ctx, tx, `
-			SELECT a.id, a.quarter, u.employee_id, u.display_name, a.role_code, r.name_th, ur.granted_at, ur.user_id IS NOT NULL AND u.status = 'ACTIVE',
+			SELECT a.id, a.quarter, u.id, u.employee_id, u.display_name, a.role_code, r.name_th, ur.granted_at, ur.user_id IS NOT NULL AND u.status = 'ACTIVE',
 			  (SELECT max(last_seen_at) FROM iam.sessions s WHERE s.user_id = u.id), a.decision, v.display_name, a.reviewed_at, a.user_id = $1
 			FROM iam.access_reviews a JOIN iam.users u ON u.id = a.user_id JOIN iam.roles r ON r.code = a.role_code LEFT JOIN iam.user_roles ur ON ur.user_id = a.user_id AND ur.role_code = a.role_code
 			LEFT JOIN iam.users v ON v.id = a.reviewed_by

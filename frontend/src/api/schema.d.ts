@@ -11004,6 +11004,939 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/parameters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** พารามิเตอร์ควบคุมและคำขอแก้ไขที่รออนุมัติ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ControlParameter"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/parameter-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ประวัติคำขอแก้พารามิเตอร์ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ParameterChange"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * เสนอค่าใหม่และส่งให้ MD อนุมัติทันที
+         * @description ค่าเดิมยังใช้อยู่จนกว่า MD จะอนุมัติ แต่ละพารามิเตอร์มีคำขอที่รออนุมัติได้ครั้งละหนึ่งรายการ
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ParameterChangeInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ParameterChangeDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/parameter-changes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดคำขอแก้พารามิเตอร์ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ParameterChangeDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/toa-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ตาราง TOA ทุกเวอร์ชัน */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ToaVersion"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * สร้างฉบับร่างจากตารางที่ใช้อยู่
+         * @description มีฉบับที่ยังไม่จบได้ครั้งละหนึ่งฉบับ
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ToaVersionDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/toa-versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดตาราง TOA พร้อมฉบับที่ใช้เทียบ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ToaVersionDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ToaVersionInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ToaVersionDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/toa-versions/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งตาราง TOA ให้ MD อนุมัติ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ToaVersionDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/toa-versions/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ToaVersionDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** บทบาทและสิทธิ์ของแต่ละบทบาท */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleInfo"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ผู้ใช้ทั้งหมด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserAccount"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** เพิ่มผู้ใช้ */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UserAccountInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserAccount"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดผู้ใช้ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserAccount"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /**
+         * แก้ข้อมูลผู้ใช้
+         * @description เปลี่ยนบัญชี SSO แล้วผู้ใช้ต้องเข้าสู่ระบบใหม่ และผู้ตรวจสอบภายในได้รับแจ้ง
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UserAccountInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserAccount"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/users/{id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** กำหนดบทบาททั้งชุดของผู้ใช้ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        roles: string[];
+                    } & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserAccount"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/users/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * ระงับหรือเปิดใช้บัญชี
+         * @description ระงับแล้วผู้ใช้ออกจากระบบทันที เอกสารที่รออยู่ย้ายไปหาผู้แทนหรือผู้อนุมัติขั้นถัดไป
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ACTIVE" | "SUSPENDED";
+                        reason: string;
+                    } & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserAccount"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/approvers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ผู้อนุมัติหลักและผู้แทนของแต่ละบทบาท */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApproverRole"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/approvers/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** ตั้งผู้อนุมัติหลักและผู้แทน */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    role: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApproverRoleInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApproverRole"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** การมอบอำนาจที่เกี่ยวข้องกับผู้ใช้ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Delegation"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * มอบอำนาจอนุมัติชั่วคราว
+         * @description ผู้รับต้องอยู่สายงานเดียวกันและมีระดับไม่ต่ำกว่า และมอบต่อไม่ได้ (SRS 6.2 ข้อ 4)
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DelegationInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delegations/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** บทบาทที่มอบได้และผู้ที่รับได้ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DelegationOption"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delegations/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** เพิกถอนการมอบอำนาจ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description บันทึกแล้ว */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** การแจ้งเตือนล่าสุดของผู้ใช้ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            unread: number;
+                            items: components["schemas"]["Notification"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ทำเครื่องหมายว่าอ่านแล้ว */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description รายการว่างคือทั้งหมด */
+                        ids: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description บันทึกแล้ว */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/hr/events": {
         parameters: {
             query?: never;
@@ -14030,6 +14963,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             quarter: string;
+            /** Format: uuid */
+            userId: string;
             employeeId: string | null;
             userName: string;
             roleCode: string;
@@ -14045,6 +14980,221 @@ export interface components {
             /** Format: date-time */
             reviewedAt: string | null;
             isSelf: boolean;
+        };
+        /** @description INTEGER เป็นจำนวนเต็ม DECIMAL เป็นตัวเลข CHOICE เป็นรหัส SLA_HOURS เป็น {ชนิดเอกสาร: [ชั่วโมงเตือน, ชั่วโมงส่งต่อ]} ECL_RATES เป็น {ช่วงอายุหนี้: ร้อยละ} */
+        ParameterValue: string | number | {
+            [key: string]: number | string | number[];
+        };
+        ControlParameter: {
+            key: string;
+            name: string;
+            /** @enum {string} */
+            kind: "INTEGER" | "DECIMAL" | "CHOICE" | "SLA_HOURS" | "ECL_RATES";
+            options: string[];
+            value: components["schemas"]["ParameterValue"];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy: string | null;
+            approvedBy: string | null;
+            /** Format: uuid */
+            pendingId: string | null;
+            pendingNo: string | null;
+            pendingFrom: string | null;
+        };
+        ParameterChangeInput: {
+            key: string;
+            value: components["schemas"]["ParameterValue"];
+            reason: string;
+        };
+        ParameterChange: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            key: string;
+            name: string;
+            /** @enum {string} */
+            kind: "INTEGER" | "DECIMAL" | "CHOICE" | "SLA_HOURS" | "ECL_RATES";
+            oldValue: components["schemas"]["ParameterValue"];
+            newValue: components["schemas"]["ParameterValue"];
+            reason: string;
+            /** @enum {string} */
+            status: "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ParameterChangeDetail: components["schemas"]["ParameterChange"] & {
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        ToaRole: {
+            role: string;
+            /** @description PM ของโครงการปลายทาง */
+            destination: boolean;
+        };
+        ToaBand: {
+            code: string;
+            /** @description ค่าว่างคือไม่จำกัดวงเงิน */
+            upTo: components["schemas"]["Decimal"] | null;
+            /** @description ผู้อนุมัติในขั้นเดียวกันอนุมัติพร้อมกัน */
+            steps: components["schemas"]["ToaRole"][][];
+        };
+        ToaGroup: {
+            docType: string;
+            variant: string;
+            description: string;
+            locked: boolean;
+            bands: components["schemas"]["ToaBand"][];
+        };
+        ToaVersionInput: {
+            name: string;
+            reason: string;
+            groups: components["schemas"]["ToaGroup"][];
+        };
+        ToaVersion: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            name: string;
+            reason: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "CANCELLED" | "ACTIVE" | "RETIRED";
+            /** Format: date */
+            effectiveFrom: string | null;
+            createdBy: string;
+            approvedBy: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+            baseNo: string | null;
+        };
+        ToaVersionDetail: components["schemas"]["ToaVersion"] & {
+            groups: components["schemas"]["ToaGroup"][];
+            baseGroups: components["schemas"]["ToaGroup"][];
+            /** @description กลุ่มที่ต่างจากฉบับที่ใช้เทียบ ในรูป docType/variant */
+            changed: string[];
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        RoleInfo: {
+            code: string;
+            name: string;
+            tier: string;
+            functionLine: string;
+            allProjects: boolean;
+            requiresMfa: boolean;
+            hidesCost: boolean;
+            users: number;
+            permissions: {
+                [key: string]: string[];
+            };
+        };
+        UserAccountInput: {
+            employeeId: string;
+            email: string;
+            name: string;
+            ssoSubject: string;
+            holdsBankToken: boolean;
+        };
+        UserAccount: {
+            /** Format: uuid */
+            id: string;
+            employeeId: string | null;
+            email: string;
+            name: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "SUSPENDED" | "TERMINATED";
+            holdsBankToken: boolean;
+            ssoLinked: boolean;
+            /** @description เห็นเฉพาะผู้ดูแลระบบ */
+            ssoSubject: string | null;
+            roles: {
+                code: string;
+                name: string;
+                primary: boolean;
+            }[];
+            /** @description รหัสโครงการที่เป็น PM อยู่ */
+            leads: string[];
+            /** Format: date-time */
+            lastSeenAt: string | null;
+            version: number;
+            isSelf: boolean;
+        };
+        ApproverRole: {
+            roleCode: string;
+            roleName: string;
+            tier: string;
+            /** @description PM ส่งถึง PM ของโครงการจึงไม่มีผู้อนุมัติหลัก */
+            usesPrimary: boolean;
+            fallbackRole: string | null;
+            holders: {
+                /** Format: uuid */
+                userId: string;
+                name: string;
+                active: boolean;
+                primary: boolean;
+                alternates: string[];
+            }[];
+            /** @description เลขที่เอกสารที่ไม่มีผู้อนุมัติแทน */
+            stuck: string[];
+        };
+        ApproverRoleInput: {
+            /** Format: uuid */
+            primaryId: string | null;
+            alternates: {
+                /** Format: uuid */
+                userId: string;
+                alternateIds: string[];
+            }[];
+        };
+        DelegationInput: {
+            roleCode: string;
+            /** Format: uuid */
+            toUserId: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string;
+            reason: string;
+        };
+        Delegation: {
+            /** Format: uuid */
+            id: string;
+            roleName: string;
+            fromName: string;
+            toName: string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validUntil: string;
+            reason: string;
+            /** @enum {string} */
+            status: "SCHEDULED" | "ACTIVE" | "EXPIRED" | "REVOKED";
+            /** @description จำนวนครั้งที่ใช้อนุมัติแทนแล้ว */
+            used: number;
+            canRevoke: boolean;
+        };
+        DelegationOption: {
+            roleCode: string;
+            roleName: string;
+            delegates: {
+                /** Format: uuid */
+                userId: string;
+                name: string;
+                role: string;
+            }[];
+        };
+        Notification: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            title: string;
+            link: string | null;
+            docType: string | null;
+            /** Format: uuid */
+            docId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            read: boolean;
         };
     };
     responses: {

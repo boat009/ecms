@@ -47,6 +47,9 @@ tags:
   - name: integration
   - name: report
   - name: oversight
+  - name: settings
+  - name: delegation
+  - name: notification
 paths:
   /api/v1/auth/login:
     get:
@@ -3425,6 +3428,274 @@ paths:
       responses:
         "204": { description: บันทึกแล้ว }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/parameters:
+    get:
+      tags: [settings]
+      summary: พารามิเตอร์ควบคุมและคำขอแก้ไขที่รออนุมัติ
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ControlParameter" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/parameter-changes:
+    get:
+      tags: [settings]
+      summary: ประวัติคำขอแก้พารามิเตอร์
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ParameterChange" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [settings]
+      summary: เสนอค่าใหม่และส่งให้ MD อนุมัติทันที
+      description: ค่าเดิมยังใช้อยู่จนกว่า MD จะอนุมัติ แต่ละพารามิเตอร์มีคำขอที่รออนุมัติได้ครั้งละหนึ่งรายการ
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ParameterChangeInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/ParameterChangeDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/parameter-changes/{id}:
+    get:
+      tags: [settings]
+      summary: รายละเอียดคำขอแก้พารามิเตอร์
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/ParameterChangeDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/toa-versions:
+    get:
+      tags: [settings]
+      summary: ตาราง TOA ทุกเวอร์ชัน
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ToaVersion" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [settings]
+      summary: สร้างฉบับร่างจากตารางที่ใช้อยู่
+      description: มีฉบับที่ยังไม่จบได้ครั้งละหนึ่งฉบับ
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/ToaVersionDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/toa-versions/{id}:
+    get:
+      tags: [settings]
+      summary: รายละเอียดตาราง TOA พร้อมฉบับที่ใช้เทียบ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/ToaVersionDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [settings]
+      summary: แก้ไขฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ToaVersionInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/ToaVersionDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/toa-versions/{id}/submit:
+    post:
+      tags: [settings]
+      summary: ส่งตาราง TOA ให้ MD อนุมัติ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/ToaVersionDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/toa-versions/{id}/cancel:
+    post:
+      tags: [settings]
+      summary: ยกเลิกฉบับร่าง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/ToaVersionDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/roles:
+    get:
+      tags: [settings]
+      summary: บทบาทและสิทธิ์ของแต่ละบทบาท
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/RoleInfo" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/users:
+    get:
+      tags: [settings]
+      summary: ผู้ใช้ทั้งหมด
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/UserAccount" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [settings]
+      summary: เพิ่มผู้ใช้
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/UserAccountInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/UserAccount" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/users/{id}:
+    get:
+      tags: [settings]
+      summary: รายละเอียดผู้ใช้
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/UserAccount" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [settings]
+      summary: แก้ข้อมูลผู้ใช้
+      description: เปลี่ยนบัญชี SSO แล้วผู้ใช้ต้องเข้าสู่ระบบใหม่ และผู้ตรวจสอบภายในได้รับแจ้ง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/UserAccountInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/UserAccount" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/users/{id}/roles:
+    put:
+      tags: [settings]
+      summary: กำหนดบทบาททั้งชุดของผู้ใช้
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ type: object, required: [roles], properties: { roles: { type: array, items: { type: string } } } }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/UserAccount" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/users/{id}/status:
+    put:
+      tags: [settings]
+      summary: ระงับหรือเปิดใช้บัญชี
+      description: ระงับแล้วผู้ใช้ออกจากระบบทันที เอกสารที่รออยู่ย้ายไปหาผู้แทนหรือผู้อนุมัติขั้นถัดไป
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ type: object, required: [status, reason], properties: { status: { type: string, enum: [ACTIVE, SUSPENDED] }, reason: { type: string } } }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/UserAccount" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/approvers:
+    get:
+      tags: [settings]
+      summary: ผู้อนุมัติหลักและผู้แทนของแต่ละบทบาท
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ApproverRole" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/settings/approvers/{role}:
+    put:
+      tags: [settings]
+      summary: ตั้งผู้อนุมัติหลักและผู้แทน
+      parameters: [{ name: role, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ApproverRoleInput" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ApproverRole" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delegations:
+    get:
+      tags: [delegation]
+      summary: การมอบอำนาจที่เกี่ยวข้องกับผู้ใช้
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Delegation" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [delegation]
+      summary: มอบอำนาจอนุมัติชั่วคราว
+      description: ผู้รับต้องอยู่สายงานเดียวกันและมีระดับไม่ต่ำกว่า และมอบต่อไม่ได้ (SRS 6.2 ข้อ 4)
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/DelegationInput" } } }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delegations/options:
+    get:
+      tags: [delegation]
+      summary: บทบาทที่มอบได้และผู้ที่รับได้
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/DelegationOption" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delegations/{id}/revoke:
+    post:
+      tags: [delegation]
+      summary: เพิกถอนการมอบอำนาจ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: บันทึกแล้ว }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/notifications:
+    get:
+      tags: [notification]
+      summary: การแจ้งเตือนล่าสุดของผู้ใช้
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: object, required: [unread, items], properties: { unread: { type: integer }, items: { type: array, items: { $ref: "#/components/schemas/Notification" } } } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/notifications/read:
+    post:
+      tags: [notification]
+      summary: ทำเครื่องหมายว่าอ่านแล้ว
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [ids], properties: { ids: { type: array, description: รายการว่างคือทั้งหมด, items: { type: string, format: uuid } } } } } }
+      responses:
+        "204": { description: บันทึกแล้ว }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/integrations/hr/events:
     post:
       tags: [integration]
@@ -6417,10 +6688,11 @@ components:
         canReview: { type: boolean }
     AccessReview:
       type: object
-      required: [id, quarter, employeeId, userName, roleCode, roleName, grantedAt, stillActive, lastSeenAt, decision, reviewedBy, reviewedAt, isSelf]
+      required: [id, quarter, userId, employeeId, userName, roleCode, roleName, grantedAt, stillActive, lastSeenAt, decision, reviewedBy, reviewedAt, isSelf]
       properties:
         id: { type: string, format: uuid }
         quarter: { type: string }
+        userId: { type: string, format: uuid }
         employeeId: { type: [string, 'null'] }
         userName: { type: string }
         roleCode: { type: string }
@@ -6432,3 +6704,207 @@ components:
         reviewedBy: { type: [string, 'null'] }
         reviewedAt: { type: [string, 'null'], format: date-time }
         isSelf: { type: boolean }
+    ParameterValue:
+      description: >
+        INTEGER เป็นจำนวนเต็ม DECIMAL เป็นตัวเลข CHOICE เป็นรหัส SLA_HOURS เป็น {ชนิดเอกสาร: [ชั่วโมงเตือน, ชั่วโมงส่งต่อ]} ECL_RATES เป็น {ช่วงอายุหนี้: ร้อยละ}
+      anyOf:
+        - { type: string }
+        - { type: number }
+        - { type: object, additionalProperties: { anyOf: [{ type: number }, { type: string }, { type: array, items: { type: integer } }] } }
+    ControlParameter:
+      type: object
+      required: [key, name, kind, options, value, updatedAt, updatedBy, approvedBy, pendingId, pendingNo, pendingFrom]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [INTEGER, DECIMAL, CHOICE, SLA_HOURS, ECL_RATES] }
+        options: { type: array, items: { type: string } }
+        value: { $ref: "#/components/schemas/ParameterValue" }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: [string, 'null'] }
+        approvedBy: { type: [string, 'null'] }
+        pendingId: { type: [string, 'null'], format: uuid }
+        pendingNo: { type: [string, 'null'] }
+        pendingFrom: { type: [string, 'null'] }
+    ParameterChangeInput:
+      type: object
+      required: [key, value, reason]
+      properties:
+        key: { type: string }
+        value: { $ref: "#/components/schemas/ParameterValue" }
+        reason: { type: string }
+    ParameterChange:
+      type: object
+      required: [id, docNo, key, name, kind, oldValue, newValue, reason, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        key: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [INTEGER, DECIMAL, CHOICE, SLA_HOURS, ECL_RATES] }
+        oldValue: { $ref: "#/components/schemas/ParameterValue" }
+        newValue: { $ref: "#/components/schemas/ParameterValue" }
+        reason: { type: string }
+        status: { type: string, enum: [PENDING_APPROVAL, RETURNED, REJECTED, APPROVED] }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    ParameterChangeDetail:
+      allOf:
+        - { $ref: "#/components/schemas/ParameterChange" }
+        - type: object
+          required: [route]
+          properties:
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    ToaRole:
+      type: object
+      required: [role, destination]
+      properties:
+        role: { type: string }
+        destination: { type: boolean, description: PM ของโครงการปลายทาง }
+    ToaBand:
+      type: object
+      required: [code, upTo, steps]
+      properties:
+        code: { type: string }
+        upTo: { description: ค่าว่างคือไม่จำกัดวงเงิน, anyOf: [{ $ref: "#/components/schemas/Decimal" }, { type: "null" }] }
+        steps: { type: array, description: ผู้อนุมัติในขั้นเดียวกันอนุมัติพร้อมกัน, items: { type: array, items: { $ref: "#/components/schemas/ToaRole" } } }
+    ToaGroup:
+      type: object
+      required: [docType, variant, description, locked, bands]
+      properties:
+        docType: { type: string }
+        variant: { type: string }
+        description: { type: string }
+        locked: { type: boolean }
+        bands: { type: array, items: { $ref: "#/components/schemas/ToaBand" } }
+    ToaVersionInput:
+      type: object
+      required: [name, reason, groups]
+      properties:
+        name: { type: string }
+        reason: { type: string }
+        groups: { type: array, items: { $ref: "#/components/schemas/ToaGroup" } }
+    ToaVersion:
+      type: object
+      required: [id, docNo, name, reason, status, effectiveFrom, createdBy, approvedBy, createdAt, version, baseNo]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        name: { type: string }
+        reason: { type: string }
+        status: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, CANCELLED, ACTIVE, RETIRED] }
+        effectiveFrom: { type: [string, 'null'], format: date }
+        createdBy: { type: string }
+        approvedBy: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+        baseNo: { type: [string, 'null'] }
+    ToaVersionDetail:
+      allOf:
+        - { $ref: "#/components/schemas/ToaVersion" }
+        - type: object
+          required: [groups, baseGroups, changed, canEdit, route]
+          properties:
+            groups: { type: array, items: { $ref: "#/components/schemas/ToaGroup" } }
+            baseGroups: { type: array, items: { $ref: "#/components/schemas/ToaGroup" } }
+            changed: { type: array, description: กลุ่มที่ต่างจากฉบับที่ใช้เทียบ ในรูป docType/variant, items: { type: string } }
+            canEdit: { type: boolean }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    RoleInfo:
+      type: object
+      required: [code, name, tier, functionLine, allProjects, requiresMfa, hidesCost, users, permissions]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        tier: { type: string }
+        functionLine: { type: string }
+        allProjects: { type: boolean }
+        requiresMfa: { type: boolean }
+        hidesCost: { type: boolean }
+        users: { type: integer }
+        permissions: { type: object, additionalProperties: { type: array, items: { type: string } } }
+    UserAccountInput:
+      type: object
+      required: [employeeId, email, name, ssoSubject, holdsBankToken]
+      properties:
+        employeeId: { type: string }
+        email: { type: string }
+        name: { type: string }
+        ssoSubject: { type: string }
+        holdsBankToken: { type: boolean }
+    UserAccount:
+      type: object
+      required: [id, employeeId, email, name, status, holdsBankToken, ssoLinked, ssoSubject, roles, leads, lastSeenAt, version, isSelf]
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: [string, 'null'] }
+        email: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [ACTIVE, SUSPENDED, TERMINATED] }
+        holdsBankToken: { type: boolean }
+        ssoLinked: { type: boolean }
+        ssoSubject: { type: [string, 'null'], description: เห็นเฉพาะผู้ดูแลระบบ }
+        roles: { type: array, items: { type: object, required: [code, name, primary], properties: { code: { type: string }, name: { type: string }, primary: { type: boolean } } } }
+        leads: { type: array, description: รหัสโครงการที่เป็น PM อยู่, items: { type: string } }
+        lastSeenAt: { type: [string, 'null'], format: date-time }
+        version: { type: integer }
+        isSelf: { type: boolean }
+    ApproverRole:
+      type: object
+      required: [roleCode, roleName, tier, usesPrimary, fallbackRole, holders, stuck]
+      properties:
+        roleCode: { type: string }
+        roleName: { type: string }
+        tier: { type: string }
+        usesPrimary: { type: boolean, description: PM ส่งถึง PM ของโครงการจึงไม่มีผู้อนุมัติหลัก }
+        fallbackRole: { type: [string, 'null'] }
+        holders: { type: array, items: { type: object, required: [userId, name, active, primary, alternates], properties: { userId: { type: string, format: uuid }, name: { type: string }, active: { type: boolean }, primary: { type: boolean }, alternates: { type: array, items: { type: string, format: uuid } } } } }
+        stuck: { type: array, description: เลขที่เอกสารที่ไม่มีผู้อนุมัติแทน, items: { type: string } }
+    ApproverRoleInput:
+      type: object
+      required: [primaryId, alternates]
+      properties:
+        primaryId: { type: [string, 'null'], format: uuid }
+        alternates: { type: array, items: { type: object, required: [userId, alternateIds], properties: { userId: { type: string, format: uuid }, alternateIds: { type: array, items: { type: string, format: uuid } } } } }
+    DelegationInput:
+      type: object
+      required: [roleCode, toUserId, validFrom, validUntil, reason]
+      properties:
+        roleCode: { type: string }
+        toUserId: { type: string, format: uuid }
+        validFrom: { type: string, format: date }
+        validUntil: { type: string, format: date }
+        reason: { type: string }
+    Delegation:
+      type: object
+      required: [id, roleName, fromName, toName, validFrom, validUntil, reason, status, used, canRevoke]
+      properties:
+        id: { type: string, format: uuid }
+        roleName: { type: string }
+        fromName: { type: string }
+        toName: { type: string }
+        validFrom: { type: string, format: date-time }
+        validUntil: { type: string, format: date-time }
+        reason: { type: string }
+        status: { type: string, enum: [SCHEDULED, ACTIVE, EXPIRED, REVOKED] }
+        used: { type: integer, description: จำนวนครั้งที่ใช้อนุมัติแทนแล้ว }
+        canRevoke: { type: boolean }
+    DelegationOption:
+      type: object
+      required: [roleCode, roleName, delegates]
+      properties:
+        roleCode: { type: string }
+        roleName: { type: string }
+        delegates: { type: array, items: { type: object, required: [userId, name, role], properties: { userId: { type: string, format: uuid }, name: { type: string }, role: { type: string } } } }
+    Notification:
+      type: object
+      required: [id, kind, title, link, docType, docId, createdAt, read]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        title: { type: string }
+        link: { type: [string, 'null'] }
+        docType: { type: [string, 'null'] }
+        docId: { type: [string, 'null'], format: uuid }
+        createdAt: { type: string, format: date-time }
+        read: { type: boolean }

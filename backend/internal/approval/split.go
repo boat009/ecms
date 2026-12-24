@@ -13,11 +13,11 @@ const SplitWindow = `now() - make_interval(days => (SELECT (value #>> '{}')::int
 
 // SplitRoute คืนยอดที่ใช้เลือกเส้นทาง split เป็นจริงเมื่อยอดรวมทำให้เส้นทางอนุมัติต่างจากยอดของใบนี้ใบเดียว
 func SplitRoute(ctx context.Context, tx pgx.Tx, docType, variant string, amount, others decimal.Decimal) (routed decimal.Decimal, split bool, err error) {
-	alone, err := RuleCode(ctx, tx, docType, variant, amount)
+	alone, _, err := findRule(ctx, tx, docType, variant, amount)
 	if err != nil {
 		return amount, false, err
 	}
-	combined, err := RuleCode(ctx, tx, docType, variant, amount.Add(others))
+	combined, _, err := findRule(ctx, tx, docType, variant, amount.Add(others))
 	if err != nil || alone == combined {
 		return amount, false, err
 	}

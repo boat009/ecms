@@ -1,4 +1,5 @@
-// Command migrate ปรับ schema ของฐานข้อมูล และใส่ข้อมูลตัวอย่างสำหรับเครื่องพัฒนาเมื่อสั่ง seed-dev
+// Command migrate ปรับ schema ของฐานข้อมูล ใส่ข้อมูลตัวอย่างสำหรับเครื่องพัฒนาเมื่อสั่ง seed-dev
+// และสร้างผู้ดูแลระบบคนแรกเมื่อสั่ง first-admin
 package main
 
 import (
@@ -23,8 +24,9 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	if len(args) != 1 {
-		return fmt.Errorf("usage: migrate up|down|status|seed-dev")
+	firstAdmin := len(args) == 4 && args[0] == "first-admin"
+	if len(args) != 1 && !firstAdmin {
+		return fmt.Errorf("usage: migrate up|down|status|seed-dev|first-admin <name> <email> <sso-subject>")
 	}
 	url := os.Getenv("MIGRATE_DATABASE_URL")
 	if url == "" {
@@ -35,6 +37,9 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	defer db.Close()
+	if firstAdmin {
+		return seed.FirstAdmin(ctx, db, args[1], args[2], args[3])
+	}
 
 	if args[0] == "seed-dev" {
 		if os.Getenv("APP_ENV") != "development" {
