@@ -24,6 +24,7 @@ import (
 
 	"ecms/backend/internal/approval"
 	"ecms/backend/internal/platform/config"
+	"ecms/backend/internal/platform/crypt"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/jobs"
 	"ecms/backend/internal/seed"
@@ -145,7 +146,7 @@ func setup(t *testing.T) *env {
 	d, err := db.Open(context.Background(), databaseURL(name, url.UserPassword(testLogin, "test")))
 	must(t, err)
 	t.Cleanup(d.Pool.Close)
-	h, err := New(context.Background(), config.Config{Env: config.Development, DevLogin: true}, d)
+	h, err := New(context.Background(), config.Config{Env: config.Development, DevLogin: true, DataKeys: crypt.NewTestKeyring()}, d)
 	must(t, err)
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)

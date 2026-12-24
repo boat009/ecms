@@ -13,6 +13,10 @@ security:
 tags:
   - name: auth
   - name: project
+  - name: item
+  - name: contract
+  - name: boq
+  - name: vendor
   - name: approval
   - name: purchase-requisition
 paths:
@@ -91,6 +95,114 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/Project" } }
         default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [project]
+      summary: เปิดโครงการ
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectInput" } } }
+      responses:
+        "201":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{id}:
+    get:
+      tags: [project]
+      summary: รายละเอียดโครงการ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [project]
+      summary: แก้ไขโครงการ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ProjectInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{id}/pm:
+    put:
+      tags: [project]
+      summary: มอบหมาย PM และแจ้งเตือน
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ type: object, required: [pmId], properties: { pmId: { type: string, format: uuid } } }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{id}/team:
+    get:
+      tags: [project]
+      summary: ทีมหน้างาน
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Team" } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [project]
+      summary: เพิ่มสมาชิกทีม (เฉพาะ PM ของโครงการ)
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [userId, roleCode], properties: { userId: { type: string, format: uuid }, roleCode: { type: string } } } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Team" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{id}/team/{userId}/{role}:
+    delete:
+      tags: [project]
+      summary: นำสมาชิกออกจากทีม
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: role, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Team" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/project-leads:
+    get:
+      tags: [project]
+      summary: ตัวเลือก Senior PM และภาระงานของ PM แต่ละคน
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Leads" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{id}/boq-items:
+    get:
+      tags: [purchase-requisition]
+      summary: ปริมาณคงเหลือใน BOQ ต่อ WBS และสินค้า ไม่มีราคา
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BOQItem" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/projects/{id}/wbs:
     get:
       tags: [project]
@@ -117,14 +229,316 @@ paths:
         default: { $ref: "#/components/responses/Error" }
   /api/v1/items:
     get:
-      tags: [purchase-requisition]
-      summary: รหัสสินค้าที่เปิดใช้งาน
+      tags: [item]
+      summary: รายการรหัสสินค้า
+      parameters:
+        - { name: all, in: query, description: true คืนทุกสถานะ ไม่ส่งคืนเฉพาะที่เปิดใช้งาน, schema: { type: boolean } }
       responses:
         "200":
-          description: รายการสินค้า
-          content:
-            application/json:
-              schema: { type: array, items: { $ref: "#/components/schemas/Item" } }
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Item" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [item]
+      summary: สร้างรหัสสินค้าฉบับร่าง
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ItemInput" } } }
+      responses:
+        "201":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/ItemDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/items/{id}:
+    get:
+      tags: [item]
+      summary: รายละเอียดรหัสสินค้าและเส้นทางอนุมัติ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/ItemDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [item]
+      summary: แก้ไขรหัสสินค้า
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ItemInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/ItemDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/items/{id}/submit:
+    post:
+      tags: [item]
+      summary: ส่งรหัสสินค้าขออนุมัติตาม TOA
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/ItemDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/wbs-codes:
+    get:
+      tags: [project]
+      summary: ทะเบียนรหัส WBS กลาง
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/WBSCode" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [project]
+      summary: เพิ่มรหัส WBS
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/WBSInput" } } }
+      responses:
+        "201":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/WBSCode" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/wbs-codes/{id}:
+    put:
+      tags: [project]
+      summary: แก้ชื่อหรือปิดใช้รหัส WBS
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/WBSInput" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/WBSCode" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/contracts:
+    get:
+      tags: [contract]
+      summary: รายการสัญญาลูกค้า
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ContractSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [contract]
+      summary: สร้างสัญญาลูกค้าฉบับร่าง
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContractInput" } } }
+      responses:
+        "201":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Contract" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/contracts/{id}:
+    get:
+      tags: [contract]
+      summary: รายละเอียดสัญญาลูกค้าและเส้นทางอนุมัติ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Contract" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [contract]
+      summary: แก้ไขสัญญาลูกค้า
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ContractInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Contract" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/contracts/{id}/submit:
+    post:
+      tags: [contract]
+      summary: ส่งสัญญาลูกค้าขออนุมัติตาม TOA
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Contract" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/boqs:
+    get:
+      tags: [boq]
+      summary: รายการBOQ
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BOQSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [boq]
+      summary: สร้างBOQฉบับร่าง
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BOQInput" } } }
+      responses:
+        "201":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/BOQ" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/boqs/{id}:
+    get:
+      tags: [boq]
+      summary: รายละเอียดBOQและเส้นทางอนุมัติ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/BOQ" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [boq]
+      summary: แก้ไขBOQ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/BOQInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/BOQ" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/boqs/{id}/submit:
+    post:
+      tags: [boq]
+      summary: ส่งBOQขออนุมัติตาม TOA
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/BOQ" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/boqs/template:
+    get:
+      tags: [boq]
+      summary: ไฟล์ Excel แม่แบบสำหรับนำเข้า BOQ
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/boqs/parse:
+    post:
+      tags: [boq]
+      summary: อ่านไฟล์ .xlsx หรือ .csv เป็นรายการ BOQ โดยยังไม่บันทึก
+      requestBody:
+        required: true
+        content: { application/octet-stream: { schema: { type: string, format: binary } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/BOQFile" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/vendors:
+    get:
+      tags: [vendor]
+      summary: รายการคู่ค้า
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/VendorSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [vendor]
+      summary: สร้างคู่ค้าฉบับร่าง
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/VendorInput" } } }
+      responses:
+        "201":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Vendor" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/vendors/{id}:
+    get:
+      tags: [vendor]
+      summary: รายละเอียดคู่ค้าและเส้นทางอนุมัติ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Vendor" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [vendor]
+      summary: แก้ไขคู่ค้า
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/VendorInput" }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Vendor" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/vendors/{id}/submit:
+    post:
+      tags: [vendor]
+      summary: ส่งคู่ค้าขออนุมัติตาม TOA
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Vendor" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/vendors/{id}/bank-account:
+    put:
+      tags: [vendor]
+      summary: เปลี่ยนบัญชีธนาคาร พักการจ่ายเงินทันทีและส่งอนุมัติ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { allOf: [{ type: object, required: [bank], properties: { bank: { $ref: "#/components/schemas/BankInput" } } }, { $ref: "#/components/schemas/Version" }] } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Vendor" } } }
         default: { $ref: "#/components/responses/Error" }
   /api/v1/approvals:
     get:
@@ -178,11 +592,7 @@ paths:
       tags: [purchase-requisition]
       summary: สร้างใบขอซื้อฉบับร่าง
       parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          description: ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ
-          schema: { type: string, maxLength: 100 }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/RequisitionInput" } } }
@@ -238,6 +648,12 @@ components:
     session: { type: apiKey, in: cookie, name: __Host-ecms_session }
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ
+      schema: { type: string, maxLength: 100 }
   responses:
     Error:
       description: ข้อผิดพลาด
@@ -275,13 +691,20 @@ components:
         mfa: { type: boolean }
     Project:
       type: object
-      required: [id, code, name, status, pm]
+      required: [id, code, name, clientName, status, startDate, endDate, pmId, pm, seniorPmId, seniorPm, version]
       properties:
         id: { type: string, format: uuid }
         code: { type: string }
         name: { type: string }
         status: { type: string, enum: [DRAFT, READY_TO_ASSIGN, ACTIVE, ON_HOLD, CLOSED] }
+        clientName: { type: string }
+        startDate: { type: [string, "null"], format: date }
+        endDate: { type: [string, "null"], format: date }
+        pmId: { type: [string, "null"], format: uuid }
         pm: { type: [string, "null"] }
+        seniorPmId: { type: [string, "null"], format: uuid }
+        seniorPm: { type: [string, "null"] }
+        version: { type: integer }
     WBS:
       type: object
       required: [id, code, name]
@@ -300,15 +723,321 @@ components:
         uninstalled: { $ref: "#/components/schemas/Decimal" }
         actual: { $ref: "#/components/schemas/Decimal" }
         remaining: { $ref: "#/components/schemas/Decimal" }
+    Version:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer }
+    DocStatus: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, APPROVED_LOCKED] }
+    ItemStatus: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, ACTIVE, INACTIVE] }
+    ItemType: { type: string, enum: [CONSUMABLE, REUSABLE] }
     Item:
       type: object
-      required: [id, code, name, spec, unit]
+      required: [id, code, name, spec, unit, itemType, referencePrice, status, changeStatus]
       properties:
         id: { type: string, format: uuid }
         code: { type: string }
         name: { type: string }
         spec: { type: string }
         unit: { type: string }
+        itemType: { $ref: "#/components/schemas/ItemType" }
+        referencePrice: { $ref: "#/components/schemas/NullableDecimal" }
+        status: { $ref: "#/components/schemas/ItemStatus" }
+        changeStatus: { type: [string, "null"] }
+    ItemRevision:
+      type: object
+      required: [revision, name, spec, unit, itemType, referencePrice, qtyTolerancePct, isActive, reason, status, createdBy, createdAt]
+      properties:
+        revision: { type: integer }
+        name: { type: string }
+        spec: { type: string }
+        unit: { type: string }
+        itemType: { $ref: "#/components/schemas/ItemType" }
+        referencePrice: { $ref: "#/components/schemas/NullableDecimal" }
+        qtyTolerancePct: { $ref: "#/components/schemas/Decimal" }
+        isActive: { type: boolean }
+        reason: { type: string }
+        status: { $ref: "#/components/schemas/RevisionStatus" }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    RevisionStatus: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, REJECTED, APPROVED] }
+    ItemDetail:
+      allOf:
+        - { $ref: "#/components/schemas/Item" }
+        - type: object
+          required: [qtyTolerancePct, version, canEdit, canSubmit, revisions, route]
+          properties:
+            qtyTolerancePct: { $ref: "#/components/schemas/Decimal" }
+            version: { type: integer }
+            canEdit: { type: boolean }
+            canSubmit: { type: boolean }
+            revisions: { type: array, items: { $ref: "#/components/schemas/ItemRevision" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    ItemInput:
+      type: object
+      required: [code, name, spec, unit, itemType, referencePrice, qtyTolerancePct, isActive, reason]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        spec: { type: string }
+        unit: { type: string }
+        itemType: { $ref: "#/components/schemas/ItemType" }
+        referencePrice: { $ref: "#/components/schemas/NullableDecimal" }
+        qtyTolerancePct: { $ref: "#/components/schemas/Decimal" }
+        isActive: { type: boolean }
+        reason: { type: string }
+    WBSCode:
+      allOf:
+        - { $ref: "#/components/schemas/WBS" }
+        - type: object
+          required: [isActive]
+          properties:
+            isActive: { type: boolean }
+    WBSInput:
+      type: object
+      required: [code, name, isActive]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        isActive: { type: boolean }
+    ProjectInput:
+      type: object
+      required: [code, name, clientName, startDate, endDate, seniorPmId]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        clientName: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        seniorPmId: { type: string, format: uuid }
+    Member:
+      type: object
+      required: [userId, name, roleCode, role]
+      properties:
+        userId: { type: string, format: uuid }
+        name: { type: string }
+        roleCode: { type: string }
+        role: { type: string }
+    Team:
+      type: object
+      required: [canManage, members, candidates]
+      properties:
+        canManage: { type: boolean }
+        members: { type: array, items: { $ref: "#/components/schemas/Member" } }
+        candidates: { type: array, items: { $ref: "#/components/schemas/Member" } }
+    PMWorkload:
+      type: object
+      required: [id, name, projectCount, remainingValue, delayedProjects, unvaluedProjects]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        projectCount: { type: integer }
+        remainingValue: { $ref: "#/components/schemas/Decimal" }
+        delayedProjects: { type: integer }
+        unvaluedProjects: { type: integer }
+    SeniorPM:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    Leads:
+      type: object
+      required: [seniorPms, pms]
+      properties:
+        seniorPms: { type: array, items: { $ref: "#/components/schemas/SeniorPM" } }
+        pms: { type: array, items: { $ref: "#/components/schemas/PMWorkload" } }
+    ContractSummary:
+      type: object
+      required: [id, contractNo, projectId, projectCode, projectName, clientName, originalValue, approvedVoValue, deliveryDate, nextGuaranteeExpiry, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        contractNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        clientName: { type: string }
+        originalValue: { $ref: "#/components/schemas/Decimal" }
+        approvedVoValue: { $ref: "#/components/schemas/Decimal" }
+        deliveryDate: { type: string, format: date }
+        nextGuaranteeExpiry: { type: [string, "null"], format: date }
+        status: { $ref: "#/components/schemas/DocStatus" }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    Milestone:
+      type: object
+      required: [description, pct, dueDate]
+      properties:
+        description: { type: string }
+        pct: { $ref: "#/components/schemas/Decimal" }
+        dueDate: { type: [string, "null"], format: date }
+    GuaranteeKind: { type: string, enum: [ADVANCE, PERFORMANCE, RETENTION, BID] }
+    Guarantee:
+      type: object
+      required: [kind, bankName, referenceNo, amount, expiresOn]
+      properties:
+        kind: { $ref: "#/components/schemas/GuaranteeKind" }
+        bankName: { type: string }
+        referenceNo: { type: string }
+        amount: { $ref: "#/components/schemas/Decimal" }
+        expiresOn: { type: string, format: date }
+    Contract:
+      allOf:
+        - { $ref: "#/components/schemas/ContractSummary" }
+        - type: object
+          required: [clientTaxId, advancePct, retentionPct, version, canEdit, milestones, guarantees, route]
+          properties:
+            clientTaxId: { type: [string, "null"] }
+            advancePct: { $ref: "#/components/schemas/Decimal" }
+            retentionPct: { $ref: "#/components/schemas/Decimal" }
+            version: { type: integer }
+            canEdit: { type: boolean }
+            milestones: { type: array, items: { $ref: "#/components/schemas/Milestone" } }
+            guarantees: { type: array, items: { $ref: "#/components/schemas/Guarantee" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    ContractInput:
+      type: object
+      required: [projectId, contractNo, clientTaxId, originalValue, advancePct, retentionPct, deliveryDate, milestones, guarantees]
+      properties:
+        projectId: { type: string, format: uuid }
+        contractNo: { type: string }
+        clientTaxId: { type: string }
+        originalValue: { $ref: "#/components/schemas/Decimal" }
+        advancePct: { $ref: "#/components/schemas/Decimal" }
+        retentionPct: { $ref: "#/components/schemas/Decimal" }
+        deliveryDate: { type: string, format: date }
+        milestones: { type: array, items: { $ref: "#/components/schemas/Milestone" } }
+        guarantees: { type: array, items: { $ref: "#/components/schemas/Guarantee" } }
+    BOQSummary:
+      type: object
+      required: [id, docNo, projectId, projectCode, projectName, lineCount, sellingTotal, controlTotal, status, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        projectId: { type: string, format: uuid }
+        projectCode: { type: string }
+        projectName: { type: string }
+        lineCount: { type: integer }
+        sellingTotal: { $ref: "#/components/schemas/Decimal" }
+        controlTotal: { $ref: "#/components/schemas/Decimal" }
+        status: { $ref: "#/components/schemas/DocStatus" }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    BOQLine:
+      type: object
+      required: [wbsCode, itemCode, description, unit, qty, sellingAmount, controlAmount]
+      properties:
+        wbsCode: { type: string }
+        itemCode: { type: string }
+        description: { type: string }
+        unit: { type: string }
+        qty: { $ref: "#/components/schemas/Decimal" }
+        sellingAmount: { $ref: "#/components/schemas/Decimal" }
+        controlAmount: { $ref: "#/components/schemas/Decimal" }
+    BOQWBSTotal:
+      type: object
+      required: [wbsCode, wbsName, sellingAmount, controlAmount]
+      properties:
+        wbsCode: { type: string }
+        wbsName: { type: string }
+        sellingAmount: { $ref: "#/components/schemas/Decimal" }
+        controlAmount: { $ref: "#/components/schemas/Decimal" }
+    BOQ:
+      allOf:
+        - { $ref: "#/components/schemas/BOQSummary" }
+        - type: object
+          required: [overPriceReason, version, canEdit, wbsTotals, lines, route]
+          properties:
+            overPriceReason: { type: [string, "null"] }
+            version: { type: integer }
+            canEdit: { type: boolean }
+            wbsTotals: { type: array, items: { $ref: "#/components/schemas/BOQWBSTotal" } }
+            lines: { type: array, items: { $ref: "#/components/schemas/BOQLine" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    BOQInput:
+      type: object
+      required: [projectId, overPriceReason, lines]
+      properties:
+        projectId: { type: string, format: uuid }
+        overPriceReason: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/BOQLine" } }
+    BOQFileError:
+      type: object
+      required: [row, message]
+      properties:
+        row: { type: integer }
+        message: { type: string }
+    BOQFile:
+      type: object
+      required: [lines, errors]
+      properties:
+        lines: { type: array, items: { $ref: "#/components/schemas/BOQLine" } }
+        errors: { type: array, items: { $ref: "#/components/schemas/BOQFileError" } }
+    BOQItem:
+      type: object
+      required: [wbsId, itemId, boqQty, requestedQty, remainingQty]
+      properties:
+        wbsId: { type: string, format: uuid }
+        itemId: { type: string, format: uuid }
+        boqQty: { $ref: "#/components/schemas/Decimal" }
+        requestedQty: { $ref: "#/components/schemas/Decimal" }
+        remainingQty: { $ref: "#/components/schemas/Decimal" }
+    VendorStatus: { type: string, enum: [REQUESTED, DRAFT, PENDING_APPROVAL, RETURNED, ACTIVE, ON_HOLD_BANK, REJECTED, INACTIVE] }
+    VendorType: { type: string, enum: [SUPPLIER, SUBCONTRACTOR, BOTH] }
+    VendorSummary:
+      type: object
+      required: [id, code, name, taxId, branchNo, vendorType, creditDays, status, requestedBy]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        taxId: { type: string }
+        branchNo: { type: string }
+        vendorType: { $ref: "#/components/schemas/VendorType" }
+        creditDays: { type: integer }
+        status: { $ref: "#/components/schemas/VendorStatus" }
+        requestedBy: { type: [string, "null"] }
+    BankAccountStatus: { type: string, enum: [DRAFT, PENDING_APPROVAL, RETURNED, ACTIVE, REJECTED, SUPERSEDED] }
+    BankAccount:
+      type: object
+      required: [bankCode, accountName, accountNo, last4, status, changedBy, changedAt]
+      properties:
+        bankCode: { type: string }
+        accountName: { type: string }
+        accountNo: { type: [string, "null"] }
+        last4: { type: string }
+        status: { $ref: "#/components/schemas/BankAccountStatus" }
+        changedBy: { type: string }
+        changedAt: { type: string, format: date-time }
+    Vendor:
+      allOf:
+        - { $ref: "#/components/schemas/VendorSummary" }
+        - type: object
+          required: [version, canEdit, canSubmit, canChangeBank, bankAccounts, route]
+          properties:
+            version: { type: integer }
+            canEdit: { type: boolean }
+            canSubmit: { type: boolean }
+            canChangeBank: { type: boolean }
+            bankAccounts: { type: array, items: { $ref: "#/components/schemas/BankAccount" } }
+            route: { anyOf: [{ $ref: "#/components/schemas/ApprovalRoute" }, { type: "null" }] }
+    BankInput:
+      type: object
+      required: [bankCode, accountName, accountNo]
+      properties:
+        bankCode: { type: string }
+        accountName: { type: string }
+        accountNo: { type: string }
+    VendorInput:
+      type: object
+      required: [name, taxId, branchNo, vendorType, creditDays]
+      properties:
+        name: { type: string }
+        taxId: { type: string }
+        branchNo: { type: string }
+        vendorType: { $ref: "#/components/schemas/VendorType" }
+        creditDays: { type: integer }
+        bank: { $ref: "#/components/schemas/BankInput" }
     ApprovalStatus: { type: string, enum: [PENDING, APPROVED, REJECTED, RETURNED, SUPERSEDED] }
     InboxItem:
       type: object

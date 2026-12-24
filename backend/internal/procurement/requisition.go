@@ -3,8 +3,6 @@ package procurement
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -20,8 +18,11 @@ import (
 	"ecms/backend/internal/auth"
 	"ecms/backend/internal/cost"
 	"ecms/backend/internal/platform/audit"
+	"ecms/backend/internal/platform/crypt"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/httpx"
+	"ecms/backend/internal/platform/idem"
+	"ecms/backend/internal/platform/valid"
 )
 
 const (
@@ -34,11 +35,13 @@ const (
 type Service struct {
 	db        *db.DB
 	approvals *approval.Service
+	keys      *crypt.Keyring
 }
 
-func NewService(d *db.DB, a *approval.Service) *Service {
-	s := &Service{db: d, approvals: a}
+func NewService(d *db.DB, a *approval.Service, keys *crypt.Keyring) *Service {
+	s := &Service{db: d, approvals: a, keys: keys}
 	a.Handle(docSitePR, s.onDecided)
+	a.Handle(docVendor, s.onVendorDecided)
 	return s
 }
 
@@ -77,7 +80,7 @@ func (in *RequisitionInput) validate() error {
 	seen := map[uuid.UUID]bool{}
 	for i, l := range in.Lines {
 		switch {
-		case l.Qty.Sign() <= 0 || !l.Qty.Equal(l.Qty.Round(4)):
+		case l.Qty.Sign() <= 0 || !valid.Decimal(l.Qty, 4):
 			fields[fmt.Sprintf("lines.%d.qty", i)] = "จำนวนต้องมากกว่า 0 และมีทศนิยมไม่เกิน 4 ตำแหน่ง"
 		case seen[l.ItemID]:
 			fields[fmt.Sprintf("lines.%d.itemId", i)] = "มีรายการนี้แล้ว โปรดรวมเป็นบรรทัดเดียว"
@@ -219,62 +222,39 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) error {
 	if err := in.validate(); err != nil {
 		return err
 	}
-	key := r.Header.Get("Idempotency-Key")
-	if key == "" || len(key) > 100 {
-		return httpx.NewError(http.StatusBadRequest, "IDEMPOTENCY_KEY", "ต้องส่ง header Idempotency-Key")
-	}
-	body, err := json.Marshal(in)
-	if err != nil {
-		return err
-	}
-	hash := sha256.Sum256(body)
-
 	ctx, u := r.Context(), auth.Current(r.Context())
 	var id uuid.UUID
-	err = s.db.InTx(ctx, u.Scope, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `INSERT INTO core.idempotency_keys (user_id, key, request_hash) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, u.ID, key, hash[:])
-		if err != nil {
-			return err
-		}
-		if tag.RowsAffected() == 0 {
-			var sameBody bool
-			if err := tx.QueryRow(ctx, `SELECT resource_id, request_hash = $3 FROM core.idempotency_keys WHERE user_id = $1 AND key = $2`, u.ID, key, hash[:]).Scan(&id, &sameBody); err != nil {
-				return err
-			}
-			if !sameBody {
-				return httpx.NewError(http.StatusConflict, "IDEMPOTENCY_KEY", "Idempotency-Key นี้ใช้กับข้อมูลชุดอื่นไปแล้ว")
-			}
-			return nil
-		}
-
-		if err := requireProject(ctx, tx, in.ProjectID); err != nil {
-			return err
-		}
-		total, prices, err := priceLines(ctx, tx, in)
-		if err != nil {
-			return err
-		}
-		docNo, err := db.NextDocNo(ctx, tx, "PR")
-		if err != nil {
-			return err
-		}
-		if err := tx.QueryRow(ctx, `
-			INSERT INTO procurement.purchase_requisitions (doc_no, kind, project_id, wbs_id, needed_by, purpose, total_amount, created_by)
-			VALUES ($1, 'SITE', $2, $3, $4, $5, $6, $7) RETURNING id`, docNo, in.ProjectID, in.WBSID, in.NeededBy, in.Purpose, total, u.ID).Scan(&id); err != nil {
-			return err
-		}
-		if err := insertLines(ctx, tx, id, in.Lines, prices); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `UPDATE core.idempotency_keys SET resource_id = $3 WHERE user_id = $1 AND key = $2`, u.ID, key, id); err != nil {
-			return err
-		}
-		return audit.Write(ctx, tx, u.ID, "CREATE", docSitePR, id.String(), map[string]any{"doc_no": docNo, "total": total})
+	err := s.db.InTx(ctx, u.Scope, func(tx pgx.Tx) (err error) {
+		id, err = idem.Create(ctx, tx, r, u.ID, in, func() (uuid.UUID, error) { return s.create(ctx, tx, u, in) })
+		return err
 	})
 	if err != nil {
 		return err
 	}
 	return s.respond(w, r, http.StatusCreated, id)
+}
+
+func (s *Service) create(ctx context.Context, tx pgx.Tx, u *auth.User, in RequisitionInput) (id uuid.UUID, err error) {
+	if err := requireProject(ctx, tx, in.ProjectID); err != nil {
+		return id, err
+	}
+	total, prices, err := priceLines(ctx, tx, in)
+	if err != nil {
+		return id, err
+	}
+	docNo, err := db.NextDocNo(ctx, tx, "PR")
+	if err != nil {
+		return id, err
+	}
+	if err := tx.QueryRow(ctx, `
+			INSERT INTO procurement.purchase_requisitions (doc_no, kind, project_id, wbs_id, needed_by, purpose, total_amount, created_by)
+			VALUES ($1, 'SITE', $2, $3, $4, $5, $6, $7) RETURNING id`, docNo, in.ProjectID, in.WBSID, in.NeededBy, in.Purpose, total, u.ID).Scan(&id); err != nil {
+		return id, err
+	}
+	if err := insertLines(ctx, tx, id, in.Lines, prices); err != nil {
+		return id, err
+	}
+	return id, audit.Write(ctx, tx, u.ID, "CREATE", docSitePR, id.String(), map[string]any{"doc_no": docNo, "total": total})
 }
 
 func (s *Service) Update(w http.ResponseWriter, r *http.Request) error {
@@ -403,19 +383,13 @@ func lockOwn(ctx context.Context, tx pgx.Tx, id, user uuid.UUID, version int) (l
 
 // Submit ตรวจงบ ตรวจการซอยใบขอซื้อ แล้วส่งเข้าเส้นทางอนุมัติ TOA #1 หรือ #2
 func (s *Service) Submit(w http.ResponseWriter, r *http.Request) error {
-	id, err := httpx.PathID(r, "id")
+	id, version, err := httpx.VersionedID(w, r)
 	if err != nil {
-		return err
-	}
-	var in struct {
-		Version int `json:"version"`
-	}
-	if err := httpx.Decode(w, r, &in); err != nil {
 		return err
 	}
 	ctx, u := r.Context(), auth.Current(r.Context())
 	err = s.db.InTx(ctx, u.Scope, func(tx pgx.Tx) error {
-		pr, err := lockOwn(ctx, tx, id, u.ID, in.Version)
+		pr, err := lockOwn(ctx, tx, id, u.ID, version)
 		if err != nil {
 			return err
 		}

@@ -130,6 +130,7 @@ erDiagram
     uuid requested_by FK
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    integer version 
   }
   "inventory.warehouses" ||--o{ goods_receipts : "warehouse_id"
   purchase_orders ||--o{ goods_receipts : "po_id"

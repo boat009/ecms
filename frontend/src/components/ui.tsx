@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ApiError } from '../api/client'
 import type { Schemas } from '../api/client'
+import { fieldLabel } from '../lib/docs'
 
 export function PageHeader({ title, detail, actions }: { title: string; detail?: ReactNode; actions?: ReactNode }) {
   return (
@@ -14,20 +15,48 @@ export function PageHeader({ title, detail, actions }: { title: string; detail?:
   )
 }
 
-export function ErrorNote({ error }: { error: unknown }) {
+const MAX_FIELD_ERRORS = 10
+
+/** withFields ใช้ในหน้าที่ไม่มีช่องกรอกให้แสดงข้อผิดพลาดรายช่อง เช่น ปุ่มส่งอนุมัติ */
+export function ErrorNote({ error, withFields }: { error: unknown; withFields?: boolean }) {
   if (!error) return null
+  const fields = withFields && error instanceof ApiError ? Object.entries(error.fields) : []
   return (
-    <p className="note bad" role="alert">
+    <div className="note bad" role="alert">
       {error instanceof ApiError ? error.message : 'เกิดข้อผิดพลาดในหน้านี้ โปรดโหลดใหม่'}
-    </p>
+      {fields.length > 0 && (
+        <ul>
+          {fields.slice(0, MAX_FIELD_ERRORS).map(([field, message]) => <li key={field}>{fieldLabel(field)}{message}</li>)}
+          {fields.length > MAX_FIELD_ERRORS && <li>และอีก {fields.length - MAX_FIELD_ERRORS} จุด</li>}
+        </ul>
+      )}
+    </div>
   )
 }
+
+export const Field = ({ label, error, hint, children }: { label: string; error?: string | undefined; hint?: string; children: ReactNode }) => (
+  <label className={error ? 'invalid' : ''}>
+    {label}
+    {children}
+    {hint && <span className="muted hint">{hint}</span>}
+    {error && <span className="field-error">{error}</span>}
+  </label>
+)
 
 export const Loading = () => <p className="muted" role="status">กำลังโหลด</p>
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>
 
-const STATUS: Record<Schemas['RequisitionStatus'] | Schemas['ApprovalSlot']['status'], [label: string, tone: string]> = {
+export type StatusCode =
+  | Schemas['RequisitionStatus']
+  | Schemas['ApprovalSlot']['status']
+  | Schemas['DocStatus']
+  | Schemas['ItemStatus']
+  | Schemas['VendorStatus']
+  | Schemas['BankAccountStatus']
+  | Schemas['Project']['status']
+
+const STATUS: Record<StatusCode, [label: string, tone: string]> = {
   DRAFT: ['ฉบับร่าง', ''],
   PENDING_APPROVAL: ['รออนุมัติ', 'warn'],
   RETURNED: ['ส่งกลับแก้ไข', 'warn'],
@@ -36,13 +65,24 @@ const STATUS: Record<Schemas['RequisitionStatus'] | Schemas['ApprovalSlot']['sta
   ORDERED: ['ออก PO แล้ว', 'ok'],
   CANCELLED: ['ยกเลิก', ''],
   WAITING: ['รออนุมัติ', 'warn'],
+  APPROVED_LOCKED: ['อนุมัติและล็อกแล้ว', 'ok'],
+  ACTIVE: ['ใช้งาน', 'ok'],
+  INACTIVE: ['ปิดใช้', ''],
+  REQUESTED: ['คำขอใหม่', 'warn'],
+  ON_HOLD_BANK: ['พักจ่ายเงิน รอตรวจบัญชี', 'bad'],
+  SUPERSEDED: ['ถูกแทนที่', ''],
+  READY_TO_ASSIGN: ['รอมอบหมาย PM', 'warn'],
+  ON_HOLD: ['พักงาน', 'warn'],
+  CLOSED: ['ปิดโครงการ', ''],
 }
 
-export function Status({ value }: { value: keyof typeof STATUS }) {
+export const statusLabel = (value: StatusCode) => STATUS[value][0]
+
+export function Status({ value }: { value: StatusCode }) {
   const [label, tone] = STATUS[value]
   return <span className={`tag ${tone}`}>{label}</span>
 }
 
-const TAGS: Record<string, string> = { OVER_BUDGET: 'เกินงบ', SPLIT_SUSPECTED: 'รวมยอดตามกฎ Anti-Splitting' }
+const TAGS: Record<string, string> = { OVER_BUDGET: 'เกินงบ', SPLIT_SUSPECTED: 'รวมยอดตามกฎ Anti-Splitting', OVER_PRICE: 'งบสูงกว่าราคาเสนอขาย' }
 
 export const Flags = ({ tags }: { tags: string[] }) => tags.map((t) => <span key={t} className="tag bad">{TAGS[t] ?? t}</span>)

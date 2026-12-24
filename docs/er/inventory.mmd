@@ -30,6 +30,22 @@ erDiagram
     date effective_from 
     uuid approved_by FK
   }
+  item_revisions {
+    uuid id PK
+    uuid item_id FK
+    integer revision 
+    text name 
+    text spec 
+    text unit 
+    text item_type 
+    numeric reference_price 
+    numeric qty_tolerance_pct 
+    boolean is_active 
+    text reason 
+    text status 
+    uuid created_by FK
+    timestamp_with_time_zone created_at 
+  }
   items {
     uuid id PK
     text code UK
@@ -42,6 +58,7 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    integer version 
   }
   material_issue_lines {
     uuid id PK
@@ -202,6 +219,7 @@ erDiagram
   "project.wbs_codes" ||--o{ equipment_holdings : "wbs_id"
   equipment_holdings ||--o{ equipment_losses : "holding_id"
   items ||--o{ equipment_rental_rates : "item_id"
+  items ||--o{ item_revisions : "item_id"
   items ||--o{ material_issue_lines : "item_id"
   material_issues ||--o{ material_issue_lines : "issue_id"
   warehouses ||--o{ material_issues : "warehouse_id"

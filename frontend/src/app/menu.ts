@@ -5,6 +5,8 @@ export interface MenuItem {
   path: string
   label: string
   resource?: string
+  /** แสดงให้ผู้ที่สร้างได้แต่อ่านทั้งทะเบียนไม่ได้ด้วย หน้านั้นแสดงเฉพาะรายการของตนเอง */
+  creators?: true
   /** ข้อกำหนดใน SRS ของหน้าที่ยังไม่พัฒนา */
   planned?: string
 }
@@ -15,9 +17,10 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     group: 'โครงการ',
     items: [
       { path: '/projects', label: 'โครงการและงบประมาณ', resource: 'site_pr' },
-      { path: '/contracts', label: 'สัญญาลูกค้า', resource: 'project', planned: 'FR-1.0' },
+      { path: '/contracts', label: 'สัญญาลูกค้า', resource: 'contract' },
       { path: '/timeline', label: 'แผนงาน (Gantt)', resource: 'timeline', planned: 'FR-2.1 ถึง FR-2.3' },
-      { path: '/boq', label: 'BOQ และ Control Budget', resource: 'boq', planned: 'FR-0.1' },
+      { path: '/boq', label: 'BOQ และ Control Budget', resource: 'boq' },
+      { path: '/wbs', label: 'รหัส WBS', resource: 'wbs' },
       { path: '/variation-orders', label: 'งานเพิ่ม-ลด (VO)', resource: 'vo', planned: 'FR-4.1' },
     ],
   },
@@ -28,7 +31,8 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
       { path: '/purchase-orders', label: 'ใบสั่งซื้อ', resource: 'po', planned: 'FR-3.3' },
       { path: '/goods-receipts', label: 'ตรวจรับของ', resource: 'gr', planned: 'FR-3.4' },
       { path: '/stock', label: 'คลังและใบเบิก-โอน', resource: 'stock', planned: 'FR-3.5 และ FR-3.7' },
-      { path: '/vendors', label: 'คู่ค้า', resource: 'vendor', planned: 'FR-3.1' },
+      { path: '/items', label: 'รหัสสินค้า', resource: 'item' },
+      { path: '/vendors', label: 'คู่ค้า', resource: 'vendor', creators: true },
       { path: '/subcontracts', label: 'ผู้รับเหมาช่วงและ IPC', resource: 'subcon_ipc', planned: 'FR-3.6' },
     ],
   },
@@ -45,4 +49,4 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
 ]
 
 export const menuFor = (me: Me) =>
-  MENU.map((g) => ({ ...g, items: g.items.filter((i) => !i.resource || can(me, i.resource, 'READ')) })).filter((g) => g.items.length > 0)
+  MENU.map((g) => ({ ...g, items: g.items.filter((i) => !i.resource || can(me, i.resource, 'READ') || (i.creators && can(me, i.resource, 'CREATE'))) })).filter((g) => g.items.length > 0)

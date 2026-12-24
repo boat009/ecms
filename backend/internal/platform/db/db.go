@@ -69,6 +69,15 @@ func (d *DB) InTx(ctx context.Context, scope Scope, fn func(pgx.Tx) error) error
 	})
 }
 
+// List อ่านทุกแถวเป็น slice ที่ไม่เป็น nil เพื่อให้ JSON เป็น [] เมื่อไม่มีข้อมูล ลำดับคอลัมน์ต้องตรงกับ field ของ T
+func List[T any](ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]T, error) {
+	rows, err := tx.Query(ctx, sql, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.AppendRows([]T{}, rows, pgx.RowToStructByPos[T])
+}
+
 // Violates บอกว่า error มาจาก constraint ชื่อนี้หรือไม่
 func Violates(err error, constraint string) bool {
 	var pg *pgconn.PgError
@@ -77,6 +86,9 @@ func Violates(err error, constraint string) bool {
 
 // Bangkok ใช้กำหนดวันที่และปีของเอกสาร ไทยไม่มีเวลาออมแสง
 var Bangkok = time.FixedZone("ICT", 7*60*60)
+
+// Today คือวันที่ปัจจุบันของไทยในรูปแบบ YYYY-MM-DD
+func Today() string { return time.Now().In(Bangkok).Format(time.DateOnly) }
 
 // NextDocNo ออกเลขเอกสารแบบไม่กระโดด เพราะแถว sequence ถูกล็อกจนจบ transaction
 func NextDocNo(ctx context.Context, tx pgx.Tx, prefix string) (string, error) {
