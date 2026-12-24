@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -81,8 +82,29 @@ func (s *Service) Require(h httpx.HandlerFunc) http.Handler {
 		if err != nil {
 			return err
 		}
-		return h(w, r.WithContext(context.WithValue(r.Context(), userKey{}, u)))
+		err = h(w, r.WithContext(context.WithValue(r.Context(), userKey{}, u)))
+		s.logDenied(r, u, err)
+		return err
 	})
+}
+
+// EntityRequest คือชนิดของ audit entry ที่บันทึกคำขอซึ่งระบบไม่ยอมให้ทำ
+const EntityRequest = "REQUEST"
+
+// logDenied บันทึกความพยายามทำรายการที่ผิดสิทธิ์หรือผิดกฎ SoD ไม่รวมการเปิดดู เพราะหน้าเว็บอาจขอข้อมูลที่ผู้ใช้ไม่มีสิทธิ์เห็นเอง
+func (s *Service) logDenied(r *http.Request, u *User, err error) {
+	var e *httpx.Error
+	if r.Method == http.MethodGet || r.Method == http.MethodHead || !errors.As(err, &e) || e.Status != http.StatusForbidden && !strings.HasPrefix(e.Code, "SOD_") {
+		return
+	}
+	// ผู้ใช้อาจปิดหน้าไปแล้ว บันทึกนี้ต้องเขียนให้ได้อยู่ดี
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+	defer cancel()
+	if err := s.db.InTx(ctx, db.Scope{}, func(tx pgx.Tx) error {
+		return audit.Write(ctx, tx, u.ID, "DENIED", EntityRequest, r.URL.Path, map[string]any{"method": r.Method, "code": e.Code, "message": e.Message})
+	}); err != nil {
+		slog.ErrorContext(ctx, "record denied request", "path", r.URL.Path, "error", err)
+	}
 }
 
 func bearer(r *http.Request) string {
@@ -194,7 +216,7 @@ func (s *Service) StartSession(w http.ResponseWriter, r *http.Request, userID uu
 			hashToken(token), userID, mfa, sessionLifetime); err != nil {
 			return err
 		}
-		return audit.Write(r.Context(), tx, userID, "LOGIN", "user", userID.String(), map[string]any{"mfa": mfa})
+		return audit.Write(r.Context(), tx, userID, "LOGIN", "USER", userID.String(), map[string]any{"mfa": mfa})
 	})
 	if err != nil {
 		return err
@@ -214,7 +236,7 @@ func (s *Service) Logout(w http.ResponseWriter, r *http.Request) error {
 		if _, err := tx.Exec(r.Context(), `UPDATE iam.sessions SET revoked_at = now() WHERE token_hash = $1`, hashToken(token)); err != nil {
 			return err
 		}
-		return audit.Write(r.Context(), tx, u.ID, "LOGOUT", "user", u.ID.String(), nil)
+		return audit.Write(r.Context(), tx, u.ID, "LOGOUT", "USER", u.ID.String(), nil)
 	}); err != nil {
 		return err
 	}

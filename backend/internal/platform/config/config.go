@@ -23,6 +23,7 @@ type Config struct {
 	OIDC        OIDC
 	DataKeys    *crypt.Keyring
 	Storage     blob.Config
+	AuditStore  blob.Config // สำเนา WORM ของ Audit Log ใช้เฉพาะ worker
 	External    External
 }
 
@@ -59,6 +60,14 @@ func Load() (Config, error) {
 			Region:    os.Getenv("S3_REGION"),
 			AccessKey: os.Getenv("S3_ACCESS_KEY"),
 			SecretKey: os.Getenv("S3_SECRET_KEY"),
+		},
+		AuditStore: blob.Config{
+			Dir:       os.Getenv("AUDIT_STORAGE_DIR"),
+			Endpoint:  os.Getenv("AUDIT_S3_ENDPOINT"),
+			Bucket:    os.Getenv("AUDIT_S3_BUCKET"),
+			Region:    os.Getenv("AUDIT_S3_REGION"),
+			AccessKey: os.Getenv("AUDIT_S3_ACCESS_KEY"),
+			SecretKey: os.Getenv("AUDIT_S3_SECRET_KEY"),
 		},
 		External: External{
 			ERP:             remote.Endpoint{URL: os.Getenv("ERP_URL"), Token: os.Getenv("ERP_TOKEN")},
@@ -109,4 +118,22 @@ func Load() (Config, error) {
 		errs = append(errs, fmt.Errorf("DATA_KEYS: %w", err))
 	}
 	return c, errors.Join(errs...)
+}
+
+// CheckAuditStore เรียกจาก worker เท่านั้น API ไม่ควรถือกุญแจของที่เก็บสำเนา เพื่อให้ผู้ที่เจาะ API ได้แตะสำเนาไม่ได้
+func (c Config) CheckAuditStore() error {
+	a := c.AuditStore
+	if c.Env == Development {
+		if a.Bucket == "" && a.Dir == "" {
+			return errors.New("AUDIT_STORAGE_DIR or AUDIT_S3_BUCKET is required")
+		}
+		return nil
+	}
+	if a.Bucket == "" || !strings.HasPrefix(a.Endpoint, "https://") {
+		return errors.New("AUDIT_S3_BUCKET and an https AUDIT_S3_ENDPOINT are required outside development")
+	}
+	if a.Bucket == c.Storage.Bucket && a.Endpoint == c.Storage.Endpoint {
+		return errors.New("AUDIT_S3_BUCKET must not be the bucket that holds attachments")
+	}
+	return nil
 }

@@ -11004,6 +11004,239 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Log เรียงจากล่าสุด หน้าละ 50 รายการ
+         * @description System Admin เห็นเฉพาะรายการเกี่ยวกับผู้ใช้และการตั้งค่า
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    /** @description รวมวันนี้ด้วย */
+                    to?: string;
+                    action?: string;
+                    entityType?: string;
+                    /** @description ชื่อผู้ทำรายการ เลขที่เอกสาร หรือรหัสคำขอ */
+                    q?: string;
+                    /** @description ค่า next ของหน้าก่อน */
+                    before?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditPage"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-log/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ผลตรวจ Hash Chain และสำเนา WORM ล่าสุด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditStatus"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-log/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** สั่งตรวจ Hash Chain และส่งสำเนาทันที */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description รับคำสั่งแล้ว ดูผลจาก status */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sod-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** จำนวนครั้งที่กฎแบ่งแยกหน้าที่ทำงานใน 90 วันล่าสุด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SoDCount"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ตัวเลขสำคัญตามบทบาทและโครงการที่กำลังดำเนินอยู่ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Home"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** เอกสารที่ผู้ใช้สร้างเอง งานที่ต้องทำต่ออยู่บนสุด ไม่เกิน 300 รายการ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyDocument"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/parameters": {
         parameters: {
             query?: never;
@@ -14980,6 +15213,98 @@ export interface components {
             /** Format: date-time */
             reviewedAt: string | null;
             isSelf: boolean;
+        };
+        AuditEntry: {
+            seq: number;
+            /** Format: date-time */
+            occurredAt: string;
+            actor: string;
+            action: string;
+            entityType: string;
+            entityId: string;
+            docNo: string | null;
+            detail: {
+                [key: string]: unknown;
+            };
+            requestId: string | null;
+            prevHash: string;
+            hash: string;
+        };
+        AuditPage: {
+            entries: components["schemas"]["AuditEntry"][];
+            /** @description ชื่อผู้ใช้ของ id ที่อยู่ใน detail */
+            names: {
+                [key: string]: string;
+            };
+            next: number | null;
+        };
+        AuditStatus: {
+            entries: number;
+            /** Format: date-time */
+            checkedAt: string | null;
+            /** @enum {string|null} */
+            problem: "CHAIN_BROKEN" | "COPY_MISMATCH" | "COPY_FAILED" | null;
+            brokenSeq: number | null;
+            /** @description รายการล่าสุดที่มีสำเนา WORM */
+            copiedTo: number;
+            /** Format: date-time */
+            copiedAt: string | null;
+            /** @description มีคำสั่งตรวจที่ยังไม่เสร็จ */
+            checking: boolean;
+            filters: {
+                actions: string[];
+                entityTypes: string[];
+            };
+        };
+        SoDCount: {
+            /** @description เช่น SOD-02 */
+            rule: string;
+            denied: number;
+            exceptions: number;
+            /** Format: date-time */
+            lastAt: string | null;
+        };
+        Home: {
+            cards: {
+                code: components["schemas"]["HomeCard"];
+                value: components["schemas"]["NullableDecimal"];
+            }[];
+            projects: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                /** @enum {string} */
+                status: "ACTIVE" | "ON_HOLD";
+                pm: string | null;
+                /** Format: date */
+                deliveryDate: string | null;
+                usedPct: string | null;
+                remaining: string | null;
+            }[];
+        };
+        /** @enum {string} */
+        HomeCard: "PROJECTS_ACTIVE" | "BUDGET_NEAR_LIMIT" | "LOSS_PROJECTS" | "MARGIN_PCT" | "REVENUE" | "EAC_DUE" | "BOQ_OPEN" | "VO_WITH_CLIENT" | "IPC_PENDING" | "PR_TO_ORDER" | "PO_LATE" | "VENDOR_REQUESTS" | "GR_EXCEPTIONS" | "LOW_STOCK" | "MR_TO_SHIP" | "IN_TRANSIT" | "INSPECTIONS_OPEN" | "NCR_OPEN" | "DAILY_REPORTS" | "TIMESHEETS" | "SAFETY_OPEN" | "PETTY_CASH" | "AP_ON_HOLD" | "PAYMENTS_TO_SEND" | "AR_OVERDUE" | "EXCEPTIONS_OPEN" | "DENIED_WEEK" | "ACCESS_TO_REVIEW" | "USERS_ACTIVE" | "SETTINGS_PENDING" | "INTEGRATION_FAILED";
+        MyDocument: {
+            type: string;
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            project: string | null;
+            status: string;
+            /**
+             * @description งานอยู่ที่ผู้สร้าง อยู่ที่คนอื่น หรือจบแล้ว
+             * @enum {string}
+             */
+            stage: "TODO" | "WAITING" | "DONE";
+            /** Format: date-time */
+            createdAt: string;
+            waitingOn: string[];
+            /** Format: date-time */
+            since: string | null;
+            /** @description เหตุผลที่ถูกส่งกลับ */
+            note: string | null;
         };
         /** @description INTEGER เป็นจำนวนเต็ม DECIMAL เป็นตัวเลข CHOICE เป็นรหัส SLA_HOURS เป็น {ชนิดเอกสาร: [ชั่วโมงเตือน, ชั่วโมงส่งต่อ]} ECL_RATES เป็น {ช่วงอายุหนี้: ร้อยละ} */
         ParameterValue: string | number | {

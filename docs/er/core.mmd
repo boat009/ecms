@@ -57,6 +57,16 @@ erDiagram
     boolean clock_suspect 
     timestamp_with_time_zone last_server_sync_at 
   }
+  audit_checks {
+    bigint id PK
+    timestamp_with_time_zone checked_at 
+    bigint entries 
+    text problem 
+    bigint broken_seq 
+    text detail 
+    bigint copied_to 
+    timestamp_with_time_zone copied_at 
+  }
   audit_log {
     bigint seq PK
     timestamp_with_time_zone occurred_at 

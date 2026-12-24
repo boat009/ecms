@@ -10,7 +10,7 @@ const RESOURCES: Record<string, string> = {
   inspection: 'ตรวจคุณภาพ', safety: 'ความปลอดภัย', timesheet: 'ลงเวลา',
   gr: 'ตรวจรับของ', stock: 'สต็อกและการเคลื่อนไหว', stock_valuation: 'มูลค่าสต็อก', equipment: 'อุปกรณ์หมุนเวียน', rental_rate: 'อัตราค่าเช่าอุปกรณ์', hq_budget: 'งบคลังกลาง', item: 'รหัสสินค้า',
   ap_payment: 'เจ้าหนี้และใบสั่งจ่าย', ar_billing: 'วางบิลลูกค้า', petty_cash: 'เงินสดย่อย', gl: 'ใบสำคัญบัญชีและไฟล์ธนาคาร', opening_balance: 'ยอดยกมา',
-  budget_transfer: 'โอนงบ', eac: 'ประมาณการต้นทุน', closing: 'ปิดงวด', report: 'รายงาน', control_exception: 'รายการผิดปกติ', access_review: 'ทบทวนสิทธิ์', integration: 'การเชื่อมต่อภายนอก', settings: 'ตั้งค่าระบบ', delegation: 'มอบอำนาจ',
+  budget_transfer: 'โอนงบ', eac: 'ประมาณการต้นทุน', closing: 'ปิดงวด', report: 'รายงาน', control_exception: 'รายการผิดปกติ', access_review: 'ทบทวนสิทธิ์', audit_log: 'Audit Log', sod: 'กฎแบ่งแยกหน้าที่', integration: 'การเชื่อมต่อภายนอก', settings: 'ตั้งค่าระบบ', delegation: 'มอบอำนาจ',
 }
 
 const ACTIONS = { READ: 'ดู', CREATE: 'สร้าง', UPDATE: 'แก้ไข', APPROVE: 'อนุมัติ', VOID: 'ยกเลิก (Void)' }

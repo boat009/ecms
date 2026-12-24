@@ -10,6 +10,7 @@ import (
 	"ecms/backend/internal/auth"
 	"ecms/backend/internal/cost"
 	"ecms/backend/internal/gl"
+	"ecms/backend/internal/home"
 	"ecms/backend/internal/integration"
 	"ecms/backend/internal/inventory"
 	"ecms/backend/internal/oversight"
@@ -45,6 +46,7 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	feeds := integration.NewService(d, cfg.DataKeys, cfg.External)
 	reports := reporting.NewService(d)
 	watch := oversight.NewService(d)
+	front := home.NewService(d)
 	admin := settings.NewService(d, approvals)
 
 	mux := http.NewServeMux()
@@ -72,6 +74,9 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	mux.Handle("POST /api/v1/auth/mobile/unlock", httpx.HandlerFunc(authn.MobileUnlock))
 	mux.Handle("POST /api/v1/auth/logout", authn.Require(authn.Logout))
 	mux.Handle("GET /api/v1/me", authn.Require(authn.Me))
+
+	mux.Handle("GET /api/v1/home", authn.Require(front.Home))
+	mux.Handle("GET /api/v1/my-documents", authn.Require(front.MyDocuments))
 
 	mux.Handle("GET /api/v1/projects", authn.Require(projects.List))
 	mux.Handle("POST /api/v1/projects", authn.RequirePermission("project", "CREATE", projects.Create))
@@ -403,6 +408,10 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	mux.Handle("GET /api/v1/reports/{code}/file", authn.RequirePermission("report", "READ", reports.Download))
 	mux.Handle("GET /api/v1/control-exceptions", authn.RequirePermission("control_exception", "READ", watch.ListExceptions))
 	mux.Handle("POST /api/v1/control-exceptions/{id}/review", authn.RequirePermission("control_exception", "UPDATE", watch.ReviewException))
+	mux.Handle("GET /api/v1/audit-log", authn.RequirePermission("audit_log", "READ", watch.ListAuditLog))
+	mux.Handle("GET /api/v1/audit-log/status", authn.RequirePermission("audit_log", "READ", watch.GetAuditStatus))
+	mux.Handle("POST /api/v1/audit-log/verify", authn.RequirePermission("audit_log", "READ", watch.VerifyAuditLog))
+	mux.Handle("GET /api/v1/sod-counts", authn.RequirePermission("sod", "READ", watch.SoDCounts))
 	mux.Handle("GET /api/v1/access-reviews", authn.RequirePermission("access_review", "READ", watch.ListReviews))
 	mux.Handle("POST /api/v1/access-reviews/{id}/decide", authn.RequirePermission("access_review", "UPDATE", watch.Decide))
 
