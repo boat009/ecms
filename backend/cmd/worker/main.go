@@ -18,6 +18,7 @@ import (
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/jobs"
 	"ecms/backend/internal/procurement"
+	"ecms/backend/internal/project"
 )
 
 const (
@@ -78,6 +79,14 @@ func run(ctx context.Context) error {
 		}
 		return err
 	})
+	contracts := project.NewService(d, approvals)
+	w.Handle("guarantee.remind", func(ctx context.Context, _ []byte) error {
+		n, err := contracts.RemindGuarantees(ctx)
+		if n > 0 {
+			slog.Info("guarantee reminders sent", "count", n)
+		}
+		return err
+	})
 	w.Handle("audit.verify", func(ctx context.Context, _ []byte) error {
 		var broken *int64
 		if err := d.Pool.QueryRow(ctx, `SELECT core.verify_audit_chain()`).Scan(&broken); err != nil {
@@ -127,6 +136,9 @@ func schedule(ctx context.Context, d *db.DB, now time.Time) error {
 			return err
 		}
 		if err := jobs.Enqueue(ctx, tx, "equipment.rent", "equipment.rent:"+hour, nil); err != nil {
+			return err
+		}
+		if err := jobs.Enqueue(ctx, tx, "guarantee.remind", "guarantee.remind:"+hour, nil); err != nil {
 			return err
 		}
 		return jobs.Enqueue(ctx, tx, "audit.verify", "audit.verify:"+now.Format(time.DateOnly), nil)

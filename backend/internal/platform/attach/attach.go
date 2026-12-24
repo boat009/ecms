@@ -214,3 +214,19 @@ func Serve(ctx context.Context, w http.ResponseWriter, tx pgx.Tx, store blob.Sto
 	_, _ = data.WriteTo(w) // ส่ง header ไปแล้ว ถ้าผู้ใช้ปิดหน้าก่อนก็ตอบ error ไม่ได้
 	return nil
 }
+
+// ReadUpload อ่านรูปที่เลือกจากไฟล์ในเว็บ เช่นรูปใบเสร็จ รูปแบบนี้ไม่มีเวลาและพิกัดจากกล้อง จึงใช้กับหลักฐานหน้างานไม่ได้
+func ReadUpload(w http.ResponseWriter, r *http.Request) (*Photo, error) {
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxPhoto))
+	if tooBig := new(http.MaxBytesError); errors.As(err, &tooBig) {
+		return nil, errTooBig
+	}
+	if err != nil {
+		return nil, err
+	}
+	p := &Photo{Meta: Meta{Source: "ATTACHED_FROM_FILE"}, Data: data, ContentType: http.DetectContentType(data), hash: sha256.Sum256(data)}
+	if extensions[p.ContentType] == "" {
+		return nil, errType
+	}
+	return p, nil
+}

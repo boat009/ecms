@@ -53,5 +53,13 @@ FROM (VALUES ('HQ', 'SHIP_OUT', -1, date '2026-12-07', '10000000-0000-0000-0000-
 UPDATE inventory.stock_balances SET on_hand = 400, total_value = 400000 WHERE item_id = '40000000-0000-0000-0000-000000000004';
 INSERT INTO inventory.equipment_holdings (item_id, project_id, wbs_id, out_sto_id, qty, book_value, on_site_from, charged_until) VALUES
   ('40000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000001', 100, 100000, '2026-12-08', '2026-12-08');
-INSERT INTO core.document_sequences (prefix, year, last_no) VALUES ('SC', 2026, 1), ('IR', 2026, 2), ('SF', 2026, 2), ('VO', 2026, 1), ('TS', 2026, 1), ('EQ', 2026, 1);
+
+-- วงเงินสดย่อยของโครงการ A และบิลเงินล่วงหน้าของโครงการ B ที่เกินกำหนดรับชำระ
+INSERT INTO finance.petty_cash_funds (id, project_id, custodian_id, imprest_limit, balance) VALUES
+  ('a6000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000023', 20000, 20000);
+INSERT INTO finance.petty_cash_vouchers (id, doc_no, fund_id, project_id, kind, wbs_id, payee, category, amount, document_date, created_by, created_at) VALUES
+  ('a6100000-0000-0000-0000-000000000001', 'PC-2026-00001', 'a6000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 'EXPENSE', '20000000-0000-0000-0000-000000000003', 'ร้านวัสดุภัณฑ์ (ตัวอย่าง)', 'MATERIAL', 1850, '2026-12-22', '10000000-0000-0000-0000-000000000023', '2026-12-22 17:00+07');
+INSERT INTO finance.ar_billings (id, doc_no, project_id, contract_id, kind, description, gross_amount, vat_rate, vat_amount, document_date, posting_date, due_date, status, created_by, created_at) VALUES
+  ('a7000000-0000-0000-0000-000000000001', 'BL-2026-00001', '30000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', 'ADVANCE', 'เงินล่วงหน้าตามสัญญา', 350000, 7, 24500, '2026-10-20', '2026-10-20', '2026-11-19', 'APPROVED', '10000000-0000-0000-0000-000000000025', '2026-10-20 10:00+07');
+INSERT INTO core.document_sequences (prefix, year, last_no) VALUES ('SC', 2026, 1), ('IR', 2026, 2), ('SF', 2026, 2), ('VO', 2026, 1), ('TS', 2026, 1), ('EQ', 2026, 1), ('PC', 2026, 1), ('BL', 2026, 1);
 COMMIT;

@@ -50,6 +50,7 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    integer version 
   }
   eac_lines {
     uuid eac_id PK,FK
@@ -65,6 +66,9 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    text doc_no UK
+    text note 
+    integer version 
   }
   hq_inventory_budgets {
     uuid id PK

@@ -68,6 +68,11 @@ export type StatusCode =
   | Schemas['InspectionSummary']['status']
   | Schemas['SafetySummary']['status']
   | Schemas['EquipmentHolding']['status']
+  | Schemas['APInvoiceStatus']
+  | Schemas['APPaymentSummary']['status']
+  | Schemas['ARBillingSummary']['status']
+  | Schemas['OnerousProvisionSummary']['status']
+  | Schemas['OpeningBalanceSummary']['status']
 
 const STATUS: Record<StatusCode, [label: string, tone: string]> = {
   DRAFT: ['ฉบับร่าง', ''],
@@ -118,6 +123,16 @@ const STATUS: Record<StatusCode, [label: string, tone: string]> = {
   RETURNING: ['ระหว่างส่งคืน', 'warn'],
   LOST: ['สูญหาย', 'bad'],
   RECONCILED: ['ยืนยันผลแล้ว', 'ok'],
+  PENDING: ['รอเทียบเอกสาร', 'warn'],
+  MATCHED: ['ผ่าน 3-Way Match', 'ok'],
+  ON_HOLD_MATCH: ['พักจ่าย ตัวเลขไม่ตรง', 'bad'],
+  UNLOCKED: ['ปลดล็อกแล้ว', 'ok'],
+  EXPORTED_LOCKED: ['ส่งธนาคารแล้ว', 'ok'],
+  PARTIALLY_PAID: ['ชำระบางส่วน', 'warn'],
+  PAID: ['ชำระครบแล้ว', 'ok'],
+  ETAX_ISSUED: ['ออก e-Tax แล้ว', 'ok'],
+  ETAX_FAILED: ['ออก e-Tax ไม่สำเร็จ', 'bad'],
+  LOCKED: ['อนุมัติและล็อกแล้ว', 'ok'],
 }
 
 export const statusLabel = (value: StatusCode) => STATUS[value][0]

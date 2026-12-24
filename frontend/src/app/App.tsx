@@ -8,11 +8,21 @@ import { ApprovalsPage } from '../features/approvals/ApprovalsPage'
 import { BoqFormPage } from '../features/boq/BoqFormPage'
 import { BoqListPage } from '../features/boq/BoqListPage'
 import { BoqPage } from '../features/boq/BoqPage'
+import { BudgetTransferFormPage } from '../features/budgetTransfers/BudgetTransferFormPage'
+import { BudgetTransferListPage } from '../features/budgetTransfers/BudgetTransferListPage'
+import { BudgetTransferPage } from '../features/budgetTransfers/BudgetTransferPage'
+import { PeriodListPage } from '../features/closing/PeriodListPage'
+import { PeriodPage } from '../features/closing/PeriodPage'
+import { ProvisionPage } from '../features/closing/ProvisionPage'
+import { ReopenPage } from '../features/closing/ReopenPage'
 import { ContractFormPage } from '../features/contracts/ContractFormPage'
 import { ContractListPage } from '../features/contracts/ContractListPage'
 import { ContractPage } from '../features/contracts/ContractPage'
 import { CountListPage } from '../features/counts/CountListPage'
 import { CountPage } from '../features/counts/CountPage'
+import { EacFormPage } from '../features/eac/EacFormPage'
+import { EacListPage } from '../features/eac/EacListPage'
+import { EacPage } from '../features/eac/EacPage'
 import { EquipmentPage } from '../features/equipment/EquipmentPage'
 import { EquipmentTransferFormPage } from '../features/equipment/EquipmentTransferFormPage'
 import { EquipmentTransferListPage } from '../features/equipment/EquipmentTransferListPage'
@@ -43,15 +53,33 @@ import { ItemPage } from '../features/items/ItemPage'
 import { MaterialRequisitionFormPage } from '../features/materialRequisitions/MaterialRequisitionFormPage'
 import { MaterialRequisitionListPage } from '../features/materialRequisitions/MaterialRequisitionListPage'
 import { MaterialRequisitionPage } from '../features/materialRequisitions/MaterialRequisitionPage'
+import { OpeningFormPage } from '../features/openings/OpeningFormPage'
+import { OpeningListPage } from '../features/openings/OpeningListPage'
+import { OpeningPage } from '../features/openings/OpeningPage'
 import { OrderFormPage } from '../features/orders/OrderFormPage'
 import { OrderListPage } from '../features/orders/OrderListPage'
 import { OrderPage } from '../features/orders/OrderPage'
+import { PayableFormPage } from '../features/payables/PayableFormPage'
+import { PayableListPage } from '../features/payables/PayableListPage'
+import { PayablePage } from '../features/payables/PayablePage'
+import { PaymentFormPage } from '../features/payables/PaymentFormPage'
+import { PaymentListPage } from '../features/payables/PaymentListPage'
+import { PaymentPage } from '../features/payables/PaymentPage'
+import { FundsPage } from '../features/pettyCash/FundsPage'
+import { VoucherFormPage } from '../features/pettyCash/VoucherFormPage'
+import { VoucherListPage } from '../features/pettyCash/VoucherListPage'
+import { VoucherPage } from '../features/pettyCash/VoucherPage'
 import { ProjectFormPage } from '../features/projects/ProjectFormPage'
 import { ProjectPage } from '../features/projects/ProjectPage'
 import { ProjectsPage } from '../features/projects/ProjectsPage'
 import { ReceiptFormPage } from '../features/receipts/ReceiptFormPage'
 import { ReceiptListPage } from '../features/receipts/ReceiptListPage'
 import { ReceiptPage } from '../features/receipts/ReceiptPage'
+import { AgingPage } from '../features/receivables/AgingPage'
+import { BillingFormPage } from '../features/receivables/BillingFormPage'
+import { BillingListPage } from '../features/receivables/BillingListPage'
+import { BillingPage } from '../features/receivables/BillingPage'
+import { GuaranteeListPage } from '../features/receivables/GuaranteeListPage'
 import { ReportListPage } from '../features/reports/ReportListPage'
 import { ReportPage } from '../features/reports/ReportPage'
 import { RequisitionFormPage } from '../features/requisitions/RequisitionFormPage'
@@ -265,6 +293,56 @@ export function App() {
               <Route path=":id" element={<RentalRatePage />} />
               <Route path=":id/edit" element={<RentalRateFormPage />} />
             </Route>
+          </Route>
+          <Route path="payables">
+            <Route index element={<PayableListPage />} />
+            <Route path="new" element={<PayableFormPage />} />
+            <Route path=":id" element={<PayablePage />} />
+          </Route>
+          <Route path="payments">
+            <Route index element={<PaymentListPage />} />
+            <Route path="new" element={<PaymentFormPage />} />
+            <Route path=":id" element={<PaymentPage />} />
+            <Route path=":id/edit" element={<PaymentFormPage />} />
+          </Route>
+          <Route path="billings">
+            <Route index element={<BillingListPage />} />
+            <Route path="aging" element={<AgingPage />} />
+            <Route path="new" element={<BillingFormPage />} />
+            <Route path=":id" element={<BillingPage />} />
+            <Route path=":id/edit" element={<BillingFormPage />} />
+          </Route>
+          <Route path="guarantees" element={<GuaranteeListPage />} />
+          <Route path="petty-cash">
+            <Route index element={<VoucherListPage />} />
+            <Route path="funds" element={<FundsPage />} />
+            <Route path="new" element={<VoucherFormPage />} />
+            <Route path=":id" element={<VoucherPage />} />
+            <Route path=":id/edit" element={<VoucherFormPage />} />
+          </Route>
+          <Route path="opening-balances">
+            <Route index element={<OpeningListPage />} />
+            <Route path="new" element={<OpeningFormPage />} />
+            <Route path=":id" element={<OpeningPage />} />
+            <Route path=":id/edit" element={<OpeningFormPage />} />
+          </Route>
+          <Route path="budget-transfers">
+            <Route index element={<BudgetTransferListPage />} />
+            <Route path="new" element={<BudgetTransferFormPage />} />
+            <Route path=":id" element={<BudgetTransferPage />} />
+            <Route path=":id/edit" element={<BudgetTransferFormPage />} />
+          </Route>
+          <Route path="eac">
+            <Route index element={<EacListPage />} />
+            <Route path="new" element={<EacFormPage />} />
+            <Route path=":id" element={<EacPage />} />
+            <Route path=":id/edit" element={<EacFormPage />} />
+          </Route>
+          <Route path="closing">
+            <Route index element={<PeriodListPage />} />
+            <Route path="provisions/:id" element={<ProvisionPage />} />
+            <Route path="reopens/:id" element={<ReopenPage />} />
+            <Route path=":period" element={<PeriodPage />} />
           </Route>
           {MENU.flatMap((g) => g.items).filter((i) => i.planned).map((i) => <Route key={i.path} path={i.path} element={<PlannedPage item={i} />} />)}
           <Route path="*" element={<Empty>ไม่พบหน้านี้</Empty>} />

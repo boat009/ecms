@@ -7689,6 +7689,2401 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ap-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ใบแจ้งหนี้ของคู่ค้าทุกแหล่งที่มา */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APInvoiceSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * บันทึกใบแจ้งหนี้ของ PO และตรวจ 3-Way Match
+         * @description ผู้รับของในใบรับที่อ้างถึงบันทึกไม่ได้ (SOD_07)
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["APInvoiceInput"];
+                };
+            };
+            responses: {
+                /** @description บันทึกแล้ว สถานะ ON_HOLD_MATCH เมื่อไม่ผ่าน */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APInvoice"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ap-invoices/matchable-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PO ที่รับของแล้วแต่ยังไม่ตั้งหนี้ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MatchableOrder"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ap-invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดใบแจ้งหนี้และผลเทียบ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APInvoice"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ap-invoices/{id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ขอปลดล็อกใบแจ้งหนี้ที่ไม่ผ่านการเทียบ ส่งอนุมัติตาม TOA 20 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReasonVersion"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APInvoice"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ap-invoices/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกใบแจ้งหนี้ที่ยังไม่มีใบสั่งจ่าย */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReasonVersion"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APInvoice"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ap-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการใบสั่งจ่าย */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APPaymentSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างใบสั่งจ่าย */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["APPaymentInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APPayment"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ap-payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดใบสั่งจ่าย */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APPayment"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["APPaymentInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APPayment"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ap-payments/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม TOA 11 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APPayment"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ap-payments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APPayment"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ar-billings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการใบวางบิลลูกค้า */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ARBillingSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างใบวางบิลลูกค้า */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ARBillingInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ARBilling"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ar-billings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดใบวางบิลลูกค้า */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ARBilling"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ARBillingInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ARBilling"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ar-billings/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม TOA 18 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ARBilling"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ar-billings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ARBilling"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ar-billings/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** สัญญาที่วางบิลได้พร้อมยอดคงเหลือ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillableContract"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ar-billings/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** บันทึกรับชำระ */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ARReceiptInput"];
+                };
+            };
+            responses: {
+                /** @description บันทึกแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ARBilling"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ar-billings/{id}/receipts/{receiptId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกรายการรับชำระที่บันทึกผิด */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    receiptId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReasonVersion"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ARBilling"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ar-aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** อายุลูกหนี้และค่าเผื่อผลขาดทุนด้านเครดิต (ECL) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ARAging"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guarantees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ทะเบียนหนังสือค้ำประกัน */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GuaranteeRegisterRow"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guarantees/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** ต่ออายุหรือบันทึกวันที่ได้คืน */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        expiresOn: string;
+                        /** Format: date */
+                        releasedOn: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/petty-cash/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** วงเงินสดย่อยรายโครงการ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PettyCashFund"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/petty-cash/custodians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ผู้ที่ถือเงินสดย่อยได้ของแต่ละโครงการ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PettyCashCustodian"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/petty-cash-fund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** ตั้งหรือแก้วงเงินและผู้ถือเงิน เฉพาะผู้จัดการบัญชี */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PettyCashFundInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/petty-cash/funds/{id}/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** บันทึกผลสุ่มตรวจนับเงินสด */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        counted: components["schemas"]["Decimal"];
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/petty-cash/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการใบสำคัญเงินสดย่อย */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PettyCashVoucherSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างใบสำคัญเงินสดย่อย */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PettyCashVoucherInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PettyCashVoucher"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/petty-cash/vouchers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดใบสำคัญเงินสดย่อย */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PettyCashVoucher"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PettyCashVoucherInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PettyCashVoucher"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/petty-cash/vouchers/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม TOA 23 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PettyCashVoucher"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/petty-cash/vouchers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PettyCashVoucher"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/petty-cash/vouchers/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์รูปใบเสร็จ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แนบรูปใบเสร็จ JPEG หรือ PNG ไม่เกิน 5 MB ส่งซ้ำได้ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /** ลบรูปก่อนส่งอนุมัติ */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการใบโอนงบ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BudgetTransferSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างใบโอนงบ */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BudgetTransferInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BudgetTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget-transfers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดใบโอนงบ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BudgetTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BudgetTransferInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BudgetTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget-transfers/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม TOA 8 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BudgetTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget-transfers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BudgetTransfer"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/cost-position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ต้นทุนสะสมราย WBS ณ สิ้นงวด สำหรับกรอก EAC */
+        get: {
+            parameters: {
+                query: {
+                    /** @description วันแรกของเดือน */
+                    period: string;
+                };
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CostPosition"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/eac-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการEAC ประจำเดือน */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EACSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างEAC ประจำเดือน */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EACInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EAC"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/eac-reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดEAC ประจำเดือน */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EAC"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EACInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EAC"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/eac-reviews/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม TOA 16 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EAC"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting-periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** งวดบัญชีล่าสุด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountingPeriodSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting-periods/{period}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ฐานะรายโครงการและรายการตรวจก่อนปิดงวด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description วันแรกของเดือน */
+                    period: components["parameters"]["Period"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountingPeriod"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting-periods/{period}/recognize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** รันรับรู้รายได้ สำรองขาดทุน และ ECL ของงวด รันซ้ำได้จนกว่าจะปิด */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description วันแรกของเดือน */
+                    period: components["parameters"]["Period"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountingPeriod"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting-periods/{period}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ปิดงวด */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description วันแรกของเดือน */
+                    period: components["parameters"]["Period"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountingPeriod"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting-periods/{period}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ขอเปิดงวดที่ปิดแล้ว ส่งอนุมัติตาม TOA 25 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description วันแรกของเดือน */
+                    period: components["parameters"]["Period"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountingPeriod"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/period-reopens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** คำขอเปิดงวด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PeriodReopen"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onerous-provisions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการสำรองสัญญาขาดทุน */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnerousProvision"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opening-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการยอดยกมา */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpeningBalanceSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** สร้างยอดยกมา */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OpeningBalanceInput"];
+                };
+            };
+            responses: {
+                /** @description สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpeningBalance"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opening-balances/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดยอดยกมา */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpeningBalance"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** แก้ไขฉบับร่าง */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OpeningBalanceInput"] & components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpeningBalance"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opening-balances/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งอนุมัติตาม FR-5.6 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpeningBalance"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opening-balances/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยกเลิกฉบับร่าง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpeningBalance"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opening-balances/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์ Excel แม่แบบที่เติมรหัสของโครงการหรือคลังไว้แล้ว */
+        get: {
+            parameters: {
+                query: {
+                    scope: "PROJECT" | "STOCK";
+                    projectId?: string;
+                    warehouseId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opening-balances/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** อ่านไฟล์ .xlsx หรือ .csv โดยยังไม่บันทึก */
+        post: {
+            parameters: {
+                query: {
+                    scope: "PROJECT" | "STOCK";
+                    projectId?: string;
+                    warehouseId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpeningFile"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9727,6 +12122,707 @@ export interface components {
                 qty: components["schemas"]["Decimal"];
             }[];
         };
+        /** @enum {string} */
+        APInvoiceStatus: "PENDING" | "MATCHED" | "ON_HOLD_MATCH" | "UNLOCKED" | "CANCELLED";
+        /** @enum {string} */
+        AgingBucketCode: "CURRENT" | "D1_30" | "D31_60" | "D61_90" | "OVER_90";
+        APInvoiceSummary: {
+            /** Format: uuid */
+            id: string;
+            invoiceNo: string;
+            /** @enum {string} */
+            source: "PO" | "IPC" | "RETENTION";
+            /** Format: uuid */
+            sourceId: string;
+            sourceDocNo: string;
+            /** Format: uuid */
+            vendorId: string;
+            vendorName: string;
+            vendorOnHold: boolean;
+            projectCode: string | null;
+            net: components["schemas"]["Decimal"];
+            vat: components["schemas"]["Decimal"];
+            wht: components["schemas"]["Decimal"];
+            payable: components["schemas"]["Decimal"];
+            inPayment: components["schemas"]["Decimal"];
+            approved: components["schemas"]["Decimal"];
+            open: components["schemas"]["Decimal"];
+            /** Format: date */
+            documentDate: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: date */
+            dueDate: string;
+            status: components["schemas"]["APInvoiceStatus"];
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        APInvoiceLine: {
+            /** Format: uuid */
+            poLineId: string;
+            itemCode: string;
+            itemName: string;
+            unit: string;
+            unitPrice: components["schemas"]["Decimal"];
+            receivedQty: components["schemas"]["Decimal"];
+            qty: components["schemas"]["Decimal"];
+            amount: components["schemas"]["Decimal"];
+        };
+        APInvoiceReceipt: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** @enum {string} */
+            kind: "RECEIPT" | "VENDOR_RETURN";
+            /** Format: date */
+            documentDate: string;
+            receivedBy: string;
+        };
+        APInvoicePayment: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED" | "EXPORTED_LOCKED" | "PAID" | "CANCELLED";
+            amount: components["schemas"]["Decimal"];
+            /** Format: date */
+            payOn: string;
+        };
+        APInvoice: components["schemas"]["APInvoiceSummary"] & {
+            receivedAmount: components["schemas"]["NullableDecimal"];
+            holdReason: string | null;
+            unlockReason: string | null;
+            cancelReason: string | null;
+            lines: components["schemas"]["APInvoiceLine"][];
+            receipts: components["schemas"]["APInvoiceReceipt"][];
+            payments: components["schemas"]["APInvoicePayment"][];
+            actions: ("UNLOCK" | "CANCEL")[];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        UnbilledReceiptLine: {
+            /** Format: uuid */
+            poLineId: string;
+            itemCode: string;
+            itemName: string;
+            unit: string;
+            qty: components["schemas"]["Decimal"];
+            value: components["schemas"]["Decimal"];
+        };
+        UnbilledReceipt: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** @enum {string} */
+            kind: "RECEIPT" | "VENDOR_RETURN";
+            /** Format: date */
+            documentDate: string;
+            receivedBy: string;
+            mine: boolean;
+            lines: components["schemas"]["UnbilledReceiptLine"][];
+        };
+        MatchableOrder: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            vendorId: string;
+            vendorName: string;
+            projectCode: string | null;
+            creditDays: number;
+            vatRate: components["schemas"]["Decimal"];
+            receipts: components["schemas"]["UnbilledReceipt"][];
+        };
+        APInvoiceLineInput: {
+            /** Format: uuid */
+            poLineId: string;
+            qty: components["schemas"]["Decimal"];
+            amount: components["schemas"]["Decimal"];
+        };
+        APInvoiceInput: {
+            /** Format: uuid */
+            poId: string;
+            invoiceNo: string;
+            /** Format: date */
+            documentDate: string;
+            /** Format: date */
+            dueDate: string;
+            receiptIds: string[];
+            lines: components["schemas"]["APInvoiceLineInput"][];
+            vat: components["schemas"]["Decimal"];
+            wht: components["schemas"]["Decimal"];
+        };
+        APPaymentSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            vendorId: string;
+            vendorName: string;
+            amount: components["schemas"]["Decimal"];
+            invoices: number;
+            /** Format: date */
+            payOn: string;
+            note: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED" | "EXPORTED_LOCKED" | "PAID" | "CANCELLED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        APPaymentLine: {
+            /** Format: uuid */
+            invoiceId: string;
+            invoiceNo: string;
+            projectCode: string | null;
+            /** Format: date */
+            dueDate: string;
+            payable: components["schemas"]["Decimal"];
+            amount: components["schemas"]["Decimal"];
+            status: components["schemas"]["APInvoiceStatus"];
+        };
+        APPayment: components["schemas"]["APPaymentSummary"] & {
+            bankCode: string;
+            accountName: string;
+            accountLast4: string;
+            lines: components["schemas"]["APPaymentLine"][];
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        APPaymentLineInput: {
+            /** Format: uuid */
+            invoiceId: string;
+            amount: components["schemas"]["Decimal"];
+        };
+        APPaymentInput: {
+            /** Format: uuid */
+            vendorId: string;
+            /** Format: date */
+            payOn: string;
+            note: string;
+            lines: components["schemas"]["APPaymentLineInput"][];
+        };
+        BillableMilestone: {
+            /** Format: uuid */
+            id: string;
+            seq: number;
+            description: string;
+            pct: components["schemas"]["Decimal"];
+            amount: components["schemas"]["Decimal"];
+            billed: components["schemas"]["Decimal"];
+            /** Format: date */
+            dueDate: string | null;
+        };
+        BillableContract: {
+            /** Format: uuid */
+            id: string;
+            contractNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            clientName: string;
+            value: components["schemas"]["Decimal"];
+            advancePct: components["schemas"]["Decimal"];
+            retentionPct: components["schemas"]["Decimal"];
+            progress: components["schemas"]["Decimal"];
+            advanceBilled: components["schemas"]["Decimal"];
+            advanceLeft: components["schemas"]["Decimal"];
+            retentionHeld: components["schemas"]["Decimal"];
+            milestones: components["schemas"]["BillableMilestone"][];
+        };
+        ARBillingSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** @enum {string} */
+            kind: "ADVANCE" | "PROGRESS" | "RETENTION";
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            clientName: string;
+            description: string;
+            gross: components["schemas"]["Decimal"];
+            advanceDeduct: components["schemas"]["Decimal"];
+            retentionDeduct: components["schemas"]["Decimal"];
+            vat: components["schemas"]["Decimal"];
+            receivable: components["schemas"]["Decimal"];
+            received: components["schemas"]["Decimal"];
+            outstanding: components["schemas"]["Decimal"];
+            /** Format: date */
+            documentDate: string;
+            /** Format: date */
+            dueDate: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED" | "ETAX_ISSUED" | "ETAX_FAILED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        ARReceipt: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            receivedOn: string;
+            /** Format: date */
+            postingDate: string;
+            amount: components["schemas"]["Decimal"];
+            wht: components["schemas"]["Decimal"];
+            reference: string;
+            createdBy: string;
+            voidReason: string | null;
+            voidedBy: string | null;
+        };
+        ARBilling: components["schemas"]["ARBillingSummary"] & {
+            /** Format: uuid */
+            contractId: string;
+            contractNo: string;
+            /** Format: uuid */
+            milestoneId: string | null;
+            milestoneName: string | null;
+            vatRate: components["schemas"]["Decimal"];
+            clientReference: string;
+            /** Format: date */
+            postingDate: string | null;
+            receipts: components["schemas"]["ARReceipt"][];
+            canEdit: boolean;
+            canReceive: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        ARBillingInput: {
+            /** Format: uuid */
+            contractId: string;
+            /** @enum {string} */
+            kind: "ADVANCE" | "PROGRESS" | "RETENTION";
+            /** Format: uuid */
+            milestoneId: string | null;
+            description: string;
+            gross: components["schemas"]["Decimal"];
+            vatRate: components["schemas"]["Decimal"];
+            clientReference: string;
+            /** Format: date */
+            documentDate: string;
+            /** Format: date */
+            dueDate: string;
+        };
+        ARReceiptInput: {
+            /** Format: date */
+            receivedOn: string;
+            amount: components["schemas"]["Decimal"];
+            wht: components["schemas"]["Decimal"];
+            reference: string;
+        };
+        ARAgingRow: {
+            /** Format: uuid */
+            billingId: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            clientName: string;
+            /** Format: date */
+            dueDate: string;
+            daysOverdue: number;
+            bucket: components["schemas"]["AgingBucketCode"];
+            outstanding: components["schemas"]["Decimal"];
+        };
+        ARAgingBucket: {
+            bucket: components["schemas"]["AgingBucketCode"];
+            exposure: components["schemas"]["Decimal"];
+            lossRate: components["schemas"]["Decimal"];
+            provision: components["schemas"]["Decimal"];
+        };
+        ARAging: {
+            /** Format: date */
+            asOf: string;
+            rows: components["schemas"]["ARAgingRow"][];
+            buckets: components["schemas"]["ARAgingBucket"][];
+        };
+        GuaranteeRegisterRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            contractId: string;
+            contractNo: string;
+            projectCode: string;
+            projectName: string;
+            /** @enum {string} */
+            kind: "ADVANCE" | "PERFORMANCE" | "RETENTION" | "BID";
+            bankName: string;
+            referenceNo: string;
+            amount: components["schemas"]["Decimal"];
+            /** Format: date */
+            expiresOn: string;
+            /** Format: date */
+            releasedOn: string | null;
+        };
+        CashCount: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            countedOn: string;
+            countedBy: string;
+            expected: components["schemas"]["Decimal"];
+            counted: components["schemas"]["Decimal"];
+            note: string | null;
+        };
+        PettyCashFund: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: uuid */
+            custodianId: string;
+            custodian: string;
+            limit: components["schemas"]["Decimal"];
+            balance: components["schemas"]["Decimal"];
+            pending: components["schemas"]["Decimal"];
+            cash: components["schemas"]["Decimal"];
+            countedThisMonth: boolean;
+            /** Format: date */
+            lastCountedOn: string | null;
+            version: number;
+            isCustodian: boolean;
+            counts: components["schemas"]["CashCount"][];
+        };
+        PettyCashCustodian: {
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: uuid */
+            userId: string;
+            name: string;
+        };
+        PettyCashVoucherSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** @enum {string} */
+            kind: "EXPENSE" | "REPLENISHMENT";
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: uuid */
+            wbsId: string | null;
+            wbsCode: string | null;
+            wbsName: string | null;
+            payee: string;
+            category: string;
+            amount: components["schemas"]["Decimal"];
+            splitFlagged: boolean;
+            /** Format: date */
+            documentDate: string;
+            /** Format: date */
+            postingDate: string | null;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED" | "CANCELLED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            note: string;
+            version: number;
+        };
+        PettyCashPhoto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            uploadedAt: string;
+        };
+        PettyCashVoucher: components["schemas"]["PettyCashVoucherSummary"] & {
+            photos: components["schemas"]["PettyCashPhoto"][];
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        PettyCashVoucherInput: {
+            /** @enum {string} */
+            kind: "EXPENSE" | "REPLENISHMENT";
+            /** Format: uuid */
+            projectId: string;
+            /** Format: uuid */
+            wbsId: string | null;
+            payee: string;
+            category: string;
+            amount: components["schemas"]["Decimal"];
+            /** Format: date */
+            documentDate: string;
+            note: string;
+        };
+        BudgetTransferSide: {
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            /** Format: uuid */
+            wbsId: string;
+            wbsCode: string;
+            wbsName: string;
+        };
+        BudgetTransferSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            from: components["schemas"]["BudgetTransferSide"];
+            to: components["schemas"]["BudgetTransferSide"];
+            amount: components["schemas"]["Decimal"];
+            reason: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED" | "CANCELLED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        BudgetTransfer: components["schemas"]["BudgetTransferSummary"] & {
+            fromRemaining: components["schemas"]["NullableDecimal"];
+            toRemaining: components["schemas"]["NullableDecimal"];
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        BudgetTransferInput: {
+            /** Format: uuid */
+            fromProjectId: string;
+            /** Format: uuid */
+            fromWbsId: string;
+            /** Format: uuid */
+            toProjectId: string;
+            /** Format: uuid */
+            toWbsId: string;
+            amount: components["schemas"]["Decimal"];
+            reason: string;
+        };
+        CostPosition: {
+            /** Format: uuid */
+            wbsId: string;
+            wbsCode: string;
+            wbsName: string;
+            control: components["schemas"]["Decimal"];
+            committed: components["schemas"]["Decimal"];
+            uninstalled: components["schemas"]["Decimal"];
+            actual: components["schemas"]["Decimal"];
+        };
+        EACSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: date */
+            period: string;
+            actual: components["schemas"]["Decimal"];
+            toComplete: components["schemas"]["Decimal"];
+            total: components["schemas"]["Decimal"];
+            control: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            note: string;
+            version: number;
+        };
+        EACLine: components["schemas"]["CostPosition"] & {
+            toComplete: components["schemas"]["Decimal"];
+            total: components["schemas"]["Decimal"];
+            note: string;
+        };
+        EAC: components["schemas"]["EACSummary"] & {
+            lines: components["schemas"]["EACLine"][];
+            contractValue: components["schemas"]["NullableDecimal"];
+            previousTotal: components["schemas"]["NullableDecimal"];
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        EACLineInput: {
+            /** Format: uuid */
+            wbsId: string;
+            toComplete: components["schemas"]["Decimal"];
+            note: string;
+        };
+        EACInput: {
+            /** Format: uuid */
+            projectId: string;
+            /** Format: date */
+            period: string;
+            note: string;
+            lines: components["schemas"]["EACLineInput"][];
+        };
+        AccountingPeriodSummary: {
+            /** Format: date */
+            period: string;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED" | "REOPENED";
+            closedBy: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            recognized: number;
+            /** Format: uuid */
+            reopenId: string | null;
+        };
+        PeriodProject: {
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: uuid */
+            eacId: string | null;
+            eacStatus: string | null;
+            contractValue: components["schemas"]["NullableDecimal"];
+            eac: components["schemas"]["NullableDecimal"];
+            pocCost: components["schemas"]["Decimal"];
+            pocPct: components["schemas"]["NullableDecimal"];
+            revenue: components["schemas"]["NullableDecimal"];
+            billing: components["schemas"]["Decimal"];
+            contractBalance: components["schemas"]["NullableDecimal"];
+            previousRevenue: components["schemas"]["Decimal"];
+            recognizedLoss: components["schemas"]["NullableDecimal"];
+            provisionBalance: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            state: "NO_CONTRACT" | "EAC_MISSING" | "NOT_RUN" | "STALE" | "DONE";
+        };
+        PeriodCheck: {
+            code: string;
+            /** @enum {string} */
+            level: "OK" | "WARN" | "BLOCK";
+            title: string;
+            detail: string;
+            link: string;
+        };
+        OnerousProvisionSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: date */
+            period: string;
+            expectedLoss: components["schemas"]["Decimal"];
+            recognizedLoss: components["schemas"]["Decimal"];
+            requiredBalance: components["schemas"]["Decimal"];
+            adjustment: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED" | "SUPERSEDED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PeriodECL: {
+            projectCode: string;
+            bucket: components["schemas"]["AgingBucketCode"];
+            exposure: components["schemas"]["Decimal"];
+            lossRate: components["schemas"]["Decimal"];
+            provision: components["schemas"]["Decimal"];
+        };
+        AccountingPeriod: components["schemas"]["AccountingPeriodSummary"] & {
+            projects: components["schemas"]["PeriodProject"][];
+            checks: components["schemas"]["PeriodCheck"][];
+            provisions: components["schemas"]["OnerousProvisionSummary"][];
+            ecl: components["schemas"]["PeriodECL"][];
+            actions: ("RECOGNIZE" | "CLOSE" | "REOPEN")[];
+        };
+        OnerousProvision: components["schemas"]["OnerousProvisionSummary"] & {
+            contractValue: components["schemas"]["Decimal"];
+            eac: components["schemas"]["Decimal"];
+            pocPct: components["schemas"]["Decimal"];
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        PeriodReopen: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            period: string;
+            reason: string;
+            /** @enum {string} */
+            status: "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "APPROVED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        OpeningLine: {
+            wbsCode: string;
+            wbsName: string;
+            itemCode: string;
+            itemName: string;
+            unit: string;
+            cost: components["schemas"]["Decimal"];
+            committed: components["schemas"]["Decimal"];
+            qty: components["schemas"]["Decimal"];
+            value: components["schemas"]["Decimal"];
+        };
+        OpeningBalanceSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** @enum {string} */
+            scope: "PROJECT" | "STOCK";
+            /** Format: uuid */
+            projectId: string | null;
+            /** Format: uuid */
+            warehouseId: string | null;
+            targetCode: string;
+            targetName: string;
+            /** Format: date */
+            asOf: string;
+            trialBalance: components["schemas"]["Decimal"];
+            importedTotal: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "RETURNED" | "REJECTED" | "LOCKED" | "CANCELLED";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        OpeningBalance: components["schemas"]["OpeningBalanceSummary"] & {
+            lines: components["schemas"]["OpeningLine"][];
+            cumulativeBilling: components["schemas"]["Decimal"];
+            retentionHeld: components["schemas"]["Decimal"];
+            advanceBalance: components["schemas"]["Decimal"];
+            previousPocPct: components["schemas"]["Decimal"];
+            canEdit: boolean;
+            route: components["schemas"]["ApprovalRoute"] | null;
+        };
+        OpeningBalanceInput: {
+            /** @enum {string} */
+            scope: "PROJECT" | "STOCK";
+            /** Format: uuid */
+            projectId: string | null;
+            /** Format: uuid */
+            warehouseId: string | null;
+            /** Format: date */
+            asOf: string;
+            trialBalance: components["schemas"]["Decimal"];
+            cumulativeBilling: components["schemas"]["Decimal"];
+            retentionHeld: components["schemas"]["Decimal"];
+            advanceBalance: components["schemas"]["Decimal"];
+            previousPocPct: components["schemas"]["Decimal"];
+            lines: components["schemas"]["OpeningLine"][];
+        };
+        OpeningFile: {
+            lines: components["schemas"]["OpeningLine"][];
+            errors: components["schemas"]["BOQFileError"][];
+        };
+        PettyCashFundInput: {
+            /** Format: uuid */
+            custodianId: string;
+            limit: components["schemas"]["Decimal"];
+            /** @description 0 เมื่อตั้งวงเงินครั้งแรก */
+            version: number;
+        };
+        ReasonVersion: {
+            reason: string;
+            version: number;
+        };
     };
     responses: {
         /** @description ข้อผิดพลาด */
@@ -9741,6 +12837,8 @@ export interface components {
     };
     parameters: {
         Id: string;
+        /** @description วันแรกของเดือน */
+        Period: string;
         /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
         IdempotencyKey: string;
     };

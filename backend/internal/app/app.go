@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 
+	"ecms/backend/internal/accounting"
 	"ecms/backend/internal/approval"
 	"ecms/backend/internal/auth"
 	"ecms/backend/internal/cost"
@@ -34,6 +35,7 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	plans := schedule.NewService(d, approvals, files)
 	subcons := subcon.NewService(d, approvals)
 	sites := site.NewService(d, approvals, files, cfg.DataKeys)
+	books := accounting.NewService(d, approvals, files)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -88,6 +90,9 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	mux.Handle("GET /api/v1/contracts/{id}", authn.RequirePermission("contract", "READ", projects.GetContract))
 	mux.Handle("PUT /api/v1/contracts/{id}", authn.RequirePermission("contract", "UPDATE", projects.UpdateContract))
 	mux.Handle("POST /api/v1/contracts/{id}/submit", authn.RequirePermission("contract", "UPDATE", projects.SubmitContract))
+
+	mux.Handle("GET /api/v1/guarantees", authn.RequirePermission("contract", "READ", projects.ListGuarantees))
+	mux.Handle("PUT /api/v1/guarantees/{id}", authn.RequirePermission("contract", "UPDATE", projects.UpdateGuarantee))
 
 	mux.Handle("GET /api/v1/boqs", authn.RequirePermission("boq", "READ", costs.ListBOQs))
 	mux.Handle("POST /api/v1/boqs", authn.RequirePermission("boq", "CREATE", costs.CreateBOQ))
@@ -289,6 +294,76 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	mux.Handle("GET /api/v1/rental-rates/{id}", authn.RequirePermission("rental_rate", "READ", items.GetRentalRate))
 	mux.Handle("PUT /api/v1/rental-rates/{id}", authn.RequirePermission("rental_rate", "UPDATE", items.UpdateRentalRate))
 	mux.Handle("POST /api/v1/rental-rates/{id}/submit", authn.RequirePermission("rental_rate", "UPDATE", items.SubmitRentalRate))
+
+	// PM มีสิทธิ์สร้างใบโอนงบอย่างเดียวและเห็นเฉพาะใบของตนเอง (SRS 4.1) จึงตรวจสิทธิ์อ่านใน handler
+	mux.Handle("GET /api/v1/budget-transfers", authn.Require(costs.ListTransfers))
+	mux.Handle("POST /api/v1/budget-transfers", authn.RequirePermission("budget_transfer", "CREATE", costs.CreateTransfer))
+	mux.Handle("GET /api/v1/budget-transfers/{id}", authn.Require(costs.GetTransfer))
+	mux.Handle("PUT /api/v1/budget-transfers/{id}", authn.RequirePermission("budget_transfer", "CREATE", costs.UpdateTransfer))
+	mux.Handle("POST /api/v1/budget-transfers/{id}/submit", authn.RequirePermission("budget_transfer", "CREATE", costs.SubmitTransfer))
+	mux.Handle("POST /api/v1/budget-transfers/{id}/cancel", authn.RequirePermission("budget_transfer", "CREATE", costs.CancelTransfer))
+	mux.Handle("GET /api/v1/projects/{id}/cost-position", authn.RequirePermission("eac", "CREATE", costs.GetPosition))
+	mux.Handle("GET /api/v1/eac-reviews", authn.RequirePermission("eac", "READ", costs.ListEACs))
+	mux.Handle("POST /api/v1/eac-reviews", authn.RequirePermission("eac", "CREATE", costs.CreateEAC))
+	mux.Handle("GET /api/v1/eac-reviews/{id}", authn.RequirePermission("eac", "READ", costs.GetEAC))
+	mux.Handle("PUT /api/v1/eac-reviews/{id}", authn.RequirePermission("eac", "UPDATE", costs.UpdateEAC))
+	mux.Handle("POST /api/v1/eac-reviews/{id}/submit", authn.RequirePermission("eac", "UPDATE", costs.SubmitEAC))
+
+	mux.Handle("GET /api/v1/ap-invoices", authn.RequirePermission("ap_payment", "READ", books.ListInvoices))
+	mux.Handle("POST /api/v1/ap-invoices", authn.RequirePermission("ap_payment", "CREATE", books.CreateInvoice))
+	mux.Handle("GET /api/v1/ap-invoices/matchable-orders", authn.RequirePermission("ap_payment", "CREATE", books.ListMatchable))
+	mux.Handle("GET /api/v1/ap-invoices/{id}", authn.RequirePermission("ap_payment", "READ", books.GetInvoice))
+	mux.Handle("POST /api/v1/ap-invoices/{id}/unlock", authn.RequirePermission("ap_payment", "UPDATE", books.UnlockInvoice))
+	mux.Handle("POST /api/v1/ap-invoices/{id}/cancel", authn.RequirePermission("ap_payment", "UPDATE", books.CancelInvoice))
+	mux.Handle("GET /api/v1/ap-payments", authn.RequirePermission("ap_payment", "READ", books.ListPayments))
+	mux.Handle("POST /api/v1/ap-payments", authn.RequirePermission("ap_payment", "CREATE", books.CreatePayment))
+	mux.Handle("GET /api/v1/ap-payments/{id}", authn.RequirePermission("ap_payment", "READ", books.GetPayment))
+	mux.Handle("PUT /api/v1/ap-payments/{id}", authn.RequirePermission("ap_payment", "UPDATE", books.UpdatePayment))
+	mux.Handle("POST /api/v1/ap-payments/{id}/submit", authn.RequirePermission("ap_payment", "UPDATE", books.SubmitPayment))
+	mux.Handle("POST /api/v1/ap-payments/{id}/cancel", authn.RequirePermission("ap_payment", "UPDATE", books.CancelPayment))
+
+	mux.Handle("GET /api/v1/ar-aging", authn.RequirePermission("ar_billing", "READ", books.GetAging))
+	mux.Handle("GET /api/v1/ar-billings", authn.RequirePermission("ar_billing", "READ", books.ListBillings))
+	mux.Handle("POST /api/v1/ar-billings", authn.RequirePermission("ar_billing", "CREATE", books.CreateBilling))
+	mux.Handle("GET /api/v1/ar-billings/contracts", authn.RequirePermission("ar_billing", "READ", books.ListBillable))
+	mux.Handle("GET /api/v1/ar-billings/{id}", authn.RequirePermission("ar_billing", "READ", books.GetBilling))
+	mux.Handle("PUT /api/v1/ar-billings/{id}", authn.RequirePermission("ar_billing", "UPDATE", books.UpdateBilling))
+	mux.Handle("POST /api/v1/ar-billings/{id}/submit", authn.RequirePermission("ar_billing", "UPDATE", books.SubmitBilling))
+	mux.Handle("POST /api/v1/ar-billings/{id}/cancel", authn.RequirePermission("ar_billing", "UPDATE", books.CancelBilling))
+	mux.Handle("POST /api/v1/ar-billings/{id}/receipts", authn.RequirePermission("ar_billing", "UPDATE", books.CreateBillingReceipt))
+	mux.Handle("POST /api/v1/ar-billings/{id}/receipts/{receiptId}/void", authn.RequirePermission("ar_billing", "UPDATE", books.VoidBillingReceipt))
+
+	// ผู้ตั้งวงเงิน ผู้ตรวจนับ และผู้ถือเงินกำหนดด้วยบทบาทและตัวบุคคล จึงตรวจเพิ่มใน handler
+	mux.Handle("GET /api/v1/petty-cash/funds", authn.RequirePermission("petty_cash", "READ", books.ListFunds))
+	mux.Handle("GET /api/v1/petty-cash/custodians", authn.RequirePermission("petty_cash", "APPROVE", books.ListCustodians))
+	mux.Handle("PUT /api/v1/projects/{id}/petty-cash-fund", authn.RequirePermission("petty_cash", "APPROVE", books.SaveFund))
+	mux.Handle("POST /api/v1/petty-cash/funds/{id}/counts", authn.RequirePermission("petty_cash", "READ", books.CountFund))
+	mux.Handle("GET /api/v1/petty-cash/vouchers", authn.RequirePermission("petty_cash", "READ", books.ListVouchers))
+	mux.Handle("POST /api/v1/petty-cash/vouchers", authn.RequirePermission("petty_cash", "CREATE", books.CreateVoucher))
+	mux.Handle("GET /api/v1/petty-cash/vouchers/{id}", authn.RequirePermission("petty_cash", "READ", books.GetVoucher))
+	mux.Handle("PUT /api/v1/petty-cash/vouchers/{id}", authn.RequirePermission("petty_cash", "UPDATE", books.UpdateVoucher))
+	mux.Handle("POST /api/v1/petty-cash/vouchers/{id}/submit", authn.RequirePermission("petty_cash", "UPDATE", books.SubmitVoucher))
+	mux.Handle("POST /api/v1/petty-cash/vouchers/{id}/cancel", authn.RequirePermission("petty_cash", "UPDATE", books.CancelVoucher))
+	mux.Handle("GET /api/v1/petty-cash/vouchers/{id}/photos/{photoId}", authn.RequirePermission("petty_cash", "READ", books.GetVoucherPhoto))
+	mux.Handle("PUT /api/v1/petty-cash/vouchers/{id}/photos/{photoId}", authn.RequirePermission("petty_cash", "UPDATE", books.PutVoucherPhoto))
+	mux.Handle("DELETE /api/v1/petty-cash/vouchers/{id}/photos/{photoId}", authn.RequirePermission("petty_cash", "UPDATE", books.DeleteVoucherPhoto))
+
+	mux.Handle("GET /api/v1/accounting-periods", authn.RequirePermission("closing", "READ", books.ListPeriods))
+	mux.Handle("GET /api/v1/accounting-periods/{period}", authn.RequirePermission("closing", "READ", books.GetPeriod))
+	mux.Handle("POST /api/v1/accounting-periods/{period}/recognize", authn.RequirePermission("closing", "CREATE", books.Recognize))
+	mux.Handle("POST /api/v1/accounting-periods/{period}/close", authn.RequirePermission("closing", "UPDATE", books.ClosePeriod))
+	mux.Handle("POST /api/v1/accounting-periods/{period}/reopen", authn.RequirePermission("closing", "READ", books.RequestReopen))
+	mux.Handle("GET /api/v1/period-reopens/{id}", authn.RequirePermission("closing", "READ", books.GetReopen))
+	mux.Handle("GET /api/v1/onerous-provisions/{id}", authn.RequirePermission("closing", "READ", books.GetProvision))
+
+	mux.Handle("GET /api/v1/opening-balances", authn.RequirePermission("opening_balance", "READ", books.ListOpenings))
+	mux.Handle("POST /api/v1/opening-balances", authn.RequirePermission("opening_balance", "CREATE", books.CreateOpening))
+	mux.Handle("GET /api/v1/opening-balances/template", authn.RequirePermission("opening_balance", "CREATE", books.OpeningTemplate))
+	mux.Handle("POST /api/v1/opening-balances/parse", authn.RequirePermission("opening_balance", "CREATE", books.ParseOpening))
+	mux.Handle("GET /api/v1/opening-balances/{id}", authn.RequirePermission("opening_balance", "READ", books.GetOpening))
+	mux.Handle("PUT /api/v1/opening-balances/{id}", authn.RequirePermission("opening_balance", "UPDATE", books.UpdateOpening))
+	mux.Handle("POST /api/v1/opening-balances/{id}/submit", authn.RequirePermission("opening_balance", "UPDATE", books.SubmitOpening))
+	mux.Handle("POST /api/v1/opening-balances/{id}/cancel", authn.RequirePermission("opening_balance", "UPDATE", books.CancelOpening))
 
 	// กัน CSRF ด้วย Sec-Fetch-Site / Origin คู่กับ cookie แบบ SameSite=Lax
 	return httpx.Middleware(http.NewCrossOriginProtection().Handler(mux)), nil

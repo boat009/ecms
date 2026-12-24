@@ -275,17 +275,17 @@ func (s *Service) SubmitHQ(w http.ResponseWriter, r *http.Request) error {
 		var others decimal.Decimal
 		if err := tx.QueryRow(ctx, `
 			SELECT coalesce(sum(o.total_amount), 0) FROM procurement.purchase_requisitions o
-			WHERE o.kind = 'HQ_REPLENISHMENT' AND o.id <> $1 AND o.status IN ('PENDING_APPROVAL','APPROVED','ORDERED') AND o.submitted_at > `+splitWindow+`
+			WHERE o.kind = 'HQ_REPLENISHMENT' AND o.id <> $1 AND o.status IN ('PENDING_APPROVAL','APPROVED','ORDERED') AND o.submitted_at > `+approval.SplitWindow+`
 			  AND EXISTS (SELECT 1 FROM procurement.pr_lines a JOIN procurement.pr_lines b ON b.item_id = a.item_id WHERE a.pr_id = o.id AND b.pr_id = $1)`, id).Scan(&others); err != nil {
 			return err
 		}
-		routed, split, err := splitRoute(ctx, tx, docHQPR, variant, pr.Total, others)
+		routed, split, err := approval.SplitRoute(ctx, tx, docHQPR, variant, pr.Total, others)
 		if err != nil {
 			return err
 		}
 		if split {
 			tags = append(tags, tagSplit)
-			if err := logSplit(ctx, tx, docHQPR, id, pr.DocNo, nil, pr.Total, routed, u.ID); err != nil {
+			if err := approval.LogSplit(ctx, tx, docHQPR, id, pr.DocNo, nil, pr.Total, routed, u.ID); err != nil {
 				return err
 			}
 		}

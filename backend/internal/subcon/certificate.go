@@ -541,9 +541,9 @@ func (s *Service) onIPCDecided(ctx context.Context, tx pgx.Tx, id uuid.UUID, out
 		return err
 	}
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO finance.ap_invoices (vendor_id, invoice_no, ipc_id, net_amount, vat_amount, wht_amount, document_date, posting_date, due_date, match_status, created_by)
-		SELECT v.id, $2, $3, $4, $5, $6, $7::date, $8, $7::date + v.credit_days, 'MATCHED', $9 FROM procurement.vendors v WHERE v.id = $1`,
-		c.VendorID, d.DocNo, id, d.Gross.Sub(d.Amounts.Advance).Sub(d.Amounts.Retention), d.Amounts.VAT, d.Amounts.WHT, d.Date, posting, actor); err != nil {
+		INSERT INTO finance.ap_invoices (vendor_id, project_id, invoice_no, ipc_id, net_amount, vat_amount, wht_amount, document_date, posting_date, due_date, match_status, created_by)
+		SELECT v.id, $10, $2, $3, $4, $5, $6, $7::date, $8, $7::date + v.credit_days, 'MATCHED', $9 FROM procurement.vendors v WHERE v.id = $1`,
+		c.VendorID, d.DocNo, id, d.Gross.Sub(d.Amounts.Advance).Sub(d.Amounts.Retention), d.Amounts.VAT, d.Amounts.WHT, d.Date, posting, actor, c.ProjectID); err != nil {
 		return err
 	}
 	if c, err = lockContract(ctx, tx, c.ID); err != nil { // อ่านผลงานสะสมใหม่หลังรับรองงวดนี้
