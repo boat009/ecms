@@ -9,6 +9,7 @@ import (
 
 	"ecms/backend/internal/platform/blob"
 	"ecms/backend/internal/platform/crypt"
+	"ecms/backend/internal/platform/remote"
 )
 
 const Development = "development"
@@ -22,6 +23,15 @@ type Config struct {
 	OIDC        OIDC
 	DataKeys    *crypt.Keyring
 	Storage     blob.Config
+	External    External
+}
+
+// External คือระบบภายนอกตาม SRS โมดูล 7 ระบบที่ไม่ได้ตั้งค่าจะไม่ถูกเรียก และงานของระบบนั้นรอให้คนทำด้วยไฟล์
+type External struct {
+	ERP             remote.Endpoint
+	ETax            remote.Endpoint
+	HR              remote.Endpoint // รายชื่อพนักงานรายวัน
+	HRWebhookSecret string          // ว่างคือปิดรับ webhook
 }
 
 type OIDC struct {
@@ -49,6 +59,12 @@ func Load() (Config, error) {
 			Region:    os.Getenv("S3_REGION"),
 			AccessKey: os.Getenv("S3_ACCESS_KEY"),
 			SecretKey: os.Getenv("S3_SECRET_KEY"),
+		},
+		External: External{
+			ERP:             remote.Endpoint{URL: os.Getenv("ERP_URL"), Token: os.Getenv("ERP_TOKEN")},
+			ETax:            remote.Endpoint{URL: os.Getenv("ETAX_URL"), Token: os.Getenv("ETAX_TOKEN")},
+			HR:              remote.Endpoint{URL: os.Getenv("HR_URL"), Token: os.Getenv("HR_TOKEN")},
+			HRWebhookSecret: os.Getenv("HR_WEBHOOK_SECRET"),
 		},
 	}
 	if c.Addr == "" {
@@ -79,6 +95,14 @@ func Load() (Config, error) {
 		}
 	} else if c.Storage.Bucket == "" || !strings.HasPrefix(c.Storage.Endpoint, "https://") {
 		errs = append(errs, errors.New("S3_BUCKET and an https S3_ENDPOINT are required outside development"))
+	}
+	for name, e := range map[string]remote.Endpoint{"ERP_URL": c.External.ERP, "ETAX_URL": c.External.ETax, "HR_URL": c.External.HR} {
+		if c.Env != Development && e.Configured() && !strings.HasPrefix(e.URL, "https://") {
+			errs = append(errs, fmt.Errorf("%s must use https outside development", name))
+		}
+	}
+	if secret := c.External.HRWebhookSecret; secret != "" && len(secret) < 32 {
+		errs = append(errs, errors.New("HR_WEBHOOK_SECRET must be at least 32 characters"))
 	}
 	var err error
 	if c.DataKeys, err = crypt.ParseKeys(os.Getenv("DATA_KEYS")); err != nil {

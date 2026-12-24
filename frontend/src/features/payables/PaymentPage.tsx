@@ -32,6 +32,7 @@ export function PaymentPage() {
           <Details items={[
             ['จ่ายเข้าบัญชี', <>{p.bankCode} ลงท้าย {p.accountLast4}<div className="muted">{p.accountName}</div></>], ['วันที่จ่าย', formatDate(p.payOn)], ['ยอดจ่าย (บาท)', <b>{formatBaht(p.amount)}</b>],
             ['ผู้จัดทำ', p.createdBy], ['หมายเหตุ', p.note],
+            ['ไฟล์ธนาคาร', p.exportId && <Link to={`/bank-exports/${p.exportId}`}>{p.exportNo}</Link>], ['ธนาคารโอนเมื่อ', p.paidOn && formatDate(p.paidOn)], ['เลขอ้างอิงของธนาคาร', p.bankReference],
           ]} />
           <Table rows={p.lines} rowKey={(l) => l.invoiceId}
             columns={[

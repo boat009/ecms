@@ -62,4 +62,9 @@ INSERT INTO finance.petty_cash_vouchers (id, doc_no, fund_id, project_id, kind, 
 INSERT INTO finance.ar_billings (id, doc_no, project_id, contract_id, kind, description, gross_amount, vat_rate, vat_amount, document_date, posting_date, due_date, status, created_by, created_at) VALUES
   ('a7000000-0000-0000-0000-000000000001', 'BL-2026-00001', '30000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', 'ADVANCE', 'เงินล่วงหน้าตามสัญญา', 350000, 7, 24500, '2026-10-20', '2026-10-20', '2026-11-19', 'APPROVED', '10000000-0000-0000-0000-000000000025', '2026-10-20 10:00+07');
 INSERT INTO core.document_sequences (prefix, year, last_no) VALUES ('SC', 2026, 1), ('IR', 2026, 2), ('SF', 2026, 2), ('VO', 2026, 1), ('TS', 2026, 1), ('EQ', 2026, 1), ('PC', 2026, 1), ('BL', 2026, 1);
+
+-- รหัสบัญชีสมมติของเครื่องพัฒนา รหัสเดียวกันต่อชื่อบัญชีเดียวกัน ของจริงฝ่ายบัญชีกำหนดเองตามผัง ERP
+UPDATE finance.coa_mappings m SET account_code = c.code
+FROM (SELECT description, (1000 + 10 * row_number() OVER (ORDER BY description))::text AS code FROM finance.coa_mappings GROUP BY description) c
+WHERE c.description = m.description;
 COMMIT;

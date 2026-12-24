@@ -64,9 +64,11 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     items: [
       { path: '/payables', label: 'เจ้าหนี้และใบแจ้งหนี้', resource: 'ap_payment' },
       { path: '/payments', label: 'ใบสั่งจ่าย', resource: 'ap_payment' },
+      { path: '/bank-exports', label: 'ส่งไฟล์ธนาคาร', resource: 'gl' },
       { path: '/billings', label: 'วางบิลและลูกหนี้', resource: 'ar_billing' },
       { path: '/guarantees', label: 'หนังสือค้ำประกัน (LG)', resource: 'contract' },
       { path: '/petty-cash', label: 'เงินสดย่อย', resource: 'petty_cash' },
+      { path: '/gl', label: 'ใบสำคัญบัญชี (JV) และ ERP', resource: 'gl' },
       { path: '/opening-balances', label: 'ยอดยกมา', resource: 'opening_balance' },
     ],
   },
@@ -79,8 +81,19 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     ],
   },
   {
+    group: 'รายงานและตรวจสอบ',
+    items: [
+      { path: '/reports', label: 'รายงาน', resource: 'report' },
+      { path: '/control-exceptions', label: 'รายการผิดปกติ', resource: 'control_exception' },
+      { path: '/access-reviews', label: 'ทบทวนสิทธิ์ผู้ใช้', resource: 'access_review' },
+    ],
+  },
+  {
     group: 'ระบบ',
-    items: [{ path: '/settings', label: 'ตั้งค่าและ TOA', resource: 'settings', planned: 'SRS 4.1 หมายเหตุ 9' }],
+    items: [
+      { path: '/integrations', label: 'การเชื่อมต่อภายนอก', resource: 'integration' },
+      { path: '/settings', label: 'ตั้งค่าและ TOA', resource: 'settings', planned: 'SRS 4.1 หมายเหตุ 9' },
+    ],
   },
 ]
 

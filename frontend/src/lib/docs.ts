@@ -9,6 +9,8 @@ const PATHS: Record<string, string> = {
   HQ_PR: '/hq-requisitions',
   PO: '/purchase-orders',
   PO_SINGLE_SOURCE: '/purchase-orders',
+  GR: '/goods-receipts',
+  STO: '/transfers',
   MR: '/material-requisitions',
   SITE_TO_SITE: '/transfers',
   CONSUMABLE_RETURN: '/transfers',

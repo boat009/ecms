@@ -5,6 +5,8 @@ import { AdjustmentFormPage } from '../features/adjustments/AdjustmentFormPage'
 import { AdjustmentListPage } from '../features/adjustments/AdjustmentListPage'
 import { AdjustmentPage } from '../features/adjustments/AdjustmentPage'
 import { ApprovalsPage } from '../features/approvals/ApprovalsPage'
+import { BankExportListPage } from '../features/bankExports/BankExportListPage'
+import { BankExportPage } from '../features/bankExports/BankExportPage'
 import { BoqFormPage } from '../features/boq/BoqFormPage'
 import { BoqListPage } from '../features/boq/BoqListPage'
 import { BoqPage } from '../features/boq/BoqPage'
@@ -33,6 +35,9 @@ import { LossPage } from '../features/equipment/LossPage'
 import { RentalRateFormPage } from '../features/equipment/RentalRateFormPage'
 import { RentalRateListPage } from '../features/equipment/RentalRateListPage'
 import { RentalRatePage } from '../features/equipment/RentalRatePage'
+import { AccountsPage } from '../features/gl/AccountsPage'
+import { BatchListPage } from '../features/gl/BatchListPage'
+import { BatchPage } from '../features/gl/BatchPage'
 import { HQBudgetFormPage } from '../features/hqBudgets/HQBudgetFormPage'
 import { HQBudgetListPage } from '../features/hqBudgets/HQBudgetListPage'
 import { HQBudgetPage } from '../features/hqBudgets/HQBudgetPage'
@@ -42,6 +47,7 @@ import { HQRequisitionPage } from '../features/hqRequisitions/HQRequisitionPage'
 import { InspectionFormPage } from '../features/inspections/InspectionFormPage'
 import { InspectionListPage } from '../features/inspections/InspectionListPage'
 import { InspectionPage } from '../features/inspections/InspectionPage'
+import { IntegrationsPage } from '../features/integrations/IntegrationsPage'
 import { IpcFormPage } from '../features/ipcs/IpcFormPage'
 import { IpcListPage } from '../features/ipcs/IpcListPage'
 import { IpcPage } from '../features/ipcs/IpcPage'
@@ -59,6 +65,8 @@ import { OpeningPage } from '../features/openings/OpeningPage'
 import { OrderFormPage } from '../features/orders/OrderFormPage'
 import { OrderListPage } from '../features/orders/OrderListPage'
 import { OrderPage } from '../features/orders/OrderPage'
+import { AccessReviewPage } from '../features/oversight/AccessReviewPage'
+import { ExceptionListPage } from '../features/oversight/ExceptionListPage'
 import { PayableFormPage } from '../features/payables/PayableFormPage'
 import { PayableListPage } from '../features/payables/PayableListPage'
 import { PayablePage } from '../features/payables/PayablePage'
@@ -80,6 +88,8 @@ import { BillingFormPage } from '../features/receivables/BillingFormPage'
 import { BillingListPage } from '../features/receivables/BillingListPage'
 import { BillingPage } from '../features/receivables/BillingPage'
 import { GuaranteeListPage } from '../features/receivables/GuaranteeListPage'
+import { ReportCatalogPage } from '../features/reporting/ReportCatalogPage'
+import { ReportViewPage } from '../features/reporting/ReportViewPage'
 import { ReportListPage } from '../features/reports/ReportListPage'
 import { ReportPage } from '../features/reports/ReportPage'
 import { RequisitionFormPage } from '../features/requisitions/RequisitionFormPage'
@@ -344,6 +354,22 @@ export function App() {
             <Route path="reopens/:id" element={<ReopenPage />} />
             <Route path=":period" element={<PeriodPage />} />
           </Route>
+          <Route path="bank-exports">
+            <Route index element={<BankExportListPage />} />
+            <Route path=":id" element={<BankExportPage />} />
+          </Route>
+          <Route path="gl">
+            <Route index element={<BatchListPage />} />
+            <Route path="accounts" element={<AccountsPage />} />
+            <Route path=":id" element={<BatchPage />} />
+          </Route>
+          <Route path="reports">
+            <Route index element={<ReportCatalogPage />} />
+            <Route path=":code" element={<ReportViewPage />} />
+          </Route>
+          <Route path="control-exceptions" element={<ExceptionListPage />} />
+          <Route path="access-reviews" element={<AccessReviewPage />} />
+          <Route path="integrations" element={<IntegrationsPage />} />
           {MENU.flatMap((g) => g.items).filter((i) => i.planned).map((i) => <Route key={i.path} path={i.path} element={<PlannedPage item={i} />} />)}
           <Route path="*" element={<Empty>ไม่พบหน้านี้</Empty>} />
         </Route>

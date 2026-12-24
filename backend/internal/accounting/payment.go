@@ -66,6 +66,10 @@ type Payment struct {
 	BankCode     string              `json:"bankCode"`
 	AccountName  string              `json:"accountName"`
 	AccountLast4 string              `json:"accountLast4"`
+	ExportID     *uuid.UUID          `json:"exportId"`
+	ExportNo     *string             `json:"exportNo"`
+	PaidOn       *string             `json:"paidOn"`
+	Reference    string              `json:"bankReference"`
 	Lines        []PaymentLine       `json:"lines"`
 	CanEdit      bool                `json:"canEdit"`
 	Route        *approval.RouteView `json:"route"`
@@ -83,8 +87,10 @@ func (s *Service) respondPayment(w http.ResponseWriter, r *http.Request, status 
 			return httpx.ErrNotFound
 		}
 		d.PaymentSummary = found[0]
-		if err := tx.QueryRow(ctx, `SELECT b.bank_code, b.account_name, b.account_no_last4 FROM finance.ap_payments p JOIN procurement.vendor_bank_accounts b ON b.id = p.bank_account_id WHERE p.id = $1`, id).
-			Scan(&d.BankCode, &d.AccountName, &d.AccountLast4); err != nil {
+		if err := tx.QueryRow(ctx, `
+			SELECT b.bank_code, b.account_name, b.account_no_last4, e.id, e.doc_no, p.paid_on::text, p.bank_reference FROM finance.ap_payments p JOIN procurement.vendor_bank_accounts b ON b.id = p.bank_account_id
+			LEFT JOIN finance.bank_exports e ON e.id = p.bank_export_id WHERE p.id = $1`, id).
+			Scan(&d.BankCode, &d.AccountName, &d.AccountLast4, &d.ExportID, &d.ExportNo, &d.PaidOn, &d.Reference); err != nil {
 			return err
 		}
 		if d.Lines, err = db.List[PaymentLine](ctx, tx, `

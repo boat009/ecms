@@ -229,6 +229,9 @@ type Billing struct {
 	Receipts        []BillingReceipt    `json:"receipts"`
 	CanEdit         bool                `json:"canEdit"`
 	CanReceive      bool                `json:"canReceive"`
+	ClientTaxID     *string             `json:"clientTaxId"`
+	ETax            *ETax               `json:"etax"`
+	CanSendETax     bool                `json:"canSendEtax"`
 	Route           *approval.RouteView `json:"route"`
 }
 
@@ -246,9 +249,9 @@ func (s *Service) respondBilling(w http.ResponseWriter, r *http.Request, status 
 		d.BillingSummary = found[0]
 		var received bool
 		if err := tx.QueryRow(ctx, `
-			SELECT c.id, c.contract_no, m.id, m.description, b.vat_rate, b.client_reference, b.posting_date::text, b.status IN `+billedStatuses+`
+			SELECT c.id, c.contract_no, m.id, m.description, b.vat_rate, b.client_reference, b.posting_date::text, b.status IN `+billedStatuses+`, c.client_tax_id
 			FROM finance.ar_billings b JOIN project.client_contracts c ON c.id = b.contract_id LEFT JOIN project.payment_milestones m ON m.id = b.milestone_id WHERE b.id = $1`, id).
-			Scan(&d.ContractID, &d.ContractNo, &d.MilestoneID, &d.MilestoneName, &d.VATRate, &d.ClientReference, &d.PostingDate, &received); err != nil {
+			Scan(&d.ContractID, &d.ContractNo, &d.MilestoneID, &d.MilestoneName, &d.VATRate, &d.ClientReference, &d.PostingDate, &received, &d.ClientTaxID); err != nil {
 			return err
 		}
 		if d.Receipts, err = db.List[BillingReceipt](ctx, tx, `
@@ -258,6 +261,10 @@ func (s *Service) respondBilling(w http.ResponseWriter, r *http.Request, status 
 		}
 		d.CanEdit = d.CreatorID == u.ID && draftStatus(d.Status)
 		d.CanReceive = received && u.Can("ar_billing", "UPDATE")
+		if d.ETax, err = latestETax(ctx, tx, id); err != nil {
+			return err
+		}
+		d.CanSendETax = d.CanReceive && s.etax.Configured() && d.VAT.Sign() > 0 && (d.ETax == nil || d.ETax.Status == etaxFailed)
 		d.Route, err = approval.LatestRoute(ctx, tx, docBilling, id, u.ID)
 		return err
 	})
@@ -478,8 +485,10 @@ func (s *Service) onBillingDecided(ctx context.Context, tx pgx.Tx, id uuid.UUID,
 		}
 		posting = &date
 	}
-	_, err := tx.Exec(ctx, `UPDATE finance.ar_billings SET status = $2, posting_date = $3, version = version + 1 WHERE id = $1`, id, outcome, posting)
-	return err
+	if _, err := tx.Exec(ctx, `UPDATE finance.ar_billings SET status = $2, posting_date = $3, version = version + 1 WHERE id = $1`, id, outcome, posting); err != nil || outcome != approval.Approved {
+		return err
+	}
+	return s.startETax(ctx, tx, id)
 }
 
 // ---- รับชำระ
@@ -491,12 +500,12 @@ type ReceiptInput struct {
 	Reference  string          `json:"reference"`
 }
 
-// settle ปรับสถานะบิลตามยอดที่รับแล้ว บิลที่ยังไม่มีการรับกลับเป็นสถานะก่อนรับเงิน
+// settle ปรับสถานะบิลตามยอดที่รับแล้ว บิลที่ยังไม่มีการรับใช้ผลส่ง e-Tax ครั้งล่าสุด
 func settle(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	_, err := tx.Exec(ctx, `
 		UPDATE finance.ar_billings b SET version = version + 1, status = CASE
 		  WHEN x.received >= b.gross_amount - b.advance_deduct - b.retention_deduct + b.vat_amount THEN 'PAID' WHEN x.received > 0 THEN 'PARTIALLY_PAID'
-		  WHEN EXISTS (SELECT 1 FROM integration.etax_submissions e WHERE e.billing_id = b.id AND e.status = 'ISSUED') THEN 'ETAX_ISSUED' ELSE 'APPROVED' END
+		  ELSE coalesce((SELECT CASE e.status WHEN 'ISSUED' THEN 'ETAX_ISSUED' WHEN 'FAILED' THEN 'ETAX_FAILED' END FROM integration.etax_submissions e WHERE e.billing_id = b.id ORDER BY e.attempt DESC LIMIT 1), 'APPROVED') END
 		FROM (SELECT coalesce(sum(amount + wht_amount), 0) AS received FROM finance.ar_receipts WHERE billing_id = $1 AND voided_at IS NULL) x WHERE b.id = $1`, id)
 	return err
 }

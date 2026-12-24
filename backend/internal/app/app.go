@@ -9,13 +9,17 @@ import (
 	"ecms/backend/internal/approval"
 	"ecms/backend/internal/auth"
 	"ecms/backend/internal/cost"
+	"ecms/backend/internal/gl"
+	"ecms/backend/internal/integration"
 	"ecms/backend/internal/inventory"
+	"ecms/backend/internal/oversight"
 	"ecms/backend/internal/platform/blob"
 	"ecms/backend/internal/platform/config"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/httpx"
 	"ecms/backend/internal/procurement"
 	"ecms/backend/internal/project"
+	"ecms/backend/internal/reporting"
 	"ecms/backend/internal/schedule"
 	"ecms/backend/internal/site"
 	"ecms/backend/internal/subcon"
@@ -35,7 +39,11 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	plans := schedule.NewService(d, approvals, files)
 	subcons := subcon.NewService(d, approvals)
 	sites := site.NewService(d, approvals, files, cfg.DataKeys)
-	books := accounting.NewService(d, approvals, files)
+	books := accounting.NewService(d, approvals, files, cfg.DataKeys, cfg.External.ETax)
+	ledger := gl.NewService(d, cfg.External.ERP)
+	feeds := integration.NewService(d, cfg.DataKeys, cfg.External)
+	reports := reporting.NewService(d)
+	watch := oversight.NewService(d)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -364,6 +372,37 @@ func New(ctx context.Context, cfg config.Config, d *db.DB) (http.Handler, error)
 	mux.Handle("PUT /api/v1/opening-balances/{id}", authn.RequirePermission("opening_balance", "UPDATE", books.UpdateOpening))
 	mux.Handle("POST /api/v1/opening-balances/{id}/submit", authn.RequirePermission("opening_balance", "UPDATE", books.SubmitOpening))
 	mux.Handle("POST /api/v1/opening-balances/{id}/cancel", authn.RequirePermission("opening_balance", "UPDATE", books.CancelOpening))
+
+	// ผู้ส่งออกและผู้ดาวน์โหลดไฟล์ธนาคารกำหนดด้วยบทบาทและ SOD-09 จึงตรวจเพิ่มใน handler
+	mux.Handle("GET /api/v1/bank-exports", authn.RequirePermission("ap_payment", "READ", books.ListExports))
+	mux.Handle("POST /api/v1/bank-exports", authn.RequirePermission("ap_payment", "UPDATE", books.CreateExport))
+	mux.Handle("GET /api/v1/bank-exports/{id}", authn.RequirePermission("ap_payment", "READ", books.GetExport))
+	mux.Handle("GET /api/v1/bank-exports/{id}/file", authn.RequirePermission("ap_payment", "UPDATE", books.DownloadExport))
+	mux.Handle("POST /api/v1/bank-exports/{id}/confirm-paid", authn.RequirePermission("ap_payment", "UPDATE", books.ConfirmPaid))
+	mux.Handle("POST /api/v1/ar-billings/{id}/etax", authn.RequirePermission("ar_billing", "UPDATE", books.SendETax))
+	mux.Handle("GET /api/v1/ar-billings/{id}/etax/{kind}", authn.RequirePermission("ar_billing", "READ", books.GetETaxFile))
+
+	mux.Handle("GET /api/v1/gl/batches", authn.RequirePermission("gl", "READ", ledger.ListBatches))
+	mux.Handle("POST /api/v1/gl/batches", authn.RequirePermission("gl", "CREATE", ledger.CreateBatch))
+	mux.Handle("GET /api/v1/gl/batches/{id}", authn.RequirePermission("gl", "READ", ledger.GetBatch))
+	mux.Handle("GET /api/v1/gl/batches/{id}/file", authn.RequirePermission("gl", "READ", ledger.DownloadBatch))
+	mux.Handle("POST /api/v1/gl/batches/{id}/send", authn.RequirePermission("gl", "CREATE", ledger.ResendBatch))
+	mux.Handle("POST /api/v1/gl/batches/{id}/confirm", authn.RequirePermission("gl", "UPDATE", ledger.ConfirmBatch))
+	mux.Handle("GET /api/v1/gl/vouchers/{id}", authn.RequirePermission("gl", "READ", ledger.GetVoucher))
+	mux.Handle("GET /api/v1/gl/accounts", authn.RequirePermission("gl", "READ", ledger.ListMappings))
+	mux.Handle("PUT /api/v1/gl/accounts", authn.RequirePermission("gl", "UPDATE", ledger.SaveMappings))
+
+	// ระบบ HR ไม่มี session ใช้ลายเซ็น HMAC แทน
+	mux.Handle("POST /api/v1/integrations/hr/events", httpx.HandlerFunc(feeds.Webhook))
+	mux.Handle("GET /api/v1/integrations", authn.RequirePermission("integration", "READ", feeds.Get))
+
+	mux.Handle("GET /api/v1/reports", authn.RequirePermission("report", "READ", reports.List))
+	mux.Handle("GET /api/v1/reports/{code}", authn.RequirePermission("report", "READ", reports.Get))
+	mux.Handle("GET /api/v1/reports/{code}/file", authn.RequirePermission("report", "READ", reports.Download))
+	mux.Handle("GET /api/v1/control-exceptions", authn.RequirePermission("control_exception", "READ", watch.ListExceptions))
+	mux.Handle("POST /api/v1/control-exceptions/{id}/review", authn.RequirePermission("control_exception", "UPDATE", watch.ReviewException))
+	mux.Handle("GET /api/v1/access-reviews", authn.RequirePermission("access_review", "READ", watch.ListReviews))
+	mux.Handle("POST /api/v1/access-reviews/{id}/decide", authn.RequirePermission("access_review", "UPDATE", watch.Decide))
 
 	// กัน CSRF ด้วย Sec-Fetch-Site / Origin คู่กับ cookie แบบ SameSite=Lax
 	return httpx.Middleware(http.NewCrossOriginProtection().Handler(mux)), nil

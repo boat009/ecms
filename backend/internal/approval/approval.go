@@ -18,6 +18,7 @@ import (
 	"ecms/backend/internal/platform/audit"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/httpx"
+	"ecms/backend/internal/platform/notify"
 )
 
 const (
@@ -405,6 +406,75 @@ func Reassign(ctx context.Context, tx pgx.Tx, projectID uuid.UUID, role string, 
 	return err
 }
 
+// standIn หาผู้ที่รับช่องแทนได้: ผู้รับมอบอำนาจ ผู้อนุมัติทดแทน แล้วจึงระดับถัดไปในสายงานเดียวกัน คืน pgx.ErrNoRows เมื่อไม่มีใครผ่านกฎ SoD
+func standIn(ctx context.Context, tx pgx.Tx, request, assigned uuid.UUID, role string) (to uuid.UUID, err error) {
+	err = tx.QueryRow(ctx, `
+		WITH candidate AS (
+		  SELECT d.to_user AS id, 1 AS rank, 1 AS priority FROM iam.delegations d
+		  WHERE d.from_user = $2 AND d.role_code = $3 AND d.revoked_at IS NULL AND now() BETWEEN d.valid_from AND d.valid_until
+		  UNION ALL
+		  SELECT a.alternate_id, 2, a.priority FROM iam.approver_alternates a WHERE a.user_id = $2 AND a.role_code = $3
+		  UNION ALL
+		  SELECT ur.user_id, 3, 1 FROM iam.roles r JOIN iam.roles boss ON boss.code = r.fallback_role AND boss.function_line = r.function_line
+		  JOIN iam.user_roles ur ON ur.role_code = boss.code AND ur.is_primary WHERE r.code = $3)
+		SELECT c.id FROM candidate c JOIN iam.users u ON u.id = c.id AND u.status = 'ACTIVE'
+		JOIN core.approval_requests r ON r.id = $1 AND r.created_by <> c.id AND c.id <> ALL (r.excluded_users)
+		WHERE NOT EXISTS (SELECT 1 FROM core.approval_slots x WHERE x.request_id = $1 AND c.id IN (x.assigned_to, x.decided_by))
+		ORDER BY c.rank, c.priority, c.id LIMIT 1`, request, assigned, role).Scan(&to)
+	return to, err
+}
+
+// Withdraw ยกเลิกสิทธิ์อนุมัติทั้งหมดของผู้ที่พ้นสภาพ (FR-7.3) ช่องที่รออยู่ย้ายไปหาผู้แทน
+// คืนเลขที่เอกสารที่ไม่มีผู้แทน ซึ่งผู้ดูแลระบบต้องตั้งผู้อนุมัติคนใหม่
+func Withdraw(ctx context.Context, tx pgx.Tx, user uuid.UUID) (stuck []string, err error) {
+	type slot struct {
+		ID, Request  uuid.UUID
+		Role         string
+		DocNo        string
+		DocType, Doc string
+		Current      bool
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT s.id, r.id, s.role_code, r.doc_no, r.doc_type, r.doc_id::text, s.step_no = r.current_step
+		FROM core.approval_slots s JOIN core.approval_requests r ON r.id = s.request_id AND r.status = 'PENDING'
+		WHERE s.assigned_to = $1 AND s.status = 'WAITING' ORDER BY r.doc_no FOR UPDATE OF r, s`, user)
+	if err != nil {
+		return nil, err
+	}
+	slots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[slot])
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range slots {
+		to, err := standIn(ctx, tx, x.Request, user, x.Role)
+		if errors.Is(err, pgx.ErrNoRows) {
+			stuck = append(stuck, x.DocNo)
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE core.approval_slots SET assigned_to = $2, route_reason = 'ALTERNATE', reminded_at = NULL, activated_at = CASE WHEN activated_at IS NOT NULL THEN now() END WHERE id = $1`, x.ID, to); err != nil {
+			return nil, err
+		}
+		if err := audit.Write(ctx, tx, audit.SystemUser, "REASSIGN", x.DocType, x.Doc, map[string]any{"reason": "Approver terminated", "from": user, "to": to}); err != nil {
+			return nil, err
+		}
+		if x.Current {
+			if err := notify.User(ctx, tx, to, "APPROVAL_WAITING", "รออนุมัติ "+x.DocNo, "/approvals/"+x.Request.String()); err != nil {
+				return nil, err
+			}
+		}
+	}
+	// ลบหลังหาผู้แทนแล้ว เพราะผู้แทนมาจากสองตารางนี้
+	if _, err := tx.Exec(ctx, `UPDATE iam.delegations SET revoked_at = now() WHERE $1 IN (from_user, to_user) AND revoked_at IS NULL`, user); err != nil {
+		return nil, err
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM iam.approver_alternates WHERE $1 IN (user_id, alternate_id)`, user)
+	return stuck, err
+}
+
 // ProcessSLA เตือน และส่งต่อช่องที่ค้างเกินกำหนดให้ผู้แทนในสายงานเดียวกัน (SRS 6.2 ข้อ 5) คืนจำนวนช่องที่ส่งต่อ
 func (s *Service) ProcessSLA(ctx context.Context) (int, error) {
 	escalated := 0
@@ -442,20 +512,7 @@ func (s *Service) ProcessSLA(ctx context.Context) (int, error) {
 			return err
 		}
 		for _, o := range list {
-			var to uuid.UUID
-			err := tx.QueryRow(ctx, `
-				WITH candidate AS (
-				  SELECT d.to_user AS id, 1 AS rank, 1 AS priority FROM iam.delegations d
-				  WHERE d.from_user = $2 AND d.role_code = $3 AND d.revoked_at IS NULL AND now() BETWEEN d.valid_from AND d.valid_until
-				  UNION ALL
-				  SELECT a.alternate_id, 2, a.priority FROM iam.approver_alternates a WHERE a.user_id = $2 AND a.role_code = $3
-				  UNION ALL
-				  SELECT ur.user_id, 3, 1 FROM iam.roles r JOIN iam.roles boss ON boss.code = r.fallback_role AND boss.function_line = r.function_line
-				  JOIN iam.user_roles ur ON ur.role_code = boss.code AND ur.is_primary WHERE r.code = $3)
-				SELECT c.id FROM candidate c JOIN iam.users u ON u.id = c.id AND u.status = 'ACTIVE'
-				JOIN core.approval_requests r ON r.id = $1 AND r.created_by <> c.id AND c.id <> ALL (r.excluded_users)
-				WHERE NOT EXISTS (SELECT 1 FROM core.approval_slots x WHERE x.request_id = $1 AND c.id IN (x.assigned_to, x.decided_by))
-				ORDER BY c.rank, c.priority, c.id LIMIT 1`, o.RequestID, o.Assigned, o.Role).Scan(&to)
+			to, err := standIn(ctx, tx, o.RequestID, o.Assigned, o.Role)
 			if errors.Is(err, pgx.ErrNoRows) {
 				continue // ไม่มีผู้แทนในสายงาน ช่องจึงอยู่กับผู้อนุมัติเดิม
 			}
