@@ -5,7 +5,7 @@ TEST_URL  ?= postgres://postgres:dev@localhost:5432/postgres?sslmode=disable
 DEV_DATA_KEYS = dev:ZWNtcy1kZXYta2V5LW5vdC1mb3ItcHJvZHVjdGlvbiE=
 DEV_ENV    = APP_ENV=development DEV_LOGIN=true PUBLIC_URL=http://localhost:5173 DATABASE_URL="$(APP_URL)" DATA_KEYS="$(DEV_DATA_KEYS)" STORAGE_DIR="$(CURDIR)/.data/uploads"
 
-.PHONY: setup api worker web test lint erd
+.PHONY: setup api worker web mobile mobile-test test lint erd
 
 # เปิดฐานข้อมูล สร้างตาราง และใส่ข้อมูลตัวอย่าง (ครั้งแรกเท่านั้น)
 setup:
@@ -21,6 +21,14 @@ worker:
 	cd backend && $(DEV_ENV) go run ./cmd/worker
 web:
 	cd frontend && npm run dev
+
+# แอปหน้างานบน Android emulator ต้องเปิด make api ไว้
+mobile:
+	cd mobile && flutter run --dart-define=API_URL=http://10.0.2.2:8080 --dart-define=DEV_LOGIN=true
+# ต้องเปิด make api ไว้ เทสต์สร้างเอกสารในฐานข้อมูลเครื่องพัฒนา
+mobile-test:
+	cd mobile && flutter analyze
+	cd mobile && TEST_API_URL=http://localhost:8080 flutter test -j 1
 
 test:
 	cd backend && TEST_DATABASE_URL="$(TEST_URL)" go test -race ./...

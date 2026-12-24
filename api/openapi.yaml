@@ -10,6 +10,7 @@ servers:
   - url: /
 security:
   - session: []
+  - mobile: []
 tags:
   - name: auth
   - name: project
@@ -32,7 +33,12 @@ paths:
     get:
       tags: [auth]
       summary: เริ่มเข้าสู่ระบบด้วย SSO (OIDC)
+      description: >
+        แอปมือถือเปิดหน้านี้ในเบราว์เซอร์ของเครื่องพร้อม client=mobile แล้วระบบพากลับไปที่ th.ecms.mobile:/login?code=... หรือ ?error=...
       security: []
+      parameters:
+        - { name: client, in: query, required: false, schema: { type: string, enum: [mobile] } }
+        - { name: challenge, in: query, required: false, description: PKCE S256 ของแอป บังคับเมื่อ client=mobile, schema: { type: string } }
       responses:
         "302": { description: ไปหน้าเข้าสู่ระบบขององค์กร }
   /api/v1/auth/callback:
@@ -73,6 +79,34 @@ paths:
               properties:
                 userId: { type: string, format: uuid }
                 mfa: { type: boolean }
+                client: { type: string, enum: [WEB, MOBILE] }
+      responses:
+        "200":
+          description: สำเร็จ เมื่อ client เป็น MOBILE
+          content: { application/json: { schema: { $ref: "#/components/schemas/MobileSession" } } }
+        "204": { description: สำเร็จ และตั้ง cookie ของเว็บ }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/auth/mobile/token:
+    post:
+      tags: [auth]
+      summary: แลกรหัสจาก SSO เป็น session ของแอปมือถือ รหัสใช้ได้ครั้งเดียวภายใน 2 นาที
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code, verifier], properties: { code: { type: string }, verifier: { type: string } } } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/MobileSession" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/auth/mobile/unlock:
+    post:
+      tags: [auth]
+      summary: ปลุก session มือถือที่ไม่ใช้งานเกิน 30 นาที หลังผู้ใช้ผ่าน biometric
+      security: [{ mobile: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [unlockKey], properties: { unlockKey: { type: string } } } } }
       responses:
         "204": { description: สำเร็จ }
         default: { $ref: "#/components/responses/Error" }
@@ -1133,6 +1167,33 @@ paths:
           description: สำเร็จ
           content: { application/json: { schema: { $ref: "#/components/schemas/Receipt" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/goods-receipts/{id}/photos/{photoId}:
+    get:
+      tags: [goods-receipt]
+      summary: ไฟล์รูปหลักฐานการรับของ
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { image/*: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [goods-receipt]
+      summary: ผู้รับของส่งรูปหลักฐานหนึ่งรูป ส่งซ้ำได้ แต่ลบไม่ได้
+      description: >
+        รูป JPEG หรือ PNG ไม่เกิน 5 MB ต้องถ่ายจากกล้องในแอปและพิกัดต้องไม่ใช่พิกัดจำลอง
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { type: object, required: [meta, file], properties: { meta: { $ref: "#/components/schemas/PhotoMeta" }, file: { type: string, format: binary } } }, encoding: { meta: { contentType: application/json } } } }
+      responses:
+        "204":
+          description: สำเร็จ
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/goods-receipts/{id}/exceptions/{exceptionId}/resolve:
     post:
       tags: [goods-receipt]
@@ -1583,6 +1644,7 @@ paths:
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: __Host-ecms_session }
+    mobile: { type: http, scheme: bearer }
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     IdempotencyKey:
@@ -1612,6 +1674,13 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         role: { type: string }
+    MobileSession:
+      type: object
+      required: [token, unlockKey, expiresAt]
+      properties:
+        token: { type: string }
+        unlockKey: { type: string, description: ใช้ปลุก session หลังไม่ใช้งานเกิน 30 นาที }
+        expiresAt: { type: string, format: date-time }
     Me:
       type: object
       required: [id, name, roles, permissions, hidesCost, mfa]
@@ -2098,11 +2167,12 @@ components:
         entries: { type: array, items: { type: object, required: [taskId, newPct], properties: { taskId: { type: string, format: uuid }, newPct: { $ref: "#/components/schemas/Decimal" }, reason: { type: string } } } }
     Capture:
       type: object
-      required: [deviceCapturedAt, monotonicElapsedMs, lastServerOffsetMs]
+      required: [deviceCapturedAt, monotonicElapsedMs, lastServerOffsetMs, lastServerSyncAt]
       properties:
         deviceCapturedAt: { type: string, format: date-time }
         monotonicElapsedMs: { type: integer, format: int64, description: เวลาที่ผ่านไปนับจากซิงค์ล่าสุด วัดด้วยนาฬิกาที่ผู้ใช้ตั้งไม่ได้ }
         lastServerOffsetMs: { type: integer, format: int64, description: เวลาเซิร์ฟเวอร์ลบเวลาเครื่องตอนซิงค์ล่าสุด }
+        lastServerSyncAt: { type: string, format: date-time, description: เวลาเซิร์ฟเวอร์ตอนซิงค์ล่าสุด บวกเวลาที่ผ่านไปแล้วต้องตรงกับเวลาที่บันทึก }
     DailyReportInput:
       allOf:
         - { $ref: "#/components/schemas/DailyReportContent" }
@@ -2530,14 +2600,28 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ReceiptSummary" }
         - type: object
-          required: [note, substituteReason, delayedSync, lines, exceptions, canResolve]
+          required: [note, substituteReason, deviceCapturedAt, delayedSync, clockSuspect, lines, exceptions, photos, canResolve]
           properties:
             note: { type: string }
             substituteReason: { type: [string, "null"] }
+            deviceCapturedAt: { type: [string, "null"], format: date-time }
             delayedSync: { type: boolean }
+            clockSuspect: { type: boolean }
             lines: { type: array, items: { $ref: "#/components/schemas/ReceiptLine" } }
             exceptions: { type: array, items: { $ref: "#/components/schemas/ReceiptException" } }
+            photos: { type: array, items: { $ref: "#/components/schemas/ReceiptPhoto" } }
             canResolve: { type: boolean }
+    ReceiptPhoto:
+      type: object
+      required: [id, latitude, longitude, deviceCapturedAt, serverSyncedAt, delayedSync, clockSuspect]
+      properties:
+        id: { type: string, format: uuid }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        deviceCapturedAt: { type: string, format: date-time }
+        serverSyncedAt: { type: string, format: date-time }
+        delayedSync: { type: boolean }
+        clockSuspect: { type: boolean }
     ReceiptLineInput:
       type: object
       required: [poLineId, qty]
@@ -2556,7 +2640,7 @@ components:
         note: { type: string }
         substituteReason: { type: string }
         offline: { type: boolean }
-        capturedAt: { type: [string, "null"], format: date-time }
+        capture: { anyOf: [{ $ref: "#/components/schemas/Capture" }, { type: "null" }], description: เวลาจากเครื่อง ต้องส่งเมื่อ offline เป็น true }
         lines: { type: array, items: { $ref: "#/components/schemas/ReceiptLineInput" } }
     ReceivableLine:
       type: object

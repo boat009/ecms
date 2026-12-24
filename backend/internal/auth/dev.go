@@ -40,15 +40,29 @@ func (s *Service) DevLogin(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		UserID uuid.UUID `json:"userId"`
 		MFA    bool      `json:"mfa"`
+		Client string    `json:"client"`
 	}
 	if err := httpx.Decode(w, r, &in); err != nil {
 		return err
 	}
-	if err := s.StartSession(w, r, in.UserID, in.MFA); err != nil {
-		if db.Violates(err, "sessions_user_id_fkey") {
-			return httpx.ErrNotFound
-		}
+	var m MobileSession
+	var err error
+	if in.Client == "MOBILE" {
+		err = s.db.InTx(r.Context(), db.Scope{}, func(tx pgx.Tx) (err error) {
+			m, err = startMobileSession(r, tx, in.UserID, in.MFA)
+			return err
+		})
+	} else {
+		err = s.StartSession(w, r, in.UserID, in.MFA)
+	}
+	if db.Violates(err, "sessions_user_id_fkey") {
+		return httpx.ErrNotFound
+	}
+	if err != nil {
 		return err
+	}
+	if in.Client == "MOBILE" {
+		return httpx.JSON(w, http.StatusOK, m)
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil

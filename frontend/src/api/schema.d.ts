@@ -11,10 +11,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** เริ่มเข้าสู่ระบบด้วย SSO (OIDC) */
+        /**
+         * เริ่มเข้าสู่ระบบด้วย SSO (OIDC)
+         * @description แอปมือถือเปิดหน้านี้ในเบราว์เซอร์ของเครื่องพร้อม client=mobile แล้วระบบพากลับไปที่ th.ecms.mobile:/login?code=... หรือ ?error=...
+         */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    client?: "mobile";
+                    /** @description PKCE S256 ของแอป บังคับเมื่อ client=mobile */
+                    challenge?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -136,6 +143,102 @@ export interface paths {
                         /** Format: uuid */
                         userId: string;
                         mfa: boolean;
+                        /** @enum {string} */
+                        client?: "WEB" | "MOBILE";
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ เมื่อ client เป็น MOBILE */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobileSession"];
+                    };
+                };
+                /** @description สำเร็จ และตั้ง cookie ของเว็บ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mobile/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** แลกรหัสจาก SSO เป็น session ของแอปมือถือ รหัสใช้ได้ครั้งเดียวภายใน 2 นาที */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                        verifier: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobileSession"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mobile/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ปลุก session มือถือที่ไม่ใช้งานเกิน 30 นาที หลังผู้ใช้ผ่าน biometric */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        unlockKey: string;
                     };
                 };
             };
@@ -3357,6 +3460,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goods-receipts/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์รูปหลักฐานการรับของ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /**
+         * ผู้รับของส่งรูปหลักฐานหนึ่งรูป ส่งซ้ำได้ แต่ลบไม่ได้
+         * @description รูป JPEG หรือ PNG ไม่เกิน 5 MB ต้องถ่ายจากกล้องในแอปและพิกัดต้องไม่ใช่พิกัดจำลอง
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        meta: components["schemas"]["PhotoMeta"];
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goods-receipts/{id}/exceptions/{exceptionId}/resolve": {
         parameters: {
             query?: never;
@@ -4893,6 +5069,13 @@ export interface components {
             name: string;
             role: string;
         };
+        MobileSession: {
+            token: string;
+            /** @description ใช้ปลุก session หลังไม่ใช้งานเกิน 30 นาที */
+            unlockKey: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         Me: {
             /** Format: uuid */
             id: string;
@@ -5376,6 +5559,11 @@ export interface components {
              * @description เวลาเซิร์ฟเวอร์ลบเวลาเครื่องตอนซิงค์ล่าสุด
              */
             lastServerOffsetMs: number;
+            /**
+             * Format: date-time
+             * @description เวลาเซิร์ฟเวอร์ตอนซิงค์ล่าสุด บวกเวลาที่ผ่านไปแล้วต้องตรงกับเวลาที่บันทึก
+             */
+            lastServerSyncAt: string;
         };
         DailyReportInput: components["schemas"]["DailyReportContent"] & components["schemas"]["Capture"] & {
             /** Format: uuid */
@@ -5798,10 +5986,26 @@ export interface components {
         Receipt: components["schemas"]["ReceiptSummary"] & {
             note: string;
             substituteReason: string | null;
+            /** Format: date-time */
+            deviceCapturedAt: string | null;
             delayedSync: boolean;
+            clockSuspect: boolean;
             lines: components["schemas"]["ReceiptLine"][];
             exceptions: components["schemas"]["ReceiptException"][];
+            photos: components["schemas"]["ReceiptPhoto"][];
             canResolve: boolean;
+        };
+        ReceiptPhoto: {
+            /** Format: uuid */
+            id: string;
+            latitude: number | null;
+            longitude: number | null;
+            /** Format: date-time */
+            deviceCapturedAt: string;
+            /** Format: date-time */
+            serverSyncedAt: string;
+            delayedSync: boolean;
+            clockSuspect: boolean;
         };
         ReceiptLineInput: {
             /** Format: uuid */
@@ -5820,8 +6024,8 @@ export interface components {
             note?: string;
             substituteReason?: string;
             offline?: boolean;
-            /** Format: date-time */
-            capturedAt?: string | null;
+            /** @description เวลาจากเครื่อง ต้องส่งเมื่อ offline เป็น true */
+            capture?: components["schemas"]["Capture"] | null;
             lines: components["schemas"]["ReceiptLineInput"][];
         };
         ReceivableLine: {

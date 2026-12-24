@@ -1,0 +1,67 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/app_state.dart';
+import '../data/draft.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// เอกสารในเครื่องหนึ่งฉบับพร้อมสถานะการส่ง กดเพื่อเขียนต่อหรือดึงกลับมาแก้
+class LocalDocRow extends StatelessWidget {
+  const LocalDocRow({required this.doc, required this.title, required this.lines, required this.count, required this.page, super.key});
+  final LocalDoc doc;
+  final String title;
+  final List<String> lines;
+  final String count;
+  final WidgetBuilder page;
+
+  Future<void> _open(BuildContext context, AppState app) async {
+    if (doc.state == DraftState.queued) {
+      if (!await confirm(context, title: 'เอกสารนี้รอส่งอยู่', detail: 'ถ้าแก้ไข ต้องกดส่งอีกครั้ง', action: 'แก้ไข')) return;
+      final fresh = app.store.document(doc.id);
+      if (!context.mounted) return;
+      if (fresh == null || !app.reopenDraft(fresh)) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('เอกสารนี้ส่งขึ้นระบบแล้วหรือกำลังส่งอยู่ จึงแก้ไม่ได้')));
+        return;
+      }
+    }
+    if (context.mounted) await Navigator.push(context, MaterialPageRoute<void>(builder: page));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.read(context);
+    final sending = app.sync.activeDraft == doc.id;
+    final (label, tone) = switch (doc.state) {
+      _ when sending => ('กำลังส่ง', Tone.warn),
+      DraftState.queued => ('รอส่ง', Tone.warn),
+      DraftState.editing when doc.problem != null => ('ต้องแก้ไข', Tone.bad),
+      DraftState.editing => ('กำลังเขียน', Tone.plain),
+    };
+    return InkWell(
+      onTap: sending ? null : () => _open(context, app),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+                Tag(label, tone: tone),
+              ],
+            ),
+            for (final l in lines) Text(l),
+            Text('$count · ${app.store.photos(doc.id, withBytes: false).length} รูป', style: Theme.of(context).textTheme.bodySmall),
+            if (doc.problem != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(doc.problem!, style: TextStyle(color: Tones.of(context).bad)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

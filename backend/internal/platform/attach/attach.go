@@ -35,6 +35,7 @@ type Capture struct {
 	DeviceCapturedAt     *time.Time `json:"deviceCapturedAt"`
 	MonotonicElapsedMS   *int64     `json:"monotonicElapsedMs"`
 	LastServerOffsetMS   *int64     `json:"lastServerOffsetMs"`
+	LastServerSyncAt     *time.Time `json:"lastServerSyncAt"`
 	DelayedSync, Suspect bool       `json:"-"`
 }
 
@@ -43,12 +44,15 @@ func (c *Capture) Check(f valid.Fields, now time.Time) {
 	f.Check(c.DeviceCapturedAt != nil, "deviceCapturedAt", "ต้องส่งเวลาที่บันทึกบนเครื่อง")
 	f.Check(c.MonotonicElapsedMS != nil && *c.MonotonicElapsedMS >= 0, "monotonicElapsedMs", "ต้องส่งเวลาที่ผ่านไปนับจากการ sync ล่าสุด")
 	f.Check(c.LastServerOffsetMS != nil, "lastServerOffsetMs", "ต้องส่งส่วนต่างเวลาจากเซิร์ฟเวอร์")
-	if c.DeviceCapturedAt == nil || c.LastServerOffsetMS == nil {
+	f.Check(c.LastServerSyncAt != nil, "lastServerSyncAt", "ต้องส่งเวลาเซิร์ฟเวอร์ตอน sync ล่าสุด")
+	if c.DeviceCapturedAt == nil || c.MonotonicElapsedMS == nil || c.LastServerOffsetMS == nil || c.LastServerSyncAt == nil {
 		return
 	}
 	captured := c.DeviceCapturedAt.Add(time.Duration(*c.LastServerOffsetMS) * time.Millisecond)
 	c.DelayedSync = now.Sub(captured) > delayedAfter
-	c.Suspect = captured.Sub(now) > clockSlack
+	// ผู้ใช้ปรับนาฬิกาเครื่องได้ แต่ปรับ monotonic clock ไม่ได้ สองค่านี้จึงต้องตรงกัน
+	elapsed := c.LastServerSyncAt.Add(time.Duration(*c.MonotonicElapsedMS) * time.Millisecond)
+	c.Suspect = captured.Sub(now) > clockSlack || captured.Sub(elapsed).Abs() > clockSlack
 }
 
 // Photo คือรูปที่ผ่านการตรวจแล้ว
@@ -149,20 +153,24 @@ func (p *Photo) readPart(part *multipart.Part) (err error) {
 type Owner struct {
 	Type      string
 	ID        uuid.UUID
-	ProjectID uuid.UUID
-	Financial bool // หลักฐานการเงินและการตรวจรับเก็บ 10 ปี รูปความคืบหน้าเก็บ 5 ปีหลังจบโครงการ (NFR-2.3)
+	ProjectID *uuid.UUID // nil คือคลัง HQ
+	Financial bool       // หลักฐานการเงินและการตรวจรับเก็บ 10 ปี รูปความคืบหน้าเก็บ 5 ปีหลังจบโครงการ (NFR-2.3)
 }
 
 // Save เก็บรูปตาม id ที่แอปสร้าง คืน false เมื่อเป็นการส่งรูปเดิมซ้ำ
 // เขียนไฟล์ก่อน commit ถ้า transaction ล้มเหลว การส่งซ้ำจะเขียนทับ key เดิม
 func Save(ctx context.Context, tx pgx.Tx, store blob.Store, id uuid.UUID, o Owner, p *Photo, user uuid.UUID) (bool, error) {
-	key := "projects/" + o.ProjectID.String() + "/" + o.ID.String() + "/" + id.String() + extensions[p.ContentType]
+	folder := "hq"
+	if o.ProjectID != nil {
+		folder = "projects/" + o.ProjectID.String()
+	}
+	key := folder + "/" + o.ID.String() + "/" + id.String() + extensions[p.ContentType]
 	tag, err := tx.Exec(ctx, `
 		INSERT INTO core.attachments (id, entity_type, entity_id, project_id, object_key, file_name, content_type, size_bytes, sha256, source, latitude, longitude,
-		  device_captured_at, monotonic_elapsed_ms, last_server_offset_ms, delayed_sync, clock_suspect, is_financial_evidence, uploaded_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) ON CONFLICT (id) DO NOTHING`,
+		  device_captured_at, monotonic_elapsed_ms, last_server_offset_ms, delayed_sync, clock_suspect, is_financial_evidence, uploaded_by, last_server_sync_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) ON CONFLICT (id) DO NOTHING`,
 		id, o.Type, o.ID, o.ProjectID, key, id.String()+extensions[p.ContentType], p.ContentType, len(p.Data), p.hash[:], p.Source, p.Latitude, p.Longitude,
-		p.DeviceCapturedAt, p.MonotonicElapsedMS, p.LastServerOffsetMS, p.DelayedSync, p.Suspect, o.Financial, user)
+		p.DeviceCapturedAt, p.MonotonicElapsedMS, p.LastServerOffsetMS, p.DelayedSync, p.Suspect, o.Financial, user, p.LastServerSyncAt)
 	if err != nil {
 		return false, err
 	}

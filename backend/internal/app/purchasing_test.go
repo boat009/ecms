@@ -306,7 +306,7 @@ func TestReceiptToleranceReturnAndExceptions(t *testing.T) {
 	equal(t, "status", e.login(buyer, false).order(o.ID).Status, "PARTIALLY_RECEIVED")
 
 	// ฉบับออฟไลน์: ส่วนเกินเข้าคิว ส่งซ้ำได้ใบเดิม
-	offline := receiptBody(o, "20", m{"offline": true, "id": uuid.NewString(), "capturedAt": time.Now().Add(-48 * time.Hour)})
+	offline := receiptBody(o, "20", m{"offline": true, "id": uuid.NewString(), "capture": capture(time.Now().Add(-48 * time.Hour))})
 	store.do("POST", "/api/v1/goods-receipts", offline, 201, &g)
 	if g.Status != "EXCEPTION" || !g.DelayedSync || len(g.Exceptions) != 1 || g.Exceptions[0].ExcessQty != "5" {
 		t.Fatalf("receipt = %+v", g)
@@ -319,6 +319,56 @@ func TestReceiptToleranceReturnAndExceptions(t *testing.T) {
 	store.fails("POST", resolve, m{"resolution": "AMEND_PO"}, 403, "FORBIDDEN")
 	e.login(pm, false).do("POST", resolve, m{"resolution": "RETURN_TO_VENDOR"}, 200, &g)
 	equal(t, "status", g.Status, "POSTED")
+}
+
+// NFR-1.2, 1.3: รูปหลักฐานจากกล้องในแอปและเวลาจากเครื่อง
+func TestReceiptPhotos(t *testing.T) {
+	e := setup(t)
+	prID, line := e.approvedPR(siteEng, tiles, 100)
+	o := e.approvedPO(poBody(prID, line, 100, "200"))
+	store := e.login(siteStore, false)
+	const path = "/api/v1/goods-receipts"
+
+	body := receiptBody(o, "10", m{"offline": true, "id": uuid.NewString()})
+	store.invalid("POST", path, body, "id")
+	store.invalid("POST", path, with(body, m{"capture": m{"deviceCapturedAt": time.Now()}}), "lastServerSyncAt")
+	moved := with(capture(time.Now().Add(-2*time.Hour)), m{"monotonicElapsedMs": 1000, "lastServerSyncAt": time.Now().Add(-time.Second)})
+	var g struct {
+		ID           string
+		ClockSuspect bool
+		DelayedSync  bool
+		Photos       []struct {
+			ID       string
+			Latitude *float64
+		}
+	}
+	store.do("POST", path, with(body, m{"capture": moved}), 201, &g)
+	equal(t, "clock suspect", g.ClockSuspect, true)
+	equal(t, "delayed", g.DelayedSync, false)
+
+	photo := path + "/" + g.ID + "/photos/" + uuid.NewString()
+	put := func(c *client, url string, meta m, status int, code string) {
+		t.Helper()
+		gotStatus, gotCode := c.upload(url, meta, jpeg)
+		equal(t, "upload", fmt.Sprint(gotStatus, gotCode), fmt.Sprint(status, code))
+	}
+	put(store, photo, with(photoMeta(nil), m{"mockLocation": true}), 422, "MOCK_LOCATION")
+	put(store, photo, photoMeta(uuid.NewString()), 422, "INVALID_INPUT")
+	put(store, photo, photoMeta(nil), 204, "")
+	put(store, photo, photoMeta(nil), 204, "") // ส่งซ้ำหลังสัญญาณหลุด
+	put(e.login(siteEng, false), path+"/"+g.ID+"/photos/"+uuid.NewString(), photoMeta(nil), 403, "FORBIDDEN")
+	put(e.login(pmB, false), path+"/"+g.ID+"/photos/"+uuid.NewString(), photoMeta(nil), 404, "NOT_FOUND")
+	equal(t, "10 year evidence", e.scalar(`SELECT is_financial_evidence FROM core.attachments WHERE entity_type = 'GR' AND entity_id = $1`, g.ID), "true")
+
+	for who, sees := range map[string]bool{siteStore: true, pm: true, siteEng: false} {
+		c := e.login(who, false)
+		c.do("GET", path+"/"+g.ID, nil, 200, &g)
+		if len(g.Photos) != 1 || (g.Photos[0].Latitude != nil) != sees {
+			t.Errorf("%s photos = %+v, sees location %v", who, g.Photos, sees)
+		}
+		c.do("GET", photo, nil, 200, nil)
+	}
+	e.login(pmB, false).fails("GET", photo, nil, 404, "NOT_FOUND")
 }
 
 // TC-ACC-023: วันที่เอกสารคงเดิม แต่ลงบัญชีในงวดที่เปิดอยู่
@@ -367,7 +417,7 @@ func TestCentralReplenishment(t *testing.T) {
 
 func TestReorderDraft(t *testing.T) {
 	e := setup(t)
-	purchasing := procurement.NewService(e.db, approval.NewService(e.db), crypt.NewTestKeyring())
+	purchasing := procurement.NewService(e.db, approval.NewService(e.db), crypt.NewTestKeyring(), nil)
 	run := func() string {
 		docNo, err := purchasing.DraftReorders(context.Background())
 		must(t, err)

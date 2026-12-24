@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -75,16 +76,29 @@ func (s *Service) cookieName() string {
 // Require ครอบ handler ที่ต้องล็อกอินก่อน
 func (s *Service) Require(h httpx.HandlerFunc) http.Handler {
 	return httpx.HandlerFunc(func(w http.ResponseWriter, r *http.Request) error {
-		c, err := r.Cookie(s.cookieName())
-		if err != nil {
-			return errUnauthenticated
-		}
-		u, err := s.authenticate(r.Context(), c.Value)
+		token, client := s.credential(r)
+		u, err := s.authenticate(r.Context(), token, client)
 		if err != nil {
 			return err
 		}
 		return h(w, r.WithContext(context.WithValue(r.Context(), userKey{}, u)))
 	})
+}
+
+func bearer(r *http.Request) string {
+	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	return token
+}
+
+// credential อ่าน token ของคำขอ เว็บใช้ cookie เท่านั้นและแอปมือถือใช้ header เท่านั้น จึงสลับช่องทางกันไม่ได้
+func (s *Service) credential(r *http.Request) (token, client string) {
+	if token = bearer(r); token != "" {
+		return token, "MOBILE"
+	}
+	if c, err := r.Cookie(s.cookieName()); err == nil {
+		return c.Value, "WEB"
+	}
+	return "", "WEB"
 }
 
 // RequirePermission ตรวจสิทธิ์ตาม RBAC เพิ่มจากการล็อกอิน
@@ -104,15 +118,21 @@ func hashToken(token string) []byte {
 	return h[:]
 }
 
-func (s *Service) authenticate(ctx context.Context, token string) (*User, error) {
+func newToken() string {
+	raw := make([]byte, 32)
+	_, _ = rand.Read(raw) // crypto/rand.Read ไม่คืน error ตั้งแต่ Go 1.24
+	return base64.RawURLEncoding.EncodeToString(raw)
+}
+
+func (s *Service) authenticate(ctx context.Context, token, client string) (*User, error) {
 	u := &User{Permissions: map[string][]string{}}
 	err := s.db.InTx(ctx, db.Scope{}, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `
 			UPDATE iam.sessions s SET last_seen_at = now()
 			FROM iam.users u
-			WHERE s.token_hash = $1 AND u.id = s.user_id AND u.status = 'ACTIVE' AND s.revoked_at IS NULL AND s.expires_at > now()
+			WHERE s.token_hash = $1 AND s.client = $4 AND u.id = s.user_id AND u.status = 'ACTIVE' AND s.revoked_at IS NULL AND s.expires_at > now()
 			  AND s.last_seen_at > now() - CASE s.client WHEN 'WEB' THEN $2::interval ELSE $3::interval END
-			RETURNING u.id, u.display_name, s.mfa`, hashToken(token), webIdle, mobileIdle).Scan(&u.ID, &u.Name, &u.MFA)
+			RETURNING u.id, u.display_name, s.mfa`, hashToken(token), webIdle, mobileIdle, client).Scan(&u.ID, &u.Name, &u.MFA)
 		if err != nil {
 			return err
 		}
@@ -165,13 +185,9 @@ func loadAccess(ctx context.Context, tx pgx.Tx, u *User) error {
 	return err
 }
 
-// StartSession สร้าง session ใหม่และตั้ง cookie ฐานข้อมูลเก็บเฉพาะ hash ของ token
+// StartSession สร้าง session ของเว็บและตั้ง cookie ฐานข้อมูลเก็บเฉพาะ hash ของ token
 func (s *Service) StartSession(w http.ResponseWriter, r *http.Request, userID uuid.UUID, mfa bool) error {
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
-		return err
-	}
-	token := base64.RawURLEncoding.EncodeToString(raw)
+	token := newToken()
 	err := s.db.InTx(r.Context(), db.Scope{}, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(r.Context(), `
 			INSERT INTO iam.sessions (token_hash, user_id, client, mfa, expires_at) VALUES ($1, $2, 'WEB', $3, now() + $4::interval)`,
@@ -192,13 +208,10 @@ func (s *Service) Me(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Service) Logout(w http.ResponseWriter, r *http.Request) error {
-	c, err := r.Cookie(s.cookieName())
-	if err != nil {
-		return errUnauthenticated
-	}
+	token, _ := s.credential(r)
 	u := Current(r.Context())
 	if err := s.db.InTx(r.Context(), db.Scope{}, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `UPDATE iam.sessions SET revoked_at = now() WHERE token_hash = $1`, hashToken(c.Value)); err != nil {
+		if _, err := tx.Exec(r.Context(), `UPDATE iam.sessions SET revoked_at = now() WHERE token_hash = $1`, hashToken(token)); err != nil {
 			return err
 		}
 		return audit.Write(r.Context(), tx, u.ID, "LOGOUT", "user", u.ID.String(), nil)

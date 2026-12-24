@@ -17,6 +17,7 @@ import (
 	"ecms/backend/internal/cost"
 	"ecms/backend/internal/finance"
 	"ecms/backend/internal/inventory"
+	"ecms/backend/internal/platform/attach"
 	"ecms/backend/internal/platform/audit"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/httpx"
@@ -43,7 +44,7 @@ type ReceiptInput struct {
 	Note             string             `json:"note"`
 	SubstituteReason string             `json:"substituteReason"`
 	Offline          bool               `json:"offline"`
-	CapturedAt       *time.Time         `json:"capturedAt"`
+	Capture          *attach.Capture    `json:"capture"`
 	Lines            []ReceiptLineInput `json:"lines"`
 }
 
@@ -61,7 +62,10 @@ func (in *ReceiptInput) validate() error {
 		f.Check(len([]rune(in.Note)) <= 500, "note", "ข้อความยาวเกิน 500 ตัวอักษร")
 	}
 	f.Check(valid.Date(in.DocumentDate) && in.DocumentDate <= db.Today(), "documentDate", "ต้องเป็นวันที่ไม่เกินวันนี้")
-	f.Check(!in.Offline || in.ID != nil && *in.ID != uuid.Nil && in.CapturedAt != nil, "id", "ฉบับออฟไลน์ต้องมี id และเวลาที่บันทึก")
+	f.Check(!in.Offline || in.ID != nil && *in.ID != uuid.Nil && in.Capture != nil, "id", "ฉบับออฟไลน์ต้องมี id และเวลาที่บันทึก")
+	if in.Capture != nil {
+		in.Capture.Check(f, time.Now())
+	}
 	f.Check(len(in.Lines) > 0, "lines", "ต้องมีอย่างน้อย 1 รายการ")
 	seen := map[uuid.UUID]bool{}
 	for i, l := range in.Lines {
@@ -134,9 +138,12 @@ type GoodsReceipt struct {
 	ReceiptSummary
 	Note             string             `json:"note"`
 	SubstituteReason *string            `json:"substituteReason"`
+	DeviceCapturedAt *time.Time         `json:"deviceCapturedAt"`
 	DelayedSync      bool               `json:"delayedSync"`
+	ClockSuspect     bool               `json:"clockSuspect"`
 	Lines            []ReceiptLine      `json:"lines"`
 	Exceptions       []ReceiptException `json:"exceptions"`
+	Photos           []ReceiptPhoto     `json:"photos"`
 	CanResolve       bool               `json:"canResolve"`
 }
 
@@ -161,8 +168,8 @@ func (s *Service) respondReceipt(w http.ResponseWriter, r *http.Request, status 
 			return httpx.ErrNotFound
 		}
 		g.ReceiptSummary = list[0]
-		if err := tx.QueryRow(ctx, `SELECT note, substitute_reason, delayed_sync, project_id FROM procurement.goods_receipts WHERE id = $1`, id).
-			Scan(&g.Note, &g.SubstituteReason, &g.DelayedSync, &project); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT note, substitute_reason, device_captured_at, delayed_sync, clock_suspect, project_id FROM procurement.goods_receipts WHERE id = $1`, id).
+			Scan(&g.Note, &g.SubstituteReason, &g.DeviceCapturedAt, &g.DelayedSync, &g.ClockSuspect, &project); err != nil {
 			return err
 		}
 		if g.Lines, err = db.List[ReceiptLine](ctx, tx, `
@@ -174,6 +181,10 @@ func (s *Service) respondReceipt(w http.ResponseWriter, r *http.Request, status 
 			SELECT e.id, i.code, i.name || ' ' || i.spec, i.unit, e.excess_qty, e.resolution, u.display_name, e.resolved_at
 			FROM procurement.gr_exceptions e JOIN procurement.po_lines p ON p.id = e.po_line_id JOIN inventory.items i ON i.id = p.item_id
 			LEFT JOIN iam.users u ON u.id = e.resolved_by WHERE e.gr_id = $1 ORDER BY p.line_no`, id)
+		if err != nil {
+			return err
+		}
+		g.Photos, err = receiptPhotos(ctx, tx, id, u.ID, canResolve(u, project))
 		return err
 	})
 	if err != nil {
@@ -343,11 +354,16 @@ func (s *Service) receive(ctx context.Context, tx pgx.Tx, u *auth.User, in Recei
 	if substitute {
 		reason = &in.SubstituteReason
 	}
-	delayed := in.Offline && time.Since(*in.CapturedAt) > 24*time.Hour
+	capture := attach.Capture{} // ว่างเมื่อรับของผ่านเว็บ
+	if in.Capture != nil {
+		capture = *in.Capture
+	}
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO procurement.goods_receipts (id, doc_no, kind, po_id, warehouse_id, project_id, delivery_note_no, document_date, posting_date, received_by, substitute_reason, status, delayed_sync, note)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-		id, docNo, in.Kind, o.ID, o.WarehouseID, o.ProjectID, in.DeliveryNoteNo, in.DocumentDate, posting, u.ID, reason, status, delayed, in.Note); err != nil {
+		INSERT INTO procurement.goods_receipts (id, doc_no, kind, po_id, warehouse_id, project_id, delivery_note_no, document_date, posting_date, received_by, substitute_reason, status, note,
+		  device_captured_at, monotonic_elapsed_ms, last_server_offset_ms, last_server_sync_at, delayed_sync, clock_suspect)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+		id, docNo, in.Kind, o.ID, o.WarehouseID, o.ProjectID, in.DeliveryNoteNo, in.DocumentDate, posting, u.ID, reason, status, in.Note,
+		capture.DeviceCapturedAt, capture.MonotonicElapsedMS, capture.LastServerOffsetMS, capture.LastServerSyncAt, capture.DelayedSync, capture.Suspect); err != nil {
 		return id, err
 	}
 	if err := postReceipt(ctx, tx, o, accepted, isReturn, inventory.Doc{Type: docGR, ID: id, DocumentDate: in.DocumentDate, PostingDate: posting, By: u.ID}); err != nil {

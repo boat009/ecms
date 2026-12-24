@@ -18,6 +18,7 @@ import (
 	"ecms/backend/internal/auth"
 	"ecms/backend/internal/cost"
 	"ecms/backend/internal/platform/audit"
+	"ecms/backend/internal/platform/blob"
 	"ecms/backend/internal/platform/crypt"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/httpx"
@@ -36,10 +37,11 @@ type Service struct {
 	db        *db.DB
 	approvals *approval.Service
 	keys      *crypt.Keyring
+	photos    blob.Store
 }
 
-func NewService(d *db.DB, a *approval.Service, keys *crypt.Keyring) *Service {
-	s := &Service{db: d, approvals: a, keys: keys}
+func NewService(d *db.DB, a *approval.Service, keys *crypt.Keyring, photos blob.Store) *Service {
+	s := &Service{db: d, approvals: a, keys: keys, photos: photos}
 	a.Handle(docSitePR, s.onDecided)
 	a.Handle(docVendor, s.onVendorDecided)
 	a.Handle(docHQPR, s.onHQDecided)
