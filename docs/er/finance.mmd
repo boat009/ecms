@@ -5,6 +5,13 @@ erDiagram
     uuid closed_by FK
     timestamp_with_time_zone closed_at 
   }
+  ap_invoice_lines {
+    uuid invoice_id PK,FK
+    uuid po_line_id PK,FK
+    numeric received_qty 
+    numeric qty 
+    numeric amount 
+  }
   ap_invoices {
     uuid id PK
     uuid vendor_id FK
@@ -22,6 +29,11 @@ erDiagram
     uuid created_by FK
     timestamp_with_time_zone created_at 
     uuid retention_release_id FK,UK
+    uuid project_id FK
+    numeric received_amount 
+    text unlock_reason 
+    text cancel_reason 
+    integer version 
   }
   ap_payment_lines {
     uuid payment_id PK,FK
@@ -39,6 +51,9 @@ erDiagram
     date paid_on 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    date pay_on 
+    text note 
+    integer version 
   }
   ar_billings {
     uuid id PK
@@ -56,6 +71,11 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    text kind 
+    text description 
+    numeric vat_rate 
+    text client_reference 
+    integer version 
   }
   ar_receipts {
     uuid id PK
@@ -65,6 +85,12 @@ erDiagram
     numeric wht_amount 
     date posting_date 
     uuid created_by FK
+    uuid project_id FK
+    text reference 
+    timestamp_with_time_zone created_at 
+    uuid voided_by FK
+    timestamp_with_time_zone voided_at 
+    text void_reason 
   }
   bank_exports {
     uuid id PK
@@ -83,6 +109,8 @@ erDiagram
     numeric system_balance 
     numeric counted_amount 
     text note 
+    uuid project_id FK
+    timestamp_with_time_zone created_at 
   }
   coa_mappings {
     text event PK
@@ -126,13 +154,16 @@ erDiagram
   }
   onerous_provisions {
     uuid id PK
-    uuid recognition_id FK,UK
+    uuid recognition_id FK
     numeric expected_loss 
     numeric recognized_loss 
     numeric required_balance 
     numeric adjustment 
     text status 
     uuid created_by FK
+    uuid project_id FK
+    text doc_no UK
+    timestamp_with_time_zone created_at 
   }
   opening_balances {
     uuid id PK
@@ -146,6 +177,12 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    text doc_no UK
+    numeric cumulative_billing 
+    numeric retention_held 
+    numeric advance_balance 
+    numeric previous_poc_pct 
+    integer version 
   }
   period_reopens {
     uuid id PK
@@ -161,6 +198,7 @@ erDiagram
     uuid custodian_id FK
     numeric imprest_limit 
     numeric balance 
+    integer version 
   }
   petty_cash_vouchers {
     uuid id PK
@@ -179,6 +217,8 @@ erDiagram
     uuid created_by FK
     timestamp_with_time_zone created_at 
     timestamp_with_time_zone submitted_at 
+    text note 
+    integer version 
   }
   revenue_recognitions {
     uuid id PK
@@ -194,9 +234,13 @@ erDiagram
     numeric contract_balance 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    integer eac_version 
   }
+  ap_invoices ||--o{ ap_invoice_lines : "invoice_id"
+  "procurement.po_lines" ||--o{ ap_invoice_lines : "po_line_id"
   "procurement.purchase_orders" |o--o{ ap_invoices : "po_id"
   "procurement.vendors" ||--o{ ap_invoices : "vendor_id"
+  "project.projects" |o--o{ ap_invoices : "project_id"
   "subcon.ipcs" |o--o| ap_invoices : "ipc_id"
   "subcon.retention_releases" |o--o| ap_invoices : "retention_release_id"
   ap_invoices ||--o{ ap_payment_lines : "invoice_id"
@@ -208,7 +252,9 @@ erDiagram
   "project.payment_milestones" |o--o{ ar_billings : "milestone_id"
   "project.projects" ||--o{ ar_billings : "project_id"
   ar_billings ||--o{ ar_receipts : "billing_id"
+  "project.projects" ||--o{ ar_receipts : "project_id"
   petty_cash_funds ||--o{ cash_counts : "fund_id"
+  "project.projects" ||--o{ cash_counts : "project_id"
   accounting_periods ||--o{ ecl_provisions : "period"
   "project.projects" ||--o{ ecl_provisions : "project_id"
   ap_invoices ||--o{ invoice_receipts : "invoice_id"
@@ -217,7 +263,8 @@ erDiagram
   "project.projects" |o--o{ journal_vouchers : "project_id"
   journal_vouchers ||--o{ jv_lines : "jv_id"
   "project.wbs_codes" |o--o{ jv_lines : "wbs_id"
-  revenue_recognitions ||--o| onerous_provisions : "recognition_id"
+  revenue_recognitions ||--o{ onerous_provisions : "recognition_id"
+  "project.projects" ||--o{ onerous_provisions : "project_id"
   "inventory.warehouses" |o--o{ opening_balances : "warehouse_id"
   "project.projects" |o--o{ opening_balances : "project_id"
   accounting_periods ||--o{ period_reopens : "period"

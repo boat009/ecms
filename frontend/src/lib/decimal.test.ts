@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { decimalOnly, multiply, sum } from './decimal'
+import { decimalOnly, multiply, percent, subtract, sum } from './decimal'
 
 test('รวมยอดโดยไม่เสียทศนิยม และข้ามช่องที่ยังกรอกไม่ครบ', () => {
   expect(sum(['0.1', '0.2', '9007199254740993', '', '.'], 2)).toBe('9007199254740993.30')
@@ -12,4 +12,11 @@ test('คูณจำนวนกับราคาโดยปัดครึ�
   expect(multiply('0.5', '0.01', 2)).toBe('0.01')
   expect(multiply('12345678901234.5', '1000', 2)).toBe('12345678901234500.00')
   expect(multiply('', '10', 2)).toBe('0.00')
+})
+
+test('หักยอดและคิดร้อยละเป็นสตางค์', () => {
+  expect(subtract('100', '100.40', 2)).toBe('-0.40')
+  expect(subtract('10', '-5.5', 2)).toBe('15.50')
+  expect(sum(['-12.5', '2.5'], 2)).toBe('-10.00')
+  expect(percent('50000.40', '7')).toBe('3500.03')
 })

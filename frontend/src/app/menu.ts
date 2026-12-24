@@ -60,14 +60,27 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     ],
   },
   {
-    group: 'บัญชีและระบบ',
+    group: 'บัญชีและการเงิน',
     items: [
-      { path: '/payables', label: 'เจ้าหนี้และจ่ายเงิน', resource: 'ap_payment', planned: 'FR-5.1' },
-      { path: '/billings', label: 'วางบิลลูกค้า', resource: 'ar_billing', planned: 'FR-5.4' },
-      { path: '/petty-cash', label: 'เงินสดย่อย', resource: 'petty_cash', planned: 'FR-5.7' },
-      { path: '/closing', label: 'EAC และปิดงวด', resource: 'eac', planned: 'FR-5.2, FR-5.3 และ FR-5.5' },
-      { path: '/settings', label: 'ตั้งค่าและ TOA', resource: 'settings', planned: 'SRS 4.1 หมายเหตุ 9' },
+      { path: '/payables', label: 'เจ้าหนี้และใบแจ้งหนี้', resource: 'ap_payment' },
+      { path: '/payments', label: 'ใบสั่งจ่าย', resource: 'ap_payment' },
+      { path: '/billings', label: 'วางบิลและลูกหนี้', resource: 'ar_billing' },
+      { path: '/guarantees', label: 'หนังสือค้ำประกัน (LG)', resource: 'contract' },
+      { path: '/petty-cash', label: 'เงินสดย่อย', resource: 'petty_cash' },
+      { path: '/opening-balances', label: 'ยอดยกมา', resource: 'opening_balance' },
     ],
+  },
+  {
+    group: 'ควบคุมต้นทุน',
+    items: [
+      { path: '/budget-transfers', label: 'โอนงบ', resource: 'budget_transfer', creators: true },
+      { path: '/eac', label: 'ประมาณการต้นทุน (EAC)', resource: 'eac' },
+      { path: '/closing', label: 'รับรู้รายได้และปิดงวด', resource: 'closing' },
+    ],
+  },
+  {
+    group: 'ระบบ',
+    items: [{ path: '/settings', label: 'ตั้งค่าและ TOA', resource: 'settings', planned: 'SRS 4.1 หมายเหตุ 9' }],
   },
 ]
 
