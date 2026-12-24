@@ -25,7 +25,8 @@ INSERT INTO iam.users (id, employee_id, email, display_name) VALUES
   ('10000000-0000-0000-0000-000000000022', 'E022', 'safety@example.com',     'ปิยะ ปลอดภัย'),
   ('10000000-0000-0000-0000-000000000023', 'E023', 'site-admin@example.com', 'ดวงใจ หน้างาน'),
   ('10000000-0000-0000-0000-000000000024', 'E024', 'whs-officer@example.com', 'ชาลี จัดเก็บ'),
-  ('10000000-0000-0000-0000-000000000025', 'E025', 'accountant@example.com', 'สุภาพร ลงบัญชี');
+  ('10000000-0000-0000-0000-000000000025', 'E025', 'accountant@example.com', 'สุภาพร ลงบัญชี'),
+  ('10000000-0000-0000-0000-000000000026', 'E026', 'cost-eng@example.com',   'ธนพล คุมต้นทุน');
 
 INSERT INTO iam.user_roles (user_id, role_code, is_primary)
 SELECT u.id, r.role_code, r.is_primary FROM (VALUES
@@ -34,7 +35,8 @@ SELECT u.id, r.role_code, r.is_primary FROM (VALUES
   ('E010','WAREHOUSE_MANAGER',true), ('E011','ACCOUNTING_MANAGER',true), ('E012','QS_MANAGER',true), ('E013','SENIOR_BUYER',false),
   ('E014','SITE_ENGINEER',false), ('E015','SITE_STORE',false), ('E016','INTERNAL_AUDIT',false), ('E017','SYSTEM_ADMIN',false),
   ('E018','SENIOR_QS',false), ('E019','PROCUREMENT_ADMIN',false), ('E020','FOREMAN',false), ('E021','QC_ENGINEER',false), ('E022','SAFETY_OFFICER',false),
-  ('E023','SITE_ADMIN',false), ('E024','WAREHOUSE_OFFICER',false), ('E025','SENIOR_ACCOUNTANT',false)
+  ('E023','SITE_ADMIN',false), ('E024','WAREHOUSE_OFFICER',false), ('E025','SENIOR_ACCOUNTANT',false),
+  ('E026','SENIOR_COST_ENGINEER',false)
 ) AS r(employee_id, role_code, is_primary) JOIN iam.users u USING (employee_id);
 
 INSERT INTO iam.approver_alternates (role_code, user_id, alternate_id) VALUES

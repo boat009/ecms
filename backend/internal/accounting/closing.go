@@ -221,7 +221,7 @@ func periodChecks(ctx context.Context, tx pgx.Tx, period string, list []ProjectP
 	if err := tx.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM finance.accounting_periods WHERE period < $1::date AND status <> 'CLOSED'),
 		  EXISTS (SELECT 1 FROM finance.revenue_recognitions WHERE period > $1::date),
-		  (SELECT count(*) FROM core.approval_requests WHERE status = 'PENDING' AND created_at < $2::date AND doc_type NOT IN ('PERIOD_REOPEN','ONEROUS_PROVISION')),
+		  (SELECT count(*) FROM core.approval_requests WHERE status = 'PENDING' AND submitted_at < $2::date AND doc_type NOT IN ('PERIOD_REOPEN','ONEROUS_PROVISION')),
 		  (SELECT count(*) FROM finance.ap_invoices WHERE match_status = 'ON_HOLD_MATCH' AND posting_date < $2::date),
 		  (SELECT count(*) FROM procurement.goods_receipts g WHERE g.kind = 'RECEIPT' AND g.status = 'POSTED' AND g.posting_date < $2::date AND NOT EXISTS (SELECT 1 FROM finance.invoice_receipts x WHERE x.gr_id = g.id)),
 		  (SELECT count(*) FROM finance.petty_cash_funds f WHERE NOT EXISTS (SELECT 1 FROM finance.cash_counts c WHERE c.fund_id = f.id AND c.counted_on >= $1::date AND c.counted_on < $2::date))`,
