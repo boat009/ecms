@@ -7,14 +7,30 @@ import 'widgets.dart';
 
 /// เอกสารในเครื่องหนึ่งฉบับพร้อมสถานะการส่ง กดเพื่อเขียนต่อหรือดึงกลับมาแก้
 class LocalDocRow extends StatelessWidget {
-  const LocalDocRow({required this.doc, required this.title, required this.lines, required this.count, required this.page, super.key});
+  const LocalDocRow({required this.doc, required this.title, required this.lines, required this.count, required this.page, this.photos = true, super.key});
   final LocalDoc doc;
   final String title;
   final List<String> lines;
   final String count;
   final WidgetBuilder page;
 
+  /// false เมื่อเอกสารชนิดนี้ไม่มีรูป
+  final bool photos;
+
   Future<void> _open(BuildContext context, AppState app) async {
+    if (doc case PostedDoc(posted: true, problem: _?)) {
+      // เช่น จุดเสี่ยงถูกปิดก่อนรูปขึ้นครบ ส่งซ้ำอย่างไรก็ไม่ผ่าน
+      if (await confirm(
+            context,
+            title: 'ระบบยังไม่รับรูปที่เหลือ',
+            detail: 'เอกสารขึ้นระบบแล้ว แอปจะลองส่งรูปต่อเอง ถ้าไม่ต้องการแล้วลบรูปที่เหลือจากเครื่องได้',
+            action: 'ลบรูป',
+          ) &&
+          app.sync.activeDraft != doc.id) {
+        app.discardDraft(doc);
+      }
+      return;
+    }
     if (doc.state == DraftState.queued) {
       if (!await confirm(context, title: 'เอกสารนี้รอส่งอยู่', detail: 'ถ้าแก้ไข ต้องกดส่งอีกครั้ง', action: 'แก้ไข')) return;
       final fresh = app.store.document(doc.id);
@@ -53,7 +69,7 @@ class LocalDocRow extends StatelessWidget {
               ],
             ),
             for (final l in lines) Text(l),
-            Text('$count · ${app.store.photos(doc.id, withBytes: false).length} รูป', style: Theme.of(context).textTheme.bodySmall),
+            Text([count, if (photos) '${app.store.photos(doc.id, withBytes: false).length} รูป'].join(' · '), style: Theme.of(context).textTheme.bodySmall),
             if (doc.problem != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

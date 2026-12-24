@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_state.dart';
 import '../data/draft.dart';
 import '../data/models.dart';
-import '../data/sync.dart';
 import 'approval_panel.dart';
 import 'draft_page.dart';
 import 'format.dart';
@@ -94,7 +93,7 @@ class ReportPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('รายงานประจำวัน')),
       body: LoadedView(
-        load: () => app.load('${SyncEngine.reportsPath}/$reportId', (j) => Report.fromJson(j as Json)),
+        load: () => app.load('${Draft.api}/$reportId', (j) => Report.fromJson(j as Json)),
         builder: (context, r, reload) {
           final names = {for (final e in r.entries) e.taskId: e.name};
           final small = Theme.of(context).textTheme.bodySmall;
@@ -169,7 +168,7 @@ class ReportPage extends StatelessWidget {
             const SizedBox(height: 20),
             Text('รูปถ่าย ${r.photos.length} รูป', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            for (final p in r.photos) EvidencePhotoView(key: ValueKey(p.id), docPath: '${SyncEngine.reportsPath}/${r.id}', photo: p, label: names[p.taskId] ?? 'ภาพรวมหน้างาน'),
+            for (final p in r.photos) EvidencePhotoView(key: ValueKey(p.id), docPath: '${Draft.api}/${r.id}', photo: p, label: names[p.taskId] ?? 'ภาพรวมหน้างาน'),
             if (r.route != null) ApprovalPanel(route: r.route!, onDecided: reload),
           ];
         },

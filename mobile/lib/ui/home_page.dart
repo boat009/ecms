@@ -8,10 +8,13 @@ import '../data/draft.dart';
 import '../data/models.dart';
 import 'approvals_page.dart';
 import 'format.dart';
+import 'inspection_pages.dart';
 import 'project_page.dart';
 import 'receiving_page.dart';
 import 'reports_page.dart';
+import 'safety_pages.dart';
 import 'theme.dart';
+import 'timesheet_pages.dart';
 import 'widgets.dart';
 
 class HomePage extends StatefulWidget {
@@ -21,33 +24,54 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+typedef _Section = ({String label, IconData icon, Widget body, int queued});
+
 class _HomePageState extends State<HomePage> {
   int _tab = 0;
+
+  /// แถบล่างใส่ได้ 5 ช่อง หน้าที่บทบาทนี้ใช้เขียนหรืออนุมัติจึงมาก่อน ที่เหลืออยู่ใน "เพิ่มเติม"
+  List<_Section> _sections(AppState app, Me me) {
+    final local = app.phase == Phase.active ? app.store.documents() : const <LocalDoc>[];
+    int queued<T extends LocalDoc>() => local.whereType<T>().where((d) => d.state == DraftState.queued).length;
+    _Section inspections() => (label: 'ตรวจ QC', icon: Icons.verified_outlined, body: const InspectionsTab(), queued: queued<InspectionDraft>());
+    _Section safety() => (label: 'ความปลอดภัย', icon: Icons.health_and_safety_outlined, body: const SafetyTab(), queued: queued<SafetyDraft>());
+    _Section timesheets() => (label: 'ลงเวลา', icon: Icons.schedule_outlined, body: const TimesheetsTab(), queued: queued<TimesheetDraft>());
+    final more = [('inspection', inspections), ('safety', safety), ('timesheet', timesheets)];
+    return [
+      if (me.can('timeline', 'READ')) (label: 'โครงการ', icon: Icons.apartment_outlined, body: const ProjectsTab(), queued: 0),
+      if (me.canApprove) (label: 'อนุมัติ', icon: Icons.fact_check_outlined, body: const ApprovalsTab(), queued: 0),
+      if (me.can('timeline', 'READ') && me.canReport) _reports(queued<Draft>()),
+      for (final (resource, section) in more)
+        if (me.can(resource, 'CREATE')) section(),
+      if (me.canReceive) (label: 'รับของ', icon: Icons.inventory_2_outlined, body: const ReceivingTab(), queued: queued<ReceiptDraft>()),
+      if (me.can('timeline', 'READ') && !me.canReport) _reports(queued<Draft>()),
+      for (final (resource, section) in more)
+        if (me.can(resource, 'READ') && !me.can(resource, 'CREATE')) section(),
+    ];
+  }
+
+  static _Section _reports(int queued) => (label: 'รายงาน', icon: Icons.assignment_outlined, body: const ReportsTab(), queued: queued);
+  static const _Section _account = (label: 'บัญชี', icon: Icons.person_outline, body: AccountTab(), queued: 0);
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final me = app.me;
     if (me == null) return const SizedBox.shrink();
-    int queued(Iterable<LocalDoc> docs) => docs.where((d) => d.state == DraftState.queued).length;
-    final local = app.phase == Phase.active ? app.store.documents() : const <LocalDoc>[];
+    final sections = [..._sections(app, me), _account];
+    final rest = sections.length > 5 ? sections.sublist(4) : const <_Section>[];
     final tabs = [
-      if (me.can('timeline', 'READ')) ...[
-        ('โครงการ', Icons.apartment_outlined, const ProjectsTab(), 0),
-        ('รายงาน', Icons.assignment_outlined, const ReportsTab(), queued(local.whereType<Draft>())),
-      ],
-      if (me.canReceive) ('รับของ', Icons.inventory_2_outlined, const ReceivingTab(), queued(local.whereType<ReceiptDraft>())),
-      if (me.canApprove) ('อนุมัติ', Icons.fact_check_outlined, const ApprovalsTab(), 0),
-      ('บัญชี', Icons.person_outline, const AccountTab(), 0),
+      ...sections.take(sections.length - rest.length),
+      if (rest.isNotEmpty) (label: 'เพิ่มเติม', icon: Icons.more_horiz, body: _MoreTab(rest), queued: rest.fold(0, (sum, s) => sum + s.queued)),
     ];
     final tab = _tab.clamp(0, tabs.length - 1);
     return Scaffold(
-      appBar: AppBar(title: Text(tabs[tab].$1)),
+      appBar: AppBar(title: Text(tabs[tab].label)),
       body: Column(
         children: [
           const SyncBanner(),
           Expanded(
-            child: KeyedSubtree(key: ValueKey(tab), child: tabs[tab].$3),
+            child: KeyedSubtree(key: ValueKey(tab), child: tabs[tab].body),
           ),
         ],
       ),
@@ -55,15 +79,55 @@ class _HomePageState extends State<HomePage> {
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
-          for (final (label, icon, _, count) in tabs)
+          for (final s in tabs)
             NavigationDestination(
-              icon: Badge.count(count: count, isLabelVisible: count > 0, child: Icon(icon)),
-              label: label,
+              icon: Badge.count(count: s.queued, isLabelVisible: s.queued > 0, child: Icon(s.icon)),
+              label: s.label,
             ),
         ],
       ),
     );
   }
+}
+
+class _MoreTab extends StatelessWidget {
+  const _MoreTab(this.sections);
+  final List<_Section> sections;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Panel(
+        divided: true,
+        children: [
+          for (final s in sections)
+            ListTile(
+              leading: Icon(s.icon),
+              title: Text(s.label),
+              trailing: s.queued > 0 ? Tag('รอส่ง ${s.queued}', tone: Tone.warn) : const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: Text(s.label)),
+                    body: SafeArea(
+                      top: false,
+                      child: Column(
+                        children: [
+                          const SyncBanner(),
+                          Expanded(child: s.body),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
 }
 
 /// บอกสถานะการเชื่อมต่อและคิวส่งเฉพาะเมื่อมีเรื่องที่ผู้ใช้ควรรู้
@@ -189,7 +253,8 @@ class AccountTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final me = app.me!;
+    final me = app.me;
+    if (me == null) return const SizedBox.shrink(); // เปิดจากเพิ่มเติมแล้วออกจากระบบ
     final unsent = app.store.documents().length;
     final synced = app.clock.anchor?.serverTime;
     return ListView(

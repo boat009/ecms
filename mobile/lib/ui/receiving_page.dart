@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_state.dart';
 import '../data/draft.dart';
 import '../data/models.dart';
-import '../data/sync.dart';
 import 'format.dart';
 import 'local_doc_row.dart';
 import 'photos.dart';
@@ -125,7 +124,7 @@ class ReceiptPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.read(context);
-    final path = '${SyncEngine.receiptsPath}/$id';
+    final path = '${ReceiptDraft.api}/$id';
     return Scaffold(
       appBar: AppBar(title: const Text('ใบรับของ')),
       body: LoadedView(

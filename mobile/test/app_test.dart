@@ -216,6 +216,140 @@ void main() {
       await until(find.text('ส่วนที่รับเกิน PO'));
       await shot('h-receipt');
       expect((await state.api.get('/api/v1/goods-receipts/$receipt') as Map<String, dynamic>)['status'], 'EXCEPTION');
+
+      Future<void> enter(String label, String text) async {
+        final field = find.widgetWithText(TextFormField, label);
+        await tester.ensureVisible(field);
+        await tester.pumpAndSettle();
+        await tester.enterText(field, text);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> back() async {
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+      }
+
+      // QC ตรวจวัสดุไม่ผ่านพร้อมรูป
+      await back();
+      await state.logout();
+      await tap('ณัฐวุฒิ ตรวจดี');
+      await tester.runAsync(() => state.prepared);
+      await tap('ตรวจ QC');
+      await tap('บันทึกผลตรวจ');
+      await tap('ส่งให้ PM อนุมัติ');
+      expect(find.textContaining('เลือกสัญญาผู้รับเหมาช่วง'), findsOneWidget);
+      await tap('วัสดุตรงสเปก');
+      await until(find.text('อาคารสำนักงานตัวอย่าง A')); // มีโครงการเดียวจึงเลือกให้
+      await tap('WBS');
+      await until(find.text('เลือก WBS'));
+      await shot('i-pick-wbs');
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pumpAndSettle();
+      final run = DateTime.now().millisecondsSinceEpoch % 100000; // เทสต์ซ้ำบนฐานข้อมูลเดิมได้
+      final checked = 'กระเบื้องล็อต $run';
+      await enter('งานหรือวัสดุที่ตรวจ', checked);
+      await tap('ไม่ผ่าน');
+      await enter('สิ่งที่ต้องแก้ไข', 'สีเพี้ยนจากตัวอย่างที่อนุมัติ 12 กล่อง');
+      await tap('ถ่ายรูป');
+      await shot('j-inspection-form');
+      await tap('ส่งให้ PM อนุมัติ');
+      await tester.runAsync(() => state.sync.settled);
+      await until(find.text('รออนุมัติ'));
+      await tester.pump(const Duration(seconds: 5));
+      await shot('k-inspections');
+
+      // จป. ส่งไม่ได้ตอนไม่มีสัญญาณ แต่ข้อมูลไม่หาย
+      await state.logout();
+      await tap('ปิยะ ปลอดภัย');
+      await tester.runAsync(() => state.prepared);
+      await tap('ความปลอดภัย');
+      await tap('บันทึกจุดเสี่ยง');
+      await tap('เสี่ยงสูง');
+      final hazard = 'นั่งร้านหมายเลข $run ไม่มีราวกันตก';
+      await enter('สิ่งที่พบ', hazard);
+      await enter('จุดที่พบ', 'ชั้น 3 โซน B');
+      await tap('ถ่ายรูป');
+      network.down = true;
+      await tap('ส่งรายงาน');
+      await until(find.textContaining('ส่งได้เมื่อมีสัญญาณ'));
+      await shot('l-hazard-offline');
+      network.down = false;
+      await tap('ส่งรายงาน');
+      await tester.runAsync(() => state.sync.settled);
+      await until(find.text('บนระบบ'));
+      await tester.pump(const Duration(seconds: 5));
+      await tap(hazard);
+      await until(find.text('รูปถ่าย 1 รูป'));
+      await shot('m-hazard');
+      await tester.enterText(find.widgetWithText(TextField, 'การแก้ไขที่ทำเสร็จแล้ว'), 'ติดราวกันตกครบทั้งชั้น');
+      await tap('ปิดจุดเสี่ยง');
+      await until(find.text('แก้ไขแล้ว'));
+      await tester.pump(const Duration(seconds: 5));
+      await back();
+
+      // โฟร์แมนลงเวลา 2 คนใน WBS เดียว
+      await state.logout();
+      await tap('สมหมาย คุมงาน');
+      await tester.runAsync(() => state.prepared);
+      await shot('n-foreman');
+      await tap('ลงเวลา');
+      await tester.tap(find.widgetWithText(FilledButton, 'ลงเวลา'));
+      await until(find.text('อาคารสำนักงานตัวอย่าง A'));
+      await tap('เลือก WBS');
+      await until(find.byType(ListTile));
+      await tester.tap(find.byType(ListTile).last);
+      await until(find.byType(CheckboxListTile));
+      await tap('ช่างปูน สมมติ หนึ่ง');
+      await tap('รถขุด สมมติ PC200');
+      await shot('o-pick-workers');
+      await tap('เพิ่ม 2 รายการ');
+      await until(find.text('รวม 16 ชั่วโมง'));
+      final fields = find.widgetWithText(TextField, '8');
+      await tester.enterText(fields.last, '2.755');
+      expect(find.text('รวม 16 ชั่วโมง'), findsOneWidget); // เกิน 2 ตำแหน่งพิมพ์ไม่ได้
+      await tester.enterText(fields.last, '0.5');
+      await tester.enterText(fields.first, '0.25');
+      await until(find.text('รวม 0.75 ชั่วโมง'));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await enter('หมายเหตุ', 'ลงเวลา ${brightness.name}');
+      await shot('p-timesheet-form');
+      await tap('ส่งให้ PM อนุมัติ');
+      await tester.runAsync(() => state.sync.settled);
+      await until(find.text('รอ PM อนุมัติ'));
+      await tester.pump(const Duration(seconds: 5));
+      await shot('q-timesheets');
+      await tap('เพิ่มเติม');
+      await shot('r-more');
+      await tap('ความปลอดภัย');
+      await until(find.text(hazard));
+      await back();
+
+      // PM อนุมัติทั้งสองใบในแอป
+      await state.logout();
+      await tap('กิตติ ชัยวงศ์');
+      await tap('อนุมัติ');
+      for (final (title, heading, name, status) in [
+        ('ผลตรวจไม่ผ่าน: $checked', 'ผลตรวจคุณภาพ', 's-approve-inspection', 'NCR ยังไม่ปิด'),
+        ('เวลาทำงานวันที่', 'ใบลงเวลา', 't-approve-timesheet', 'อนุมัติแล้ว'),
+      ]) {
+        await until(find.textContaining(title));
+        await tester.ensureVisible(find.textContaining(title).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining(title).last);
+        await until(find.widgetWithText(AppBar, heading));
+        await shot(name);
+        await tester.scrollUntilVisible(find.text('ไม่อนุมัติ'), 300, scrollable: find.byType(Scrollable).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'อนุมัติ'));
+        await until(find.text('อนุมัติแล้ว'));
+        await tester.pump(const Duration(seconds: 5));
+        await tester.drag(find.byType(ListView).last, const Offset(0, 3000));
+        await tester.pumpAndSettle();
+        expect(find.text(status), findsWidgets);
+        await back();
+      }
       await tester.pumpWidget(const SizedBox());
       state.dispose();
     }, skip: _url == null);
