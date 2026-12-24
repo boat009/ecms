@@ -8,7 +8,8 @@ type Decision = 'APPROVED' | 'RETURNED' | 'REJECTED'
 
 const REASON = { PRIMARY: '', ALTERNATE: 'ผู้อนุมัติทดแทน', NEXT_LEVEL: 'ส่งขึ้นระดับถัดไป', SLA_ESCALATED: 'ส่งต่อเพราะเกินกำหนด' }
 
-export function ApprovalPanel({ route }: { route: Schemas['ApprovalRoute'] }) {
+/** commentRequired ใช้กับเอกสารที่ต้องบันทึกเหตุผลแม้อนุมัติ เช่น ปลดล็อก 3-Way Match */
+export function ApprovalPanel({ route, commentRequired = false }: { route: Schemas['ApprovalRoute']; commentRequired?: boolean }) {
   const steps = Map.groupBy(route.slots, (s) => s.step)
   return (
     <section className="card">
@@ -27,12 +28,12 @@ export function ApprovalPanel({ route }: { route: Schemas['ApprovalRoute'] }) {
           </li>
         ))}
       </ol>
-      {route.canDecide && <DecisionForm requestId={route.id} />}
+      {route.canDecide && <DecisionForm requestId={route.id} commentRequired={commentRequired} />}
     </section>
   )
 }
 
-function DecisionForm({ requestId }: { requestId: string }) {
+function DecisionForm({ requestId, commentRequired }: { requestId: string; commentRequired: boolean }) {
   const client = useQueryClient()
   const [comment, setComment] = useState('')
   const decide = useMutation({
@@ -41,7 +42,7 @@ function DecisionForm({ requestId }: { requestId: string }) {
     onSettled: () => client.invalidateQueries(),
   })
   const button = (decision: Decision, label: string, tone: string) => (
-    <button type="button" className={tone} disabled={decide.isPending || (decision !== 'APPROVED' && !comment.trim())} onClick={() => decide.mutate(decision)}>{label}</button>
+    <button type="button" className={tone} disabled={decide.isPending || ((commentRequired || decision !== 'APPROVED') && !comment.trim())} onClick={() => decide.mutate(decision)}>{label}</button>
   )
   return (
     <div className="decision">
@@ -49,7 +50,7 @@ function DecisionForm({ requestId }: { requestId: string }) {
         ความเห็น
         <textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} aria-describedby="comment-hint" />
       </label>
-      <p id="comment-hint" className="muted">ต้องระบุเหตุผลก่อนส่งกลับหรือไม่อนุมัติ</p>
+      <p id="comment-hint" className="muted">{commentRequired ? 'ต้องระบุเหตุผลทุกครั้ง' : 'ต้องระบุเหตุผลก่อนส่งกลับหรือไม่อนุมัติ'}</p>
       <ErrorNote error={decide.error} />
       <div className="actions">
         {button('APPROVED', 'อนุมัติ', 'primary')}

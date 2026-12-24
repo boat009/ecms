@@ -38,3 +38,8 @@ func WithinPriceTolerance(received, invoiced, pct, maxBaht decimal.Decimal) bool
 	limit := decimal.Min(received.Mul(pct).Div(hundred), maxBaht)
 	return invoiced.Sub(received).Abs().LessThanOrEqual(limit)
 }
+
+// WithinQtyTolerance ตรวจปริมาณที่เรียกเก็บกับที่รับจริง pct คือค่าที่ตั้งไว้ในรหัสสินค้าสำหรับวัสดุชั่งน้ำหนัก ปกติเป็น 0 (FR-5.1)
+func WithinQtyTolerance(received, invoiced, pct decimal.Decimal) bool {
+	return invoiced.Sub(received).Abs().LessThanOrEqual(received.Abs().Mul(pct).Div(hundred))
+}

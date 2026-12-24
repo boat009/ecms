@@ -16,6 +16,7 @@ erDiagram
     uuid created_by FK
     timestamp_with_time_zone submitted_at 
     timestamp_with_time_zone completed_at 
+    uuid[] excluded_users 
   }
   approval_slots {
     uuid id PK
@@ -55,6 +56,16 @@ erDiagram
     uuid uploaded_by FK
     boolean clock_suspect 
     timestamp_with_time_zone last_server_sync_at 
+  }
+  audit_checks {
+    bigint id PK
+    timestamp_with_time_zone checked_at 
+    bigint entries 
+    text problem 
+    bigint broken_seq 
+    text detail 
+    bigint copied_to 
+    timestamp_with_time_zone copied_at 
   }
   audit_log {
     bigint seq PK
@@ -125,6 +136,7 @@ erDiagram
     text status 
     uuid created_by FK
     timestamp_with_time_zone created_at 
+    text doc_no UK
   }
   system_control_parameters {
     text key PK
@@ -158,6 +170,12 @@ erDiagram
     text status 
     uuid approved_by FK
     timestamp_with_time_zone created_at 
+    uuid doc_id UK
+    text doc_no UK
+    integer base_id FK
+    text reason 
+    uuid created_by FK
+    integer version 
   }
   toa_rules ||--o{ approval_requests : "rule_id"
   approval_requests ||--o{ approval_slots : "request_id"
@@ -168,3 +186,4 @@ erDiagram
   toa_rules ||--o{ toa_rule_slots : "rule_id"
   "iam.roles" ||--o{ toa_rule_slots : "role_code"
   toa_versions ||--o{ toa_rules : "version_id"
+  toa_versions |o--o{ toa_versions : "base_id"

@@ -7,12 +7,16 @@ export interface MenuItem {
   resource?: string
   /** แสดงให้ผู้ที่สร้างได้แต่อ่านทั้งทะเบียนไม่ได้ด้วย หน้านั้นแสดงเฉพาะรายการของตนเอง */
   creators?: true
-  /** ข้อกำหนดใน SRS ของหน้าที่ยังไม่พัฒนา */
-  planned?: string
 }
 
 export const MENU: { group: string; items: MenuItem[] }[] = [
-  { group: 'งานของฉัน', items: [{ path: '/approvals', label: 'รออนุมัติ' }] },
+  { group: 'งานของฉัน', items: [
+    { path: '/', label: 'หน้าหลัก' },
+    { path: '/approvals', label: 'รออนุมัติ' },
+    { path: '/my-documents', label: 'เอกสารของฉัน' },
+    { path: '/notifications', label: 'การแจ้งเตือน' },
+    { path: '/delegations', label: 'มอบอำนาจอนุมัติ', resource: 'delegation' },
+  ] },
   {
     group: 'โครงการ',
     items: [
@@ -60,13 +64,44 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     ],
   },
   {
-    group: 'บัญชีและระบบ',
+    group: 'บัญชีและการเงิน',
     items: [
-      { path: '/payables', label: 'เจ้าหนี้และจ่ายเงิน', resource: 'ap_payment', planned: 'FR-5.1' },
-      { path: '/billings', label: 'วางบิลลูกค้า', resource: 'ar_billing', planned: 'FR-5.4' },
-      { path: '/petty-cash', label: 'เงินสดย่อย', resource: 'petty_cash', planned: 'FR-5.7' },
-      { path: '/closing', label: 'EAC และปิดงวด', resource: 'eac', planned: 'FR-5.2, FR-5.3 และ FR-5.5' },
-      { path: '/settings', label: 'ตั้งค่าและ TOA', resource: 'settings', planned: 'SRS 4.1 หมายเหตุ 9' },
+      { path: '/payables', label: 'เจ้าหนี้และใบแจ้งหนี้', resource: 'ap_payment' },
+      { path: '/payments', label: 'ใบสั่งจ่าย', resource: 'ap_payment' },
+      { path: '/bank-exports', label: 'ส่งไฟล์ธนาคาร', resource: 'gl' },
+      { path: '/billings', label: 'วางบิลและลูกหนี้', resource: 'ar_billing' },
+      { path: '/guarantees', label: 'หนังสือค้ำประกัน (LG)', resource: 'contract' },
+      { path: '/petty-cash', label: 'เงินสดย่อย', resource: 'petty_cash' },
+      { path: '/gl', label: 'ใบสำคัญบัญชี (JV) และ ERP', resource: 'gl' },
+      { path: '/opening-balances', label: 'ยอดยกมา', resource: 'opening_balance' },
+    ],
+  },
+  {
+    group: 'ควบคุมต้นทุน',
+    items: [
+      { path: '/budget-transfers', label: 'โอนงบ', resource: 'budget_transfer', creators: true },
+      { path: '/eac', label: 'ประมาณการต้นทุน (EAC)', resource: 'eac' },
+      { path: '/closing', label: 'รับรู้รายได้และปิดงวด', resource: 'closing' },
+    ],
+  },
+  {
+    group: 'รายงานและตรวจสอบ',
+    items: [
+      { path: '/reports', label: 'รายงาน', resource: 'report' },
+      { path: '/control-exceptions', label: 'รายการผิดปกติ', resource: 'control_exception' },
+      { path: '/audit-log', label: 'Audit Log', resource: 'audit_log' },
+      { path: '/sod-rules', label: 'กฎแบ่งแยกหน้าที่ (SoD)', resource: 'sod' },
+      { path: '/access-reviews', label: 'ทบทวนสิทธิ์ผู้ใช้', resource: 'access_review' },
+    ],
+  },
+  {
+    group: 'ระบบ',
+    items: [
+      { path: '/integrations', label: 'การเชื่อมต่อภายนอก', resource: 'integration' },
+      { path: '/settings/users', label: 'ผู้ใช้และบทบาท', resource: 'settings' },
+      { path: '/settings/approvers', label: 'ผู้อนุมัติหลักและผู้แทน', resource: 'settings' },
+      { path: '/settings/toa', label: 'ตารางอนุมัติ (TOA)', resource: 'settings' },
+      { path: '/settings/parameters', label: 'พารามิเตอร์ควบคุม', resource: 'settings' },
     ],
   },
 ]

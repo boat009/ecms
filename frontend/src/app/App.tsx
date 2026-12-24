@@ -1,18 +1,33 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { ApiError } from '../api/client'
-import { Empty, ErrorNote, Loading, PageHeader } from '../components/ui'
+import { Empty, ErrorNote, Loading } from '../components/ui'
 import { AdjustmentFormPage } from '../features/adjustments/AdjustmentFormPage'
 import { AdjustmentListPage } from '../features/adjustments/AdjustmentListPage'
 import { AdjustmentPage } from '../features/adjustments/AdjustmentPage'
 import { ApprovalsPage } from '../features/approvals/ApprovalsPage'
+import { AuditLogPage } from '../features/audit/AuditLogPage'
+import { SodPage } from '../features/audit/SodPage'
+import { BankExportListPage } from '../features/bankExports/BankExportListPage'
+import { BankExportPage } from '../features/bankExports/BankExportPage'
 import { BoqFormPage } from '../features/boq/BoqFormPage'
 import { BoqListPage } from '../features/boq/BoqListPage'
 import { BoqPage } from '../features/boq/BoqPage'
+import { BudgetTransferFormPage } from '../features/budgetTransfers/BudgetTransferFormPage'
+import { BudgetTransferListPage } from '../features/budgetTransfers/BudgetTransferListPage'
+import { BudgetTransferPage } from '../features/budgetTransfers/BudgetTransferPage'
+import { PeriodListPage } from '../features/closing/PeriodListPage'
+import { PeriodPage } from '../features/closing/PeriodPage'
+import { ProvisionPage } from '../features/closing/ProvisionPage'
+import { ReopenPage } from '../features/closing/ReopenPage'
 import { ContractFormPage } from '../features/contracts/ContractFormPage'
 import { ContractListPage } from '../features/contracts/ContractListPage'
 import { ContractPage } from '../features/contracts/ContractPage'
 import { CountListPage } from '../features/counts/CountListPage'
 import { CountPage } from '../features/counts/CountPage'
+import { DelegationsPage } from '../features/delegations/DelegationsPage'
+import { EacFormPage } from '../features/eac/EacFormPage'
+import { EacListPage } from '../features/eac/EacListPage'
+import { EacPage } from '../features/eac/EacPage'
 import { EquipmentPage } from '../features/equipment/EquipmentPage'
 import { EquipmentTransferFormPage } from '../features/equipment/EquipmentTransferFormPage'
 import { EquipmentTransferListPage } from '../features/equipment/EquipmentTransferListPage'
@@ -23,6 +38,11 @@ import { LossPage } from '../features/equipment/LossPage'
 import { RentalRateFormPage } from '../features/equipment/RentalRateFormPage'
 import { RentalRateListPage } from '../features/equipment/RentalRateListPage'
 import { RentalRatePage } from '../features/equipment/RentalRatePage'
+import { AccountsPage } from '../features/gl/AccountsPage'
+import { BatchListPage } from '../features/gl/BatchListPage'
+import { BatchPage } from '../features/gl/BatchPage'
+import { HomePage } from '../features/home/HomePage'
+import { MyDocumentsPage } from '../features/home/MyDocumentsPage'
 import { HQBudgetFormPage } from '../features/hqBudgets/HQBudgetFormPage'
 import { HQBudgetListPage } from '../features/hqBudgets/HQBudgetListPage'
 import { HQBudgetPage } from '../features/hqBudgets/HQBudgetPage'
@@ -32,6 +52,7 @@ import { HQRequisitionPage } from '../features/hqRequisitions/HQRequisitionPage'
 import { InspectionFormPage } from '../features/inspections/InspectionFormPage'
 import { InspectionListPage } from '../features/inspections/InspectionListPage'
 import { InspectionPage } from '../features/inspections/InspectionPage'
+import { IntegrationsPage } from '../features/integrations/IntegrationsPage'
 import { IpcFormPage } from '../features/ipcs/IpcFormPage'
 import { IpcListPage } from '../features/ipcs/IpcListPage'
 import { IpcPage } from '../features/ipcs/IpcPage'
@@ -43,15 +64,38 @@ import { ItemPage } from '../features/items/ItemPage'
 import { MaterialRequisitionFormPage } from '../features/materialRequisitions/MaterialRequisitionFormPage'
 import { MaterialRequisitionListPage } from '../features/materialRequisitions/MaterialRequisitionListPage'
 import { MaterialRequisitionPage } from '../features/materialRequisitions/MaterialRequisitionPage'
+import { NotificationsPage } from '../features/notifications/NotificationsPage'
+import { OpeningFormPage } from '../features/openings/OpeningFormPage'
+import { OpeningListPage } from '../features/openings/OpeningListPage'
+import { OpeningPage } from '../features/openings/OpeningPage'
 import { OrderFormPage } from '../features/orders/OrderFormPage'
 import { OrderListPage } from '../features/orders/OrderListPage'
 import { OrderPage } from '../features/orders/OrderPage'
+import { AccessReviewPage } from '../features/oversight/AccessReviewPage'
+import { ExceptionListPage } from '../features/oversight/ExceptionListPage'
+import { PayableFormPage } from '../features/payables/PayableFormPage'
+import { PayableListPage } from '../features/payables/PayableListPage'
+import { PayablePage } from '../features/payables/PayablePage'
+import { PaymentFormPage } from '../features/payables/PaymentFormPage'
+import { PaymentListPage } from '../features/payables/PaymentListPage'
+import { PaymentPage } from '../features/payables/PaymentPage'
+import { FundsPage } from '../features/pettyCash/FundsPage'
+import { VoucherFormPage } from '../features/pettyCash/VoucherFormPage'
+import { VoucherListPage } from '../features/pettyCash/VoucherListPage'
+import { VoucherPage } from '../features/pettyCash/VoucherPage'
 import { ProjectFormPage } from '../features/projects/ProjectFormPage'
 import { ProjectPage } from '../features/projects/ProjectPage'
 import { ProjectsPage } from '../features/projects/ProjectsPage'
 import { ReceiptFormPage } from '../features/receipts/ReceiptFormPage'
 import { ReceiptListPage } from '../features/receipts/ReceiptListPage'
 import { ReceiptPage } from '../features/receipts/ReceiptPage'
+import { AgingPage } from '../features/receivables/AgingPage'
+import { BillingFormPage } from '../features/receivables/BillingFormPage'
+import { BillingListPage } from '../features/receivables/BillingListPage'
+import { BillingPage } from '../features/receivables/BillingPage'
+import { GuaranteeListPage } from '../features/receivables/GuaranteeListPage'
+import { ReportCatalogPage } from '../features/reporting/ReportCatalogPage'
+import { ReportViewPage } from '../features/reporting/ReportViewPage'
 import { ReportListPage } from '../features/reports/ReportListPage'
 import { ReportPage } from '../features/reports/ReportPage'
 import { RequisitionFormPage } from '../features/requisitions/RequisitionFormPage'
@@ -64,6 +108,16 @@ import { BaselineFormPage } from '../features/schedule/BaselineFormPage'
 import { BaselineListPage } from '../features/schedule/BaselineListPage'
 import { BaselinePage } from '../features/schedule/BaselinePage'
 import { TimelinePage } from '../features/schedule/TimelinePage'
+import { ApproversPage } from '../features/settings/ApproversPage'
+import { ParameterChangePage } from '../features/settings/ParameterChangePage'
+import { ParametersPage } from '../features/settings/ParametersPage'
+import { RolesPage } from '../features/settings/RolesPage'
+import { ToaEditPage } from '../features/settings/ToaEditPage'
+import { ToaListPage } from '../features/settings/ToaListPage'
+import { ToaPage } from '../features/settings/ToaPage'
+import { UserListPage } from '../features/settings/UserListPage'
+import { UserNewPage } from '../features/settings/UserNewPage'
+import { UserPage } from '../features/settings/UserPage'
 import { StockAgingPage } from '../features/stock/StockAgingPage'
 import { StockMovementsPage } from '../features/stock/StockMovementsPage'
 import { StockPage } from '../features/stock/StockPage'
@@ -87,7 +141,6 @@ import { VendorPage } from '../features/vendors/VendorPage'
 import { WbsPage } from '../features/wbs/WbsPage'
 import { MeContext, useMeQuery } from './auth'
 import { Login } from './Login'
-import { MENU, type MenuItem } from './menu'
 import { Shell } from './Shell'
 
 export function App() {
@@ -100,8 +153,11 @@ export function App() {
     <MeContext value={me.data}>
       <Routes>
         <Route element={<Shell />}>
-          <Route index element={<Navigate to="/approvals" replace />} />
+          <Route index element={<HomePage />} />
+          <Route path="my-documents" element={<MyDocumentsPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="delegations" element={<DelegationsPage />} />
           <Route path="projects">
             <Route index element={<ProjectsPage />} />
             <Route path="new" element={<ProjectFormPage />} />
@@ -266,17 +322,90 @@ export function App() {
               <Route path=":id/edit" element={<RentalRateFormPage />} />
             </Route>
           </Route>
-          {MENU.flatMap((g) => g.items).filter((i) => i.planned).map((i) => <Route key={i.path} path={i.path} element={<PlannedPage item={i} />} />)}
+          <Route path="payables">
+            <Route index element={<PayableListPage />} />
+            <Route path="new" element={<PayableFormPage />} />
+            <Route path=":id" element={<PayablePage />} />
+          </Route>
+          <Route path="payments">
+            <Route index element={<PaymentListPage />} />
+            <Route path="new" element={<PaymentFormPage />} />
+            <Route path=":id" element={<PaymentPage />} />
+            <Route path=":id/edit" element={<PaymentFormPage />} />
+          </Route>
+          <Route path="billings">
+            <Route index element={<BillingListPage />} />
+            <Route path="aging" element={<AgingPage />} />
+            <Route path="new" element={<BillingFormPage />} />
+            <Route path=":id" element={<BillingPage />} />
+            <Route path=":id/edit" element={<BillingFormPage />} />
+          </Route>
+          <Route path="guarantees" element={<GuaranteeListPage />} />
+          <Route path="petty-cash">
+            <Route index element={<VoucherListPage />} />
+            <Route path="funds" element={<FundsPage />} />
+            <Route path="new" element={<VoucherFormPage />} />
+            <Route path=":id" element={<VoucherPage />} />
+            <Route path=":id/edit" element={<VoucherFormPage />} />
+          </Route>
+          <Route path="opening-balances">
+            <Route index element={<OpeningListPage />} />
+            <Route path="new" element={<OpeningFormPage />} />
+            <Route path=":id" element={<OpeningPage />} />
+            <Route path=":id/edit" element={<OpeningFormPage />} />
+          </Route>
+          <Route path="budget-transfers">
+            <Route index element={<BudgetTransferListPage />} />
+            <Route path="new" element={<BudgetTransferFormPage />} />
+            <Route path=":id" element={<BudgetTransferPage />} />
+            <Route path=":id/edit" element={<BudgetTransferFormPage />} />
+          </Route>
+          <Route path="eac">
+            <Route index element={<EacListPage />} />
+            <Route path="new" element={<EacFormPage />} />
+            <Route path=":id" element={<EacPage />} />
+            <Route path=":id/edit" element={<EacFormPage />} />
+          </Route>
+          <Route path="closing">
+            <Route index element={<PeriodListPage />} />
+            <Route path="provisions/:id" element={<ProvisionPage />} />
+            <Route path="reopens/:id" element={<ReopenPage />} />
+            <Route path=":period" element={<PeriodPage />} />
+          </Route>
+          <Route path="bank-exports">
+            <Route index element={<BankExportListPage />} />
+            <Route path=":id" element={<BankExportPage />} />
+          </Route>
+          <Route path="gl">
+            <Route index element={<BatchListPage />} />
+            <Route path="accounts" element={<AccountsPage />} />
+            <Route path=":id" element={<BatchPage />} />
+          </Route>
+          <Route path="reports">
+            <Route index element={<ReportCatalogPage />} />
+            <Route path=":code" element={<ReportViewPage />} />
+          </Route>
+          <Route path="control-exceptions" element={<ExceptionListPage />} />
+          <Route path="audit-log" element={<AuditLogPage />} />
+          <Route path="sod-rules" element={<SodPage />} />
+          <Route path="access-reviews" element={<AccessReviewPage />} />
+          <Route path="integrations" element={<IntegrationsPage />} />
+          <Route path="settings">
+            <Route index element={<Navigate to="users" replace />} />
+            <Route path="users" element={<UserListPage />} />
+            <Route path="users/new" element={<UserNewPage />} />
+            <Route path="users/:id" element={<UserPage />} />
+            <Route path="roles" element={<RolesPage />} />
+            <Route path="approvers" element={<ApproversPage />} />
+            <Route path="toa" element={<ToaListPage />} />
+            <Route path="toa/:id" element={<ToaPage />} />
+            <Route path="toa/:id/edit" element={<ToaEditPage />} />
+            <Route path="parameters" element={<ParametersPage />} />
+            <Route path="parameters/changes/:id" element={<ParameterChangePage />} />
+          </Route>
           <Route path="*" element={<Empty>ไม่พบหน้านี้</Empty>} />
         </Route>
       </Routes>
     </MeContext>
   )
 }
-
-const PlannedPage = ({ item }: { item: MenuItem }) => (
-  <>
-    <PageHeader title={item.label} />
-    <Empty>หน้านี้ยังไม่พัฒนา ข้อกำหนดอยู่ใน SRS {item.planned}</Empty>
-  </>
-)

@@ -18,6 +18,7 @@ import (
 	"ecms/backend/internal/platform/audit"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/httpx"
+	"ecms/backend/internal/platform/notify"
 )
 
 const (
@@ -35,13 +36,20 @@ var forbiddenRoles = map[string][]string{
 // ผู้ถือ token โอนเงินของธนาคารห้ามอนุมัติเอกสารประเภทนี้ (SOD-09)
 var noBankToken = map[string]bool{"VENDOR": true}
 
+// เอกสารที่ผู้อนุมัติต้องระบุเหตุผลแม้อนุมัติ (TOA #20)
+var reasonRequired = map[string]bool{"MATCH_EXCEPTION": true}
+
 var (
 	errNoRule = httpx.NewError(http.StatusUnprocessableEntity, "NO_TOA_RULE", "ไม่พบเส้นทางอนุมัติในตาราง TOA สำหรับเอกสารนี้")
 	errNoOne  = httpx.NewError(http.StatusUnprocessableEntity, "NO_APPROVER", "ไม่มีผู้อนุมัติที่ผ่านกฎ SoD โปรดให้ผู้ดูแลระบบตั้งผู้อนุมัติทดแทน")
 	errMFA    = httpx.NewError(http.StatusForbidden, "MFA_REQUIRED", "การอนุมัติระดับ L2 ขึ้นไปต้องยืนยันตัวตนแบบ MFA")
 	errToken  = httpx.NewError(http.StatusForbidden, "SOD_09", "ผู้ถือ token โอนเงินของธนาคารอนุมัติบัญชีคู่ค้าไม่ได้")
+	errBank   = httpx.NewError(http.StatusForbidden, "SOD_03", "ผู้แก้หรืออนุมัติบัญชีธนาคารของคู่ค้า อนุมัติจ่ายเงินให้คู่ค้ารายนี้ไม่ได้")
 	errNotYou = httpx.NewError(http.StatusForbidden, "NOT_YOUR_TURN", "เอกสารนี้ไม่ได้รอการอนุมัติจากคุณ")
 )
+
+// Forbidden คืนบทบาทที่ห้ามอนุมัติเอกสารชนิดนี้ตามกฎ SoD ใช้ตรวจตาราง TOA ที่ผู้ดูแลระบบแก้
+func Forbidden(docType string) []string { return forbiddenRoles[docType] }
 
 type Submission struct {
 	DocType       string
@@ -56,6 +64,7 @@ type Submission struct {
 	RoutedAmount  decimal.Decimal // ยอดที่ใช้เลือกเส้นทาง หลังรวมกฎ Anti-Splitting
 	Tags          []string
 	CreatedBy     uuid.UUID
+	Excluded      []uuid.UUID // ผู้ที่ห้ามอนุมัติเอกสารใบนี้ รวมถึงผู้แทนและการส่งต่อ
 }
 
 // Handler ปรับสถานะเอกสารต้นทางเมื่อการอนุมัติจบ ทำงานใน transaction เดียวกับการลงมติ
@@ -71,12 +80,6 @@ func NewService(d *db.DB) *Service {
 }
 
 func (s *Service) Handle(docType string, h Handler) { s.handlers[docType] = h }
-
-// RuleCode คืนรหัส TOA ของยอดที่กำหนด ใช้เทียบว่ากฎ Anti-Splitting ทำให้เส้นทางเปลี่ยนหรือไม่
-func RuleCode(ctx context.Context, tx pgx.Tx, docType, variant string, amount decimal.Decimal) (string, error) {
-	_, code, err := findRule(ctx, tx, docType, variant, amount)
-	return code, err
-}
 
 func findRule(ctx context.Context, tx pgx.Tx, docType, variant string, amount decimal.Decimal) (id int, code string, err error) {
 	err = tx.QueryRow(ctx, `
@@ -123,6 +126,9 @@ func (s *Service) Submit(ctx context.Context, tx pgx.Tx, in Submission) error {
 			delete(dir.Active, id)
 		}
 	}
+	for _, id := range in.Excluded {
+		delete(dir.Active, id)
+	}
 	slots, err := Route(rule, dir, in.CreatedBy, forbiddenRoles[in.DocType])
 	if errors.Is(err, ErrNoApprover) {
 		return errNoOne
@@ -134,13 +140,16 @@ func (s *Service) Submit(ctx context.Context, tx pgx.Tx, in Submission) error {
 	if in.Tags == nil {
 		in.Tags = []string{}
 	}
+	if in.Excluded == nil {
+		in.Excluded = []uuid.UUID{}
+	}
 	var requestID uuid.UUID
 	err = tx.QueryRow(ctx, `
-		INSERT INTO core.approval_requests (doc_type, doc_id, doc_no, round, title, project_id, amount, routed_amount, rule_id, tags, created_by)
-		SELECT $1, $2, $3, coalesce(max(round), 0) + 1, $4, $5, $6, $7, $8, $9, $10
+		INSERT INTO core.approval_requests (doc_type, doc_id, doc_no, round, title, project_id, amount, routed_amount, rule_id, tags, created_by, excluded_users)
+		SELECT $1, $2, $3, coalesce(max(round), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11
 		FROM core.approval_requests WHERE doc_type = $1 AND doc_id = $2
 		RETURNING id`,
-		in.DocType, in.DocID, in.DocNo, in.Title, in.ProjectID, in.Amount, in.RoutedAmount, ruleID, in.Tags, in.CreatedBy).Scan(&requestID)
+		in.DocType, in.DocID, in.DocNo, in.Title, in.ProjectID, in.Amount, in.RoutedAmount, ruleID, in.Tags, in.CreatedBy, in.Excluded).Scan(&requestID)
 	if err != nil {
 		return err
 	}
@@ -254,8 +263,9 @@ func (s *Service) Decide(ctx context.Context, u *auth.User, requestID uuid.UUID,
 		var docType, docNo string
 		var docID uuid.UUID
 		var step int16
-		err := tx.QueryRow(ctx, `SELECT doc_type, doc_id, doc_no, current_step, status FROM core.approval_requests WHERE id = $1 FOR UPDATE`, requestID).
-			Scan(&docType, &docID, &docNo, &step, &status)
+		var excluded bool
+		err := tx.QueryRow(ctx, `SELECT doc_type, doc_id, doc_no, current_step, status, $2 = ANY (excluded_users) FROM core.approval_requests WHERE id = $1 FOR UPDATE`, requestID, u.ID).
+			Scan(&docType, &docID, &docNo, &step, &status, &excluded)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpx.ErrNotFound
 		}
@@ -285,6 +295,12 @@ func (s *Service) Decide(ctx context.Context, u *auth.User, requestID uuid.UUID,
 		}
 		if mfa && !u.MFA {
 			return errMFA
+		}
+		if excluded {
+			return errBank
+		}
+		if in.Decision == Approved && in.Comment == "" && reasonRequired[docType] {
+			return httpx.Invalid(map[string]string{"comment": "โปรดระบุเหตุผลที่อนุมัติ"})
 		}
 		if noBankToken[docType] {
 			var holds bool
@@ -387,6 +403,106 @@ func Reassign(ctx context.Context, tx pgx.Tx, projectID uuid.UUID, role string, 
 	return err
 }
 
+// standIn หาผู้ที่รับช่องแทนได้: ผู้รับมอบอำนาจ ผู้อนุมัติทดแทน ผู้อนุมัติหลักคนปัจจุบันเมื่อคนเดิมพ้นหน้าที่แล้ว แล้วจึงระดับถัดไปในสายงานเดียวกัน
+// คืน pgx.ErrNoRows เมื่อไม่มีใครผ่านกฎ SoD
+func standIn(ctx context.Context, tx pgx.Tx, request, assigned uuid.UUID, role string) (to uuid.UUID, err error) {
+	err = tx.QueryRow(ctx, `
+		WITH candidate AS (
+		  SELECT d.to_user AS id, 1 AS rank, 1 AS priority FROM iam.delegations d
+		  WHERE d.from_user = $2 AND d.role_code = $3 AND d.revoked_at IS NULL AND now() BETWEEN d.valid_from AND d.valid_until
+		  UNION ALL
+		  SELECT a.alternate_id, 2, a.priority FROM iam.approver_alternates a WHERE a.user_id = $2 AND a.role_code = $3
+		  UNION ALL
+		  SELECT ur.user_id, 3, 1 FROM iam.user_roles ur WHERE ur.role_code = $3 AND ur.is_primary AND NOT EXISTS (
+		    SELECT 1 FROM iam.user_roles o JOIN iam.users u ON u.id = o.user_id AND u.status = 'ACTIVE' WHERE o.user_id = $2 AND o.role_code = $3)
+		  UNION ALL
+		  SELECT ur.user_id, 4, 1 FROM iam.roles r JOIN iam.roles boss ON boss.code = r.fallback_role AND boss.function_line = r.function_line
+		  JOIN iam.user_roles ur ON ur.role_code = boss.code AND ur.is_primary WHERE r.code = $3)
+		SELECT c.id FROM candidate c JOIN iam.users u ON u.id = c.id AND u.status = 'ACTIVE'
+		JOIN core.approval_requests r ON r.id = $1 AND r.created_by <> c.id AND c.id <> ALL (r.excluded_users)
+		WHERE NOT EXISTS (SELECT 1 FROM core.approval_slots x WHERE x.request_id = $1 AND c.id IN (x.assigned_to, x.decided_by))
+		ORDER BY c.rank, c.priority, c.id LIMIT 1`, request, assigned, role).Scan(&to)
+	return to, err
+}
+
+// Withdraw ยกเลิกสิทธิ์อนุมัติทั้งหมดของผู้ที่พ้นสภาพหรือถูกระงับ (FR-7.3) ช่องที่รออยู่ย้ายไปหาผู้แทน
+// คืนเลขที่เอกสารที่ไม่มีผู้แทน ซึ่งผู้ดูแลระบบต้องตั้งผู้อนุมัติคนใหม่
+func Withdraw(ctx context.Context, tx pgx.Tx, user, actor uuid.UUID, reason string) (stuck []string, err error) {
+	if stuck, err = moveSlots(ctx, tx, `s.assigned_to = $1`, user, actor, reason); err != nil {
+		return nil, err
+	}
+	// ลบหลังหาผู้แทนแล้ว เพราะผู้แทนมาจากสองตารางนี้
+	if _, err := tx.Exec(ctx, `UPDATE iam.delegations SET revoked_at = now() WHERE $1 IN (from_user, to_user) AND revoked_at IS NULL`, user); err != nil {
+		return nil, err
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM iam.approver_alternates WHERE $1 IN (user_id, alternate_id)`, user)
+	return stuck, err
+}
+
+// WithdrawRole ทำแบบเดียวกันเมื่อถอนบทบาทเดียว ผู้เรียกต้องลบบทบาทออกจาก iam.user_roles ก่อน
+// ช่องที่ได้มาแทนผู้อื่นจะย้ายด้วยเมื่อไม่ได้ถือบทบาทของช่องนั้นเอง เพราะสิทธิ์แทนอาจมาจากบทบาทที่ถอน
+func WithdrawRole(ctx context.Context, tx pgx.Tx, user uuid.UUID, role string, actor uuid.UUID) (stuck []string, err error) {
+	if stuck, err = moveSlots(ctx, tx, `s.assigned_to = $1 AND (s.role_code = $2 OR s.route_reason <> 'PRIMARY')
+		AND NOT EXISTS (SELECT 1 FROM iam.user_roles o WHERE o.user_id = $1 AND o.role_code = s.role_code)`, user, actor, "Role revoked", role); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE iam.delegations d SET revoked_at = now() FROM iam.roles r
+		WHERE r.code = d.role_code AND d.revoked_at IS NULL AND d.valid_until > now() AND (d.from_user = $1 AND d.role_code = $2 OR d.to_user = $1 AND NOT EXISTS (
+		  SELECT 1 FROM iam.user_roles ur JOIN iam.roles h ON h.code = ur.role_code
+		  WHERE ur.user_id = $1 AND h.function_line = r.function_line AND h.tier IN ('L1','L2','L3','L4') AND h.tier >= r.tier))`, user, role); err != nil {
+		return nil, err
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM iam.approver_alternates WHERE role_code = $2 AND $1 IN (user_id, alternate_id)`, user, role)
+	return stuck, err
+}
+
+// Rescue หาผู้อนุมัติใหม่ให้ช่องของบทบาทนี้ที่ค้างอยู่กับผู้ที่ใช้งานระบบไม่ได้แล้ว เรียกหลังตั้งผู้อนุมัติหลักหรือผู้อนุมัติทดแทน
+func Rescue(ctx context.Context, tx pgx.Tx, role string, actor uuid.UUID) (stuck []string, err error) {
+	return moveSlots(ctx, tx, `s.role_code = $1 AND EXISTS (SELECT 1 FROM iam.users u WHERE u.id = s.assigned_to AND u.status <> 'ACTIVE')`, role, actor, "Approver replaced")
+}
+
+// moveSlots ย้ายช่องที่ยังไม่ลงมติซึ่งตรงกับเงื่อนไขไปหาผู้แทน คืนเลขที่เอกสารที่ไม่มีผู้แทน
+func moveSlots(ctx context.Context, tx pgx.Tx, where string, subject any, actor uuid.UUID, reason string, args ...any) (stuck []string, err error) {
+	type slot struct {
+		ID, Request, From uuid.UUID
+		Role              string
+		DocNo             string
+		DocType, Doc      string
+		Current           bool
+	}
+	slots, err := db.List[slot](ctx, tx, `
+		SELECT s.id, r.id, s.assigned_to, s.role_code, r.doc_no, r.doc_type, r.doc_id::text, s.step_no = r.current_step
+		FROM core.approval_slots s JOIN core.approval_requests r ON r.id = s.request_id AND r.status = 'PENDING'
+		WHERE s.status = 'WAITING' AND `+where+` ORDER BY r.doc_no, s.step_no FOR UPDATE OF r, s`, append([]any{subject}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range slots {
+		to, err := standIn(ctx, tx, x.Request, x.From, x.Role)
+		if errors.Is(err, pgx.ErrNoRows) {
+			stuck = append(stuck, x.DocNo)
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE core.approval_slots SET assigned_to = $2, route_reason = 'ALTERNATE', reminded_at = NULL, activated_at = CASE WHEN activated_at IS NOT NULL THEN now() END WHERE id = $1`, x.ID, to); err != nil {
+			return nil, err
+		}
+		if err := audit.Write(ctx, tx, actor, "REASSIGN", x.DocType, x.Doc, map[string]any{"reason": reason, "from": x.From, "to": to}); err != nil {
+			return nil, err
+		}
+		if x.Current {
+			if err := notify.User(ctx, tx, to, "APPROVAL_WAITING", "รออนุมัติ "+x.DocNo, "/approvals/"+x.Request.String()); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return stuck, nil
+}
+
 // ProcessSLA เตือน และส่งต่อช่องที่ค้างเกินกำหนดให้ผู้แทนในสายงานเดียวกัน (SRS 6.2 ข้อ 5) คืนจำนวนช่องที่ส่งต่อ
 func (s *Service) ProcessSLA(ctx context.Context) (int, error) {
 	escalated := 0
@@ -424,20 +540,7 @@ func (s *Service) ProcessSLA(ctx context.Context) (int, error) {
 			return err
 		}
 		for _, o := range list {
-			var to uuid.UUID
-			err := tx.QueryRow(ctx, `
-				WITH candidate AS (
-				  SELECT d.to_user AS id, 1 AS rank, 1 AS priority FROM iam.delegations d
-				  WHERE d.from_user = $2 AND d.role_code = $3 AND d.revoked_at IS NULL AND now() BETWEEN d.valid_from AND d.valid_until
-				  UNION ALL
-				  SELECT a.alternate_id, 2, a.priority FROM iam.approver_alternates a WHERE a.user_id = $2 AND a.role_code = $3
-				  UNION ALL
-				  SELECT ur.user_id, 3, 1 FROM iam.roles r JOIN iam.roles boss ON boss.code = r.fallback_role AND boss.function_line = r.function_line
-				  JOIN iam.user_roles ur ON ur.role_code = boss.code AND ur.is_primary WHERE r.code = $3)
-				SELECT c.id FROM candidate c JOIN iam.users u ON u.id = c.id AND u.status = 'ACTIVE'
-				JOIN core.approval_requests r ON r.id = $1 AND r.created_by <> c.id
-				WHERE NOT EXISTS (SELECT 1 FROM core.approval_slots x WHERE x.request_id = $1 AND c.id IN (x.assigned_to, x.decided_by))
-				ORDER BY c.rank, c.priority, c.id LIMIT 1`, o.RequestID, o.Assigned, o.Role).Scan(&to)
+			to, err := standIn(ctx, tx, o.RequestID, o.Assigned, o.Role)
 			if errors.Is(err, pgx.ErrNoRows) {
 				continue // ไม่มีผู้แทนในสายงาน ช่องจึงอยู่กับผู้อนุมัติเดิม
 			}

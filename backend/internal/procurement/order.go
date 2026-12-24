@@ -738,24 +738,26 @@ func (s *Service) submitOrder(ctx context.Context, tx pgx.Tx, u *auth.User, o *l
 		tags = append(tags, tagNotLowest)
 	}
 
-	// SRS 6.2 ข้อ 3: PO รวมยอดตามโครงการและคู่ค้า ล็อกคู่ค้าไว้เพื่อให้ PO ที่ส่งพร้อมกันเห็นกัน
+	// SRS 6.2 ข้อ 3: PO รวมยอดตามโครงการและคู่ค้า หรือคู่ค้าอย่างเดียวตามพารามิเตอร์ ล็อกคู่ค้าไว้เพื่อให้ PO ที่ส่งพร้อมกันเห็นกัน
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('po-split:' || $1::text))`, o.VendorID); err != nil {
 		return err
 	}
 	var others decimal.Decimal
 	if err := tx.QueryRow(ctx, `
 		SELECT coalesce(sum(total_amount), 0) FROM procurement.purchase_orders
-		WHERE vendor_id = $2 AND project_id IS NOT DISTINCT FROM $3 AND id <> $1 AND status NOT IN ('DRAFT','RETURNED','REJECTED','VOIDED','CANCELLED') AND submitted_at > `+splitWindow,
+		WHERE vendor_id = $2 AND id <> $1
+		  AND (project_id IS NOT DISTINCT FROM $3 OR (SELECT value #>> '{}' FROM core.system_control_parameters WHERE key = 'anti_split_po_match') = 'VENDOR')
+		  AND status NOT IN ('DRAFT','RETURNED','REJECTED','VOIDED','CANCELLED') AND submitted_at > `+approval.SplitWindow,
 		o.ID, o.VendorID, o.ProjectID).Scan(&others); err != nil {
 		return err
 	}
-	routed, split, err := splitRoute(ctx, tx, o.docType(), o.variant(), o.Total, others)
+	routed, split, err := approval.SplitRoute(ctx, tx, o.docType(), o.variant(), o.Total, others)
 	if err != nil {
 		return err
 	}
 	if split {
 		tags = append(tags, tagSplit)
-		if err := logSplit(ctx, tx, o.docType(), o.ID, o.DocNo, o.ProjectID, o.Total, routed, u.ID); err != nil {
+		if err := approval.LogSplit(ctx, tx, o.docType(), o.ID, o.DocNo, o.ProjectID, o.Total, routed, u.ID); err != nil {
 			return err
 		}
 	}
