@@ -54,10 +54,11 @@ var (
 )
 
 type env struct {
-	t     *testing.T
-	owner *sql.DB
-	db    *db.DB
-	url   string
+	t       *testing.T
+	owner   *sql.DB
+	db      *db.DB
+	url     string
+	storage blob.Config
 }
 
 const (
@@ -137,6 +138,12 @@ func prepareTemplate(base string) error {
 
 func setup(t *testing.T) *env {
 	t.Helper()
+	return setupWith(t, config.External{})
+}
+
+// setupWith ใช้ทดสอบระบบภายนอกที่จำลองด้วย httptest
+func setupWith(t *testing.T, external config.External) *env {
+	t.Helper()
 	t.Parallel()
 	server, err := sql.Open("pgx", databaseURL("postgres", nil))
 	must(t, err)
@@ -156,11 +163,12 @@ func setup(t *testing.T) *env {
 	d, err := db.Open(context.Background(), databaseURL(name, url.UserPassword(testLogin, "test")))
 	must(t, err)
 	t.Cleanup(d.Pool.Close)
-	h, err := New(context.Background(), config.Config{Env: config.Development, DevLogin: true, DataKeys: testKeys, Storage: blob.Config{Dir: t.TempDir()}}, d)
+	storage := blob.Config{Dir: t.TempDir()}
+	h, err := New(context.Background(), config.Config{Env: config.Development, DevLogin: true, DataKeys: testKeys, Storage: storage, External: external}, d)
 	must(t, err)
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	return &env{t: t, owner: owner, db: d, url: srv.URL}
+	return &env{t: t, owner: owner, db: d, url: srv.URL, storage: storage}
 }
 
 func must(t *testing.T, err error) {

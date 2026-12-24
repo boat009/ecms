@@ -54,6 +54,9 @@ erDiagram
     date pay_on 
     text note 
     integer version 
+    date posting_date 
+    uuid paid_by FK
+    text bank_reference 
   }
   ar_billings {
     uuid id PK
@@ -100,6 +103,8 @@ erDiagram
     numeric total_amount 
     uuid exported_by FK
     timestamp_with_time_zone exported_at 
+    text doc_no UK
+    text key_id 
   }
   cash_counts {
     uuid id PK
@@ -143,6 +148,7 @@ erDiagram
     text erp_reference 
     text status 
     timestamp_with_time_zone created_at 
+    text doc_no UK
   }
   jv_lines {
     uuid id PK
@@ -151,6 +157,8 @@ erDiagram
     uuid wbs_id FK
     numeric debit 
     numeric credit 
+    text event FK
+    text leg FK
   }
   onerous_provisions {
     uuid id PK
@@ -261,6 +269,7 @@ erDiagram
   "procurement.goods_receipts" ||--o{ invoice_receipts : "gr_id"
   "integration.gl_batches" |o--o{ journal_vouchers : "batch_id"
   "project.projects" |o--o{ journal_vouchers : "project_id"
+  coa_mappings ||--o{ jv_lines : "event, leg"
   journal_vouchers ||--o{ jv_lines : "jv_id"
   "project.wbs_codes" |o--o{ jv_lines : "wbs_id"
   revenue_recognitions ||--o{ onerous_provisions : "recognition_id"

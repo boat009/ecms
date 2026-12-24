@@ -13,9 +13,11 @@ import (
 	"ecms/backend/internal/approval"
 	"ecms/backend/internal/auth"
 	"ecms/backend/internal/platform/blob"
+	"ecms/backend/internal/platform/crypt"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/httpx"
 	"ecms/backend/internal/platform/idem"
+	"ecms/backend/internal/platform/remote"
 	"ecms/backend/internal/platform/valid"
 )
 
@@ -41,10 +43,12 @@ type Service struct {
 	db        *db.DB
 	approvals *approval.Service
 	files     blob.Store
+	keys      *crypt.Keyring
+	etax      remote.Endpoint
 }
 
-func NewService(d *db.DB, a *approval.Service, files blob.Store) *Service {
-	s := &Service{db: d, approvals: a, files: files}
+func NewService(d *db.DB, a *approval.Service, files blob.Store, keys *crypt.Keyring, etax remote.Endpoint) *Service {
+	s := &Service{db: d, approvals: a, files: files, keys: keys, etax: etax}
 	a.Handle(docMatch, s.onMatchDecided)
 	a.Handle(docPayment, s.onPaymentDecided)
 	a.Handle(docBilling, s.onBillingDecided)
@@ -52,7 +56,6 @@ func NewService(d *db.DB, a *approval.Service, files blob.Store) *Service {
 	a.Handle(docProvision, s.onProvisionDecided)
 	a.Handle(docReopen, s.onReopenDecided)
 	a.Handle(docOpening, s.onOpeningDecided)
-
 	return s
 }
 

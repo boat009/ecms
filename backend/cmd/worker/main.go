@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
@@ -10,10 +11,16 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"ecms/backend/internal/accounting"
 	"ecms/backend/internal/approval"
+	"ecms/backend/internal/gl"
+	"ecms/backend/internal/integration"
 	"ecms/backend/internal/inventory"
+	"ecms/backend/internal/oversight"
+	"ecms/backend/internal/platform/blob"
 	"ecms/backend/internal/platform/config"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/jobs"
@@ -87,6 +94,31 @@ func run(ctx context.Context) error {
 		}
 		return err
 	})
+	files, err := blob.Open(cfg.Storage)
+	if err != nil {
+		return err
+	}
+	books := accounting.NewService(d, approvals, files, cfg.DataKeys, cfg.External.ETax)
+	w.Handle(accounting.JobETax, func(ctx context.Context, payload []byte) error {
+		var in struct{ Submission uuid.UUID }
+		if err := json.Unmarshal(payload, &in); err != nil {
+			return err
+		}
+		return books.SubmitETax(ctx, in.Submission)
+	})
+	ledger := gl.NewService(d, cfg.External.ERP)
+	w.Handle(gl.JobBatch, func(ctx context.Context, _ []byte) error { return ledger.RunDaily(ctx) })
+	w.Handle(gl.JobSend, func(ctx context.Context, payload []byte) error {
+		var in struct{ Batch uuid.UUID }
+		if err := json.Unmarshal(payload, &in); err != nil {
+			return err
+		}
+		return ledger.Send(ctx, in.Batch)
+	})
+	feeds := integration.NewService(d, cfg.DataKeys, cfg.External)
+	w.Handle(integration.JobHR, func(ctx context.Context, _ []byte) error { return feeds.Pull(ctx) })
+	watch := oversight.NewService(d)
+	w.Handle(oversight.JobQuarter, func(ctx context.Context, _ []byte) error { return watch.OpenQuarter(ctx) })
 	w.Handle("audit.verify", func(ctx context.Context, _ []byte) error {
 		var broken *int64
 		if err := d.Pool.QueryRow(ctx, `SELECT core.verify_audit_chain()`).Scan(&broken); err != nil {
@@ -139,6 +171,15 @@ func schedule(ctx context.Context, d *db.DB, now time.Time) error {
 			return err
 		}
 		if err := jobs.Enqueue(ctx, tx, "guarantee.remind", "guarantee.remind:"+hour, nil); err != nil {
+			return err
+		}
+		if err := jobs.Enqueue(ctx, tx, gl.JobBatch, gl.BatchKey(now), nil); err != nil {
+			return err
+		}
+		if err := jobs.Enqueue(ctx, tx, integration.JobHR, integration.JobHR+":"+now.In(db.Bangkok).Format(time.DateOnly), nil); err != nil {
+			return err
+		}
+		if err := jobs.Enqueue(ctx, tx, oversight.JobQuarter, oversight.QuarterKey(now), nil); err != nil {
 			return err
 		}
 		return jobs.Enqueue(ctx, tx, "audit.verify", "audit.verify:"+now.Format(time.DateOnly), nil)

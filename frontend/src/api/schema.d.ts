@@ -10084,6 +10084,973 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์ที่ส่งธนาคาร */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankExportSummary"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** ส่งออกใบจ่ายที่อนุมัติแล้วและล็อก ส่งออกซ้ำไม่ได้ */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        paymentIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description ส่งออกแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankExport"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายละเอียดไฟล์และใบจ่ายในไฟล์ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankExport"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-exports/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ดาวน์โหลดไฟล์ บันทึกทุกครั้ง */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-exports/{id}/confirm-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** บันทึกว่าธนาคารโอนสำเร็จ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmPaidInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankExport"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ar-billings/{id}/etax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่ง e-Tax ใหม่หลังแก้เลขประจำตัวผู้เสียภาษี */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        clientTaxId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ARBilling"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ar-billings/{id}/etax/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ดาวน์โหลดใบกำกับภาษีที่ลงลายมือชื่อแล้ว */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    kind: "pdf" | "xml";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gl/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายงานกระทบยอดรายวันของชุดใบสำคัญบัญชี */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GLOverview"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** จัดชุดและส่งทันที */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description ส่งค่าเดิมเมื่อลองใหม่ จะไม่เกิดเอกสารซ้ำ */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description จัดชุดแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GLBatch"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gl/batches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ใบสำคัญบัญชีในชุด */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GLBatch"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gl/batches/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ไฟล์ Excel สำหรับนำเข้า ERP เอง */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gl/batches/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งชุดที่หยุดส่งแล้วอีกครั้ง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GLBatch"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gl/batches/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ยืนยันว่านำเข้า ERP ด้วยไฟล์แล้ว ยอดต้องตรงกัน */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GLConfirmInput"];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GLBatch"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gl/vouchers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** บรรทัดเดบิตและเครดิตของใบสำคัญบัญชี */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GLVoucherLine"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gl/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ผังบัญชีของแต่ละเหตุการณ์ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GLAccount"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /** กำหนดรหัสบัญชี */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GLAccountInput"][];
+                };
+            };
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GLAccount"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** สถานะการเชื่อมต่อ เหตุการณ์จาก HR และงานที่ล้มเหลว */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IntegrationStatus"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายงานที่ผู้ใช้เปิดได้ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportInfo"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายงาน ณ สิ้นงวด */
+        get: {
+            parameters: {
+                query: {
+                    /** @description วันแรกของเดือน */
+                    period: string;
+                    projectId?: string;
+                };
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Report"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{code}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายงานเดียวกันเป็น Excel */
+        get: {
+            parameters: {
+                query: {
+                    /** @description วันแรกของเดือน */
+                    period: string;
+                    projectId?: string;
+                };
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/control-exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** รายการผิดปกติของการควบคุม */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ControlException"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/control-exceptions/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** บันทึกผลการตรวจ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description บันทึกแล้ว */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ทบทวนสิทธิ์ผู้ใช้รายไตรมาส */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สำเร็จ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccessReview"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access-reviews/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** บันทึกผลทบทวนสิทธิ์ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "KEEP" | "REVOKE";
+                    };
+                };
+            };
+            responses: {
+                /** @description บันทึกแล้ว */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/hr/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Webhook จากระบบ HR
+         * @description ลายเซ็นคือ HMAC-SHA256 ของ "<X-HR-Timestamp>.<body>" ด้วยกุญแจ HR_WEBHOOK_SECRET เวลาต่างกันได้ไม่เกิน 5 นาที ส่ง eventId เดิมซ้ำได้คำตอบเดิม ข้อมูลที่แก้แล้วต้องใช้ eventId ใหม่
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unix time เป็นวินาที */
+                    "X-HR-Timestamp": string;
+                    /** @description sha256=<hex> */
+                    "X-HR-Signature": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HREmployeeEvent"];
+                };
+            };
+            responses: {
+                /** @description รับแล้ว */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12284,6 +13251,12 @@ export interface components {
             status: components["schemas"]["APInvoiceStatus"];
         };
         APPayment: components["schemas"]["APPaymentSummary"] & {
+            /** Format: uuid */
+            exportId: string | null;
+            exportNo: string | null;
+            /** Format: date */
+            paidOn: string | null;
+            bankReference: string;
             bankCode: string;
             accountName: string;
             accountLast4: string;
@@ -12378,6 +13351,9 @@ export interface components {
             voidedBy: string | null;
         };
         ARBilling: components["schemas"]["ARBillingSummary"] & {
+            clientTaxId: string | null;
+            etax: components["schemas"]["ETaxResult"] | null;
+            canSendEtax: boolean;
             /** Format: uuid */
             contractId: string;
             contractNo: string;
@@ -12822,6 +13798,253 @@ export interface components {
         ReasonVersion: {
             reason: string;
             version: number;
+        };
+        BankExportSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            fileName: string;
+            sha256: string;
+            total: components["schemas"]["Decimal"];
+            payments: number;
+            paid: number;
+            exportedBy: string;
+            /** Format: date-time */
+            exportedAt: string;
+        };
+        BankExportPayment: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            vendorName: string;
+            bankCode: string;
+            accountLast4: string;
+            amount: components["schemas"]["Decimal"];
+            /** Format: date */
+            payOn: string;
+            /** Format: date */
+            paidOn: string | null;
+            bankReference: string;
+            /** @enum {string} */
+            status: "EXPORTED_LOCKED" | "PAID";
+        };
+        BankExport: components["schemas"]["BankExportSummary"] & {
+            lines: components["schemas"]["BankExportPayment"][];
+            canDownload: boolean;
+            canConfirm: boolean;
+        };
+        ConfirmPaidInput: {
+            paymentIds: string[];
+            /** Format: date */
+            paidOn: string;
+            reference: string;
+        };
+        ETaxResult: {
+            attempt: number;
+            /** @enum {string} */
+            status: "SENT" | "ISSUED" | "FAILED";
+            errorCode: string | null;
+            errorMessage: string | null;
+            reference: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        GLBatchSummary: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            /** Format: date */
+            batchDate: string;
+            triggeredBy: string;
+            vouchers: number;
+            debit: components["schemas"]["Decimal"];
+            credit: components["schemas"]["Decimal"];
+            erpDebit: string | null;
+            erpCredit: string | null;
+            /** @enum {string} */
+            status: "READY" | "POSTED" | "FAILED";
+            tries: number;
+            error: string | null;
+            confirmedBy: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            postedAt: string | null;
+        };
+        GLOverview: {
+            connected: boolean;
+            /** @description ใบสำคัญที่ยังไม่จัดชุด */
+            waiting: number;
+            /** @description เหตุการณ์ที่ยังไม่มีรหัสบัญชี */
+            unmapped: number;
+            batches: components["schemas"]["GLBatchSummary"][];
+        };
+        GLVoucher: {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            sourceType: string;
+            /** Format: uuid */
+            sourceId: string;
+            projectCode: string | null;
+            /** Format: date */
+            documentDate: string;
+            /** Format: date */
+            postingDate: string;
+            amount: components["schemas"]["Decimal"];
+            reference: string | null;
+            status: string;
+        };
+        GLBatch: components["schemas"]["GLBatchSummary"] & {
+            items: components["schemas"]["GLVoucher"][];
+            connected: boolean;
+            actions: ("SEND" | "CONFIRM")[];
+        };
+        GLConfirmInput: {
+            debit: components["schemas"]["Decimal"];
+            credit: components["schemas"]["Decimal"];
+        };
+        GLVoucherLine: {
+            accountCode: string | null;
+            description: string;
+            wbsCode: string | null;
+            debit: components["schemas"]["Decimal"];
+            credit: components["schemas"]["Decimal"];
+        };
+        GLAccount: {
+            event: string;
+            debitText: string;
+            debit: string | null;
+            creditText: string;
+            credit: string | null;
+        };
+        GLAccountInput: {
+            event: string;
+            debit: string;
+            credit: string;
+        };
+        HREmployee: {
+            employeeId: string;
+            name: string;
+            /**
+             * @description LABOR คือพนักงานรายชั่วโมงที่ลงเวลา STAFF คือผู้ใช้ระบบ
+             * @enum {string}
+             */
+            kind: "LABOR" | "STAFF";
+            /** @enum {string} */
+            status: "ACTIVE" | "TERMINATED";
+            hourlyRate?: components["schemas"]["Decimal"];
+            /**
+             * Format: date
+             * @description บังคับเมื่อมี hourlyRate
+             */
+            effectiveFrom?: string;
+        };
+        HREmployeeEvent: components["schemas"]["HREmployee"] & {
+            eventId: string;
+        };
+        IntegrationSystem: {
+            /** @enum {string} */
+            code: "ERP" | "ETAX" | "HR_WEBHOOK" | "HR_BATCH";
+            connected: boolean;
+        };
+        HREventView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            channel: "WEBHOOK" | "DAILY_BATCH";
+            employeeId: string | null;
+            /** @enum {string} */
+            status: "RECEIVED" | "APPLIED" | "REJECTED";
+            error: string | null;
+            /** Format: date-time */
+            receivedAt: string;
+        };
+        FailedJob: {
+            id: number;
+            kind: string;
+            attempts: number;
+            /** @enum {string} */
+            status: "READY" | "DEAD";
+            /** Format: date-time */
+            nextRunAt: string;
+        };
+        IntegrationStatus: {
+            systems: components["schemas"]["IntegrationSystem"][];
+            events: components["schemas"]["HREventView"][];
+            jobs: components["schemas"]["FailedJob"][];
+        };
+        ReportInfo: {
+            code: string;
+            title: string;
+            description: string;
+            byProject: boolean;
+            quarterly: boolean;
+        };
+        ReportColumn: {
+            label: string;
+            /** @enum {string} */
+            kind: "text" | "date" | "money" | "qty" | "percent";
+        };
+        ReportTable: {
+            title: string;
+            note: string;
+            columns: components["schemas"]["ReportColumn"][];
+            rows: (string | null)[][];
+            total: (string | null)[] | null;
+        };
+        Report: {
+            code: string;
+            title: string;
+            /** Format: date */
+            period: string;
+            closed: boolean;
+            tables: components["schemas"]["ReportTable"][];
+        };
+        ControlException: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "SUBSTITUTE_RECEIVER" | "ANTI_SPLIT" | "FREIGHT_OVER_BUDGET";
+            docType: string;
+            /** Format: uuid */
+            docId: string;
+            docNo: string;
+            detail: {
+                [key: string]: string;
+            };
+            projectCode: string | null;
+            raisedBy: string;
+            /** Format: date-time */
+            raisedAt: string;
+            reviewerRole: string;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reviewNote: string | null;
+            canReview: boolean;
+        };
+        AccessReview: {
+            /** Format: uuid */
+            id: string;
+            quarter: string;
+            employeeId: string | null;
+            userName: string;
+            roleCode: string;
+            roleName: string;
+            /** Format: date-time */
+            grantedAt: string | null;
+            stillActive: boolean;
+            /** Format: date-time */
+            lastSeenAt: string | null;
+            /** @enum {string|null} */
+            decision: "KEEP" | "REVOKE" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            isSelf: boolean;
         };
     };
     responses: {

@@ -42,6 +42,11 @@ tags:
   - name: eac
   - name: closing
   - name: opening-balance
+  - name: bank-export
+  - name: gl
+  - name: integration
+  - name: report
+  - name: oversight
 paths:
   /api/v1/auth/login:
     get:
@@ -3171,6 +3176,272 @@ paths:
           description: สำเร็จ
           content: { application/json: { schema: { $ref: "#/components/schemas/OpeningFile" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/bank-exports:
+    get:
+      tags: [bank-export]
+      summary: ไฟล์ที่ส่งธนาคาร
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BankExportSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [bank-export]
+      summary: ส่งออกใบจ่ายที่อนุมัติแล้วและล็อก ส่งออกซ้ำไม่ได้
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [paymentIds], properties: { paymentIds: { type: array, items: { type: string, format: uuid } } } } } }
+      responses:
+        "201":
+          description: ส่งออกแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankExport" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/bank-exports/{id}:
+    get:
+      tags: [bank-export]
+      summary: รายละเอียดไฟล์และใบจ่ายในไฟล์
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankExport" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/bank-exports/{id}/file:
+    get:
+      tags: [bank-export]
+      summary: ดาวน์โหลดไฟล์ บันทึกทุกครั้ง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { text/csv: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/bank-exports/{id}/confirm-paid:
+    post:
+      tags: [bank-export]
+      summary: บันทึกว่าธนาคารโอนสำเร็จ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ConfirmPaidInput" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankExport" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ar-billings/{id}/etax:
+    post:
+      tags: [receivable]
+      summary: ส่ง e-Tax ใหม่หลังแก้เลขประจำตัวผู้เสียภาษี
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [clientTaxId], properties: { clientTaxId: { type: string, pattern: '^[0-9]{13}$' } } } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/ARBilling" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ar-billings/{id}/etax/{kind}:
+    get:
+      tags: [receivable]
+      summary: ดาวน์โหลดใบกำกับภาษีที่ลงลายมือชื่อแล้ว
+      parameters: [{ $ref: "#/components/parameters/Id" }, { name: kind, in: path, required: true, schema: { type: string, enum: [pdf, xml] } }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/octet-stream: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/gl/batches:
+    get:
+      tags: [gl]
+      summary: รายงานกระทบยอดรายวันของชุดใบสำคัญบัญชี
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/GLOverview" } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [gl]
+      summary: จัดชุดและส่งทันที
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        "201":
+          description: จัดชุดแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/GLBatch" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/gl/batches/{id}:
+    get:
+      tags: [gl]
+      summary: ใบสำคัญบัญชีในชุด
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/GLBatch" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/gl/batches/{id}/file:
+    get:
+      tags: [gl]
+      summary: ไฟล์ Excel สำหรับนำเข้า ERP เอง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/gl/batches/{id}/send:
+    post:
+      tags: [gl]
+      summary: ส่งชุดที่หยุดส่งแล้วอีกครั้ง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/GLBatch" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/gl/batches/{id}/confirm:
+    post:
+      tags: [gl]
+      summary: ยืนยันว่านำเข้า ERP ด้วยไฟล์แล้ว ยอดต้องตรงกัน
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/GLConfirmInput" } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/GLBatch" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/gl/vouchers/{id}:
+    get:
+      tags: [gl]
+      summary: บรรทัดเดบิตและเครดิตของใบสำคัญบัญชี
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/GLVoucherLine" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/gl/accounts:
+    get:
+      tags: [gl]
+      summary: ผังบัญชีของแต่ละเหตุการณ์
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/GLAccount" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [gl]
+      summary: กำหนดรหัสบัญชี
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/GLAccountInput" } } } }
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/GLAccount" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/integrations:
+    get:
+      tags: [integration]
+      summary: สถานะการเชื่อมต่อ เหตุการณ์จาก HR และงานที่ล้มเหลว
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/IntegrationStatus" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/reports:
+    get:
+      tags: [report]
+      summary: รายงานที่ผู้ใช้เปิดได้
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ReportInfo" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/reports/{code}:
+    get:
+      tags: [report]
+      summary: รายงาน ณ สิ้นงวด
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { name: period, in: query, required: true, description: วันแรกของเดือน, schema: { type: string, format: date } }, { name: projectId, in: query, required: false, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Report" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/reports/{code}/file:
+    get:
+      tags: [report]
+      summary: รายงานเดียวกันเป็น Excel
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { name: period, in: query, required: true, description: วันแรกของเดือน, schema: { type: string, format: date } }, { name: projectId, in: query, required: false, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/control-exceptions:
+    get:
+      tags: [oversight]
+      summary: รายการผิดปกติของการควบคุม
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ControlException" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/control-exceptions/{id}/review:
+    post:
+      tags: [oversight]
+      summary: บันทึกผลการตรวจ
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string } } } } }
+      responses:
+        "204": { description: บันทึกแล้ว }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/access-reviews:
+    get:
+      tags: [oversight]
+      summary: ทบทวนสิทธิ์ผู้ใช้รายไตรมาส
+      responses:
+        "200":
+          description: สำเร็จ
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/AccessReview" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/access-reviews/{id}/decide:
+    post:
+      tags: [oversight]
+      summary: บันทึกผลทบทวนสิทธิ์
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [KEEP, REVOKE] } } } } }
+      responses:
+        "204": { description: บันทึกแล้ว }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/integrations/hr/events:
+    post:
+      tags: [integration]
+      summary: Webhook จากระบบ HR
+      description: >
+        ลายเซ็นคือ HMAC-SHA256 ของ "<X-HR-Timestamp>.<body>" ด้วยกุญแจ HR_WEBHOOK_SECRET เวลาต่างกันได้ไม่เกิน 5 นาที
+        ส่ง eventId เดิมซ้ำได้คำตอบเดิม ข้อมูลที่แก้แล้วต้องใช้ eventId ใหม่
+      security: []
+      parameters:
+        - { name: X-HR-Timestamp, in: header, required: true, description: Unix time เป็นวินาที, schema: { type: string } }
+        - { name: X-HR-Signature, in: header, required: true, description: sha256=<hex>, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/HREmployeeEvent" } } }
+      responses:
+        "204": { description: รับแล้ว }
+        default: { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: __Host-ecms_session }
@@ -5361,8 +5632,12 @@ components:
       allOf:
         - { $ref: "#/components/schemas/APPaymentSummary" }
         - type: object
-          required: [bankCode, accountName, accountLast4, lines, canEdit, route]
+          required: [bankCode, accountName, accountLast4, lines, canEdit, route, exportId, exportNo, paidOn, bankReference]
           properties:
+            exportId: { type: [string, 'null'], format: uuid }
+            exportNo: { type: [string, 'null'] }
+            paidOn: { type: [string, 'null'], format: date }
+            bankReference: { type: string }
             bankCode: { type: string }
             accountName: { type: string }
             accountLast4: { type: string }
@@ -5454,8 +5729,11 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ARBillingSummary" }
         - type: object
-          required: [contractId, contractNo, milestoneId, milestoneName, vatRate, clientReference, postingDate, receipts, canEdit, canReceive, route]
+          required: [contractId, contractNo, milestoneId, milestoneName, vatRate, clientReference, postingDate, receipts, canEdit, canReceive, route, clientTaxId, etax, canSendEtax]
           properties:
+            clientTaxId: { type: [string, 'null'] }
+            etax: { anyOf: [{ $ref: "#/components/schemas/ETaxResult" }, { type: 'null' }] }
+            canSendEtax: { type: boolean }
             contractId: { type: string, format: uuid }
             contractNo: { type: string }
             milestoneId: { type: [string, "null"], format: uuid }
@@ -5902,3 +6180,255 @@ components:
       properties:
         reason: { type: string }
         version: { type: integer }
+    BankExportSummary:
+      type: object
+      required: [id, docNo, fileName, sha256, total, payments, paid, exportedBy, exportedAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        fileName: { type: string }
+        sha256: { type: string }
+        total: { $ref: "#/components/schemas/Decimal" }
+        payments: { type: integer }
+        paid: { type: integer }
+        exportedBy: { type: string }
+        exportedAt: { type: string, format: date-time }
+    BankExportPayment:
+      type: object
+      required: [id, docNo, vendorName, bankCode, accountLast4, amount, payOn, paidOn, bankReference, status]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        vendorName: { type: string }
+        bankCode: { type: string }
+        accountLast4: { type: string }
+        amount: { $ref: "#/components/schemas/Decimal" }
+        payOn: { type: string, format: date }
+        paidOn: { type: [string, 'null'], format: date }
+        bankReference: { type: string }
+        status: { type: string, enum: [EXPORTED_LOCKED, PAID] }
+    BankExport:
+      allOf:
+        - { $ref: "#/components/schemas/BankExportSummary" }
+        - type: object
+          required: [lines, canDownload, canConfirm]
+          properties:
+            lines: { type: array, items: { $ref: "#/components/schemas/BankExportPayment" } }
+            canDownload: { type: boolean }
+            canConfirm: { type: boolean }
+    ConfirmPaidInput:
+      type: object
+      required: [paymentIds, paidOn, reference]
+      properties:
+        paymentIds: { type: array, items: { type: string, format: uuid } }
+        paidOn: { type: string, format: date }
+        reference: { type: string }
+    ETaxResult:
+      type: object
+      required: [attempt, status, errorCode, errorMessage, reference, submittedAt, finishedAt]
+      properties:
+        attempt: { type: integer }
+        status: { type: string, enum: [SENT, ISSUED, FAILED] }
+        errorCode: { type: [string, 'null'] }
+        errorMessage: { type: [string, 'null'] }
+        reference: { type: [string, 'null'] }
+        submittedAt: { type: string, format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
+    GLBatchSummary:
+      type: object
+      required: [id, docNo, batchDate, triggeredBy, vouchers, debit, credit, erpDebit, erpCredit, status, tries, error, confirmedBy, createdAt, postedAt]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        batchDate: { type: string, format: date }
+        triggeredBy: { type: string }
+        vouchers: { type: integer }
+        debit: { $ref: "#/components/schemas/Decimal" }
+        credit: { $ref: "#/components/schemas/Decimal" }
+        erpDebit: { type: [string, 'null'] }
+        erpCredit: { type: [string, 'null'] }
+        status: { type: string, enum: [READY, POSTED, FAILED] }
+        tries: { type: integer }
+        error: { type: [string, 'null'] }
+        confirmedBy: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        postedAt: { type: [string, 'null'], format: date-time }
+    GLOverview:
+      type: object
+      required: [connected, waiting, unmapped, batches]
+      properties:
+        connected: { type: boolean }
+        waiting: { type: integer, description: ใบสำคัญที่ยังไม่จัดชุด }
+        unmapped: { type: integer, description: เหตุการณ์ที่ยังไม่มีรหัสบัญชี }
+        batches: { type: array, items: { $ref: "#/components/schemas/GLBatchSummary" } }
+    GLVoucher:
+      type: object
+      required: [id, docNo, sourceType, sourceId, projectCode, documentDate, postingDate, amount, reference, status]
+      properties:
+        id: { type: string, format: uuid }
+        docNo: { type: string }
+        sourceType: { type: string }
+        sourceId: { type: string, format: uuid }
+        projectCode: { type: [string, 'null'] }
+        documentDate: { type: string, format: date }
+        postingDate: { type: string, format: date }
+        amount: { $ref: "#/components/schemas/Decimal" }
+        reference: { type: [string, 'null'] }
+        status: { type: string }
+    GLBatch:
+      allOf:
+        - { $ref: "#/components/schemas/GLBatchSummary" }
+        - type: object
+          required: [items, connected, actions]
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/GLVoucher" } }
+            connected: { type: boolean }
+            actions: { type: array, items: { type: string, enum: [SEND, CONFIRM] } }
+    GLConfirmInput:
+      type: object
+      required: [debit, credit]
+      properties:
+        debit: { $ref: "#/components/schemas/Decimal" }
+        credit: { $ref: "#/components/schemas/Decimal" }
+    GLVoucherLine:
+      type: object
+      required: [accountCode, description, wbsCode, debit, credit]
+      properties:
+        accountCode: { type: [string, 'null'] }
+        description: { type: string }
+        wbsCode: { type: [string, 'null'] }
+        debit: { $ref: "#/components/schemas/Decimal" }
+        credit: { $ref: "#/components/schemas/Decimal" }
+    GLAccount:
+      type: object
+      required: [event, debitText, debit, creditText, credit]
+      properties:
+        event: { type: string }
+        debitText: { type: string }
+        debit: { type: [string, 'null'] }
+        creditText: { type: string }
+        credit: { type: [string, 'null'] }
+    GLAccountInput:
+      type: object
+      required: [event, debit, credit]
+      properties:
+        event: { type: string }
+        debit: { type: string }
+        credit: { type: string }
+    HREmployee:
+      type: object
+      required: [employeeId, name, kind, status]
+      properties:
+        employeeId: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [LABOR, STAFF], description: LABOR คือพนักงานรายชั่วโมงที่ลงเวลา STAFF คือผู้ใช้ระบบ }
+        status: { type: string, enum: [ACTIVE, TERMINATED] }
+        hourlyRate: { $ref: "#/components/schemas/Decimal" }
+        effectiveFrom: { type: string, format: date, description: บังคับเมื่อมี hourlyRate }
+    HREmployeeEvent:
+      allOf:
+        - { $ref: "#/components/schemas/HREmployee" }
+        - type: object
+          required: [eventId]
+          properties:
+            eventId: { type: string }
+    IntegrationSystem:
+      type: object
+      required: [code, connected]
+      properties:
+        code: { type: string, enum: [ERP, ETAX, HR_WEBHOOK, HR_BATCH] }
+        connected: { type: boolean }
+    HREventView:
+      type: object
+      required: [id, channel, employeeId, status, error, receivedAt]
+      properties:
+        id: { type: string, format: uuid }
+        channel: { type: string, enum: [WEBHOOK, DAILY_BATCH] }
+        employeeId: { type: [string, 'null'] }
+        status: { type: string, enum: [RECEIVED, APPLIED, REJECTED] }
+        error: { type: [string, 'null'] }
+        receivedAt: { type: string, format: date-time }
+    FailedJob:
+      type: object
+      required: [id, kind, attempts, status, nextRunAt]
+      properties:
+        id: { type: integer }
+        kind: { type: string }
+        attempts: { type: integer }
+        status: { type: string, enum: [READY, DEAD] }
+        nextRunAt: { type: string, format: date-time }
+    IntegrationStatus:
+      type: object
+      required: [systems, events, jobs]
+      properties:
+        systems: { type: array, items: { $ref: "#/components/schemas/IntegrationSystem" } }
+        events: { type: array, items: { $ref: "#/components/schemas/HREventView" } }
+        jobs: { type: array, items: { $ref: "#/components/schemas/FailedJob" } }
+    ReportInfo:
+      type: object
+      required: [code, title, description, byProject, quarterly]
+      properties:
+        code: { type: string }
+        title: { type: string }
+        description: { type: string }
+        byProject: { type: boolean }
+        quarterly: { type: boolean }
+    ReportColumn:
+      type: object
+      required: [label, kind]
+      properties:
+        label: { type: string }
+        kind: { type: string, enum: [text, date, money, qty, percent] }
+    ReportTable:
+      type: object
+      required: [title, note, columns, rows, total]
+      properties:
+        title: { type: string }
+        note: { type: string }
+        columns: { type: array, items: { $ref: "#/components/schemas/ReportColumn" } }
+        rows: { type: array, items: { type: array, items: { type: [string, 'null'] } } }
+        total: { type: [array, 'null'], items: { type: [string, 'null'] } }
+    Report:
+      type: object
+      required: [code, title, period, closed, tables]
+      properties:
+        code: { type: string }
+        title: { type: string }
+        period: { type: string, format: date }
+        closed: { type: boolean }
+        tables: { type: array, items: { $ref: "#/components/schemas/ReportTable" } }
+    ControlException:
+      type: object
+      required: [id, type, docType, docId, docNo, detail, projectCode, raisedBy, raisedAt, reviewerRole, reviewedBy, reviewedAt, reviewNote, canReview]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [SUBSTITUTE_RECEIVER, ANTI_SPLIT, FREIGHT_OVER_BUDGET] }
+        docType: { type: string }
+        docId: { type: string, format: uuid }
+        docNo: { type: string }
+        detail: { type: object, additionalProperties: { type: string } }
+        projectCode: { type: [string, 'null'] }
+        raisedBy: { type: string }
+        raisedAt: { type: string, format: date-time }
+        reviewerRole: { type: string }
+        reviewedBy: { type: [string, 'null'] }
+        reviewedAt: { type: [string, 'null'], format: date-time }
+        reviewNote: { type: [string, 'null'] }
+        canReview: { type: boolean }
+    AccessReview:
+      type: object
+      required: [id, quarter, employeeId, userName, roleCode, roleName, grantedAt, stillActive, lastSeenAt, decision, reviewedBy, reviewedAt, isSelf]
+      properties:
+        id: { type: string, format: uuid }
+        quarter: { type: string }
+        employeeId: { type: [string, 'null'] }
+        userName: { type: string }
+        roleCode: { type: string }
+        roleName: { type: string }
+        grantedAt: { type: [string, 'null'], format: date-time }
+        stillActive: { type: boolean }
+        lastSeenAt: { type: [string, 'null'], format: date-time }
+        decision: { type: [string, 'null'], enum: [KEEP, REVOKE, null] }
+        reviewedBy: { type: [string, 'null'] }
+        reviewedAt: { type: [string, 'null'], format: date-time }
+        isSelf: { type: boolean }

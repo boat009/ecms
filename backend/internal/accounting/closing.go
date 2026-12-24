@@ -16,6 +16,7 @@ import (
 	"ecms/backend/internal/auth"
 	"ecms/backend/internal/cost"
 	"ecms/backend/internal/finance"
+	"ecms/backend/internal/gl"
 	"ecms/backend/internal/platform/audit"
 	"ecms/backend/internal/platform/db"
 	"ecms/backend/internal/platform/httpx"
@@ -217,15 +218,16 @@ func isPast(period string) bool { return finance.PeriodEnd(period) <= db.Today()
 func periodChecks(ctx context.Context, tx pgx.Tx, period string, list []ProjectPosition) ([]Check, error) {
 	end := finance.PeriodEnd(period)
 	var laterRun bool
-	var earlier, pending, held, unbilled, uncounted int
+	var earlier, pending, held, unbilled, uncounted, unposted int
 	if err := tx.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM finance.accounting_periods WHERE period < $1::date AND status <> 'CLOSED'),
 		  EXISTS (SELECT 1 FROM finance.revenue_recognitions WHERE period > $1::date),
 		  (SELECT count(*) FROM core.approval_requests WHERE status = 'PENDING' AND submitted_at < $2::date AND doc_type NOT IN ('PERIOD_REOPEN','ONEROUS_PROVISION')),
 		  (SELECT count(*) FROM finance.ap_invoices WHERE match_status = 'ON_HOLD_MATCH' AND posting_date < $2::date),
 		  (SELECT count(*) FROM procurement.goods_receipts g WHERE g.kind = 'RECEIPT' AND g.status = 'POSTED' AND g.posting_date < $2::date AND NOT EXISTS (SELECT 1 FROM finance.invoice_receipts x WHERE x.gr_id = g.id)),
-		  (SELECT count(*) FROM finance.petty_cash_funds f WHERE NOT EXISTS (SELECT 1 FROM finance.cash_counts c WHERE c.fund_id = f.id AND c.counted_on >= $1::date AND c.counted_on < $2::date))`,
-		period, end).Scan(&earlier, &laterRun, &pending, &held, &unbilled, &uncounted); err != nil {
+		  (SELECT count(*) FROM finance.petty_cash_funds f WHERE NOT EXISTS (SELECT 1 FROM finance.cash_counts c WHERE c.fund_id = f.id AND c.counted_on >= $1::date AND c.counted_on < $2::date)),
+		  (SELECT count(*) FROM finance.journal_vouchers WHERE posting_date >= $1::date AND posting_date < $2::date AND status <> 'POSTED')`,
+		period, end).Scan(&earlier, &laterRun, &pending, &held, &unbilled, &uncounted, &unposted); err != nil {
 		return nil, err
 	}
 	var checks []Check
@@ -261,6 +263,7 @@ func periodChecks(ctx context.Context, tx pgx.Tx, period string, list []ProjectP
 	add(held == 0, checkWarn, "HELD", "ไม่มีใบแจ้งหนี้ที่พักจ่าย", "", fmt.Sprintf("ใบแจ้งหนี้ไม่ผ่าน 3-Way Match %d ใบ", held), "/payables")
 	add(unbilled == 0, checkWarn, "UNBILLED", "ใบรับของตั้งหนี้ครบ", "", fmt.Sprintf("รับของแล้วแต่ยังไม่ได้ใบแจ้งหนี้ %d ใบ", unbilled), "/payables/new")
 	add(uncounted == 0, checkWarn, "CASH_COUNT", "ตรวจนับเงินสดย่อยครบ", "", fmt.Sprintf("ยังไม่ได้สุ่มตรวจนับเงินสดย่อยของเดือนนี้ %d โครงการ", uncounted), "/petty-cash/funds")
+	add(unposted == 0, checkWarn, "GL", "ใบสำคัญบัญชีเข้า ERP ครบ", "", fmt.Sprintf("ใบสำคัญบัญชีของเดือนนี้ยังไม่เข้า ERP %d ใบ", unposted), "/gl")
 	return checks, nil
 }
 
@@ -565,6 +568,9 @@ func (s *Service) ClosePeriod(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if err := saveECL(ctx, tx, period); err != nil {
+			return err
+		}
+		if _, err := gl.Generate(ctx, tx, period); err != nil {
 			return err
 		}
 		warnings := []string{}

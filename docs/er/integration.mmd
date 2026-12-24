@@ -8,6 +8,10 @@ erDiagram
     uuid signed_pdf FK
     uuid signed_xml FK
     timestamp_with_time_zone submitted_at 
+    integer tries 
+    text error_message 
+    text reference 
+    timestamp_with_time_zone finished_at 
   }
   gl_batches {
     uuid id PK
@@ -19,6 +23,11 @@ erDiagram
     numeric erp_credit 
     text status 
     timestamp_with_time_zone created_at 
+    text doc_no UK
+    integer tries 
+    text error 
+    timestamp_with_time_zone posted_at 
+    uuid confirmed_by FK
   }
   hr_events {
     uuid id PK
@@ -30,6 +39,7 @@ erDiagram
     text error 
     timestamp_with_time_zone received_at 
     timestamp_with_time_zone applied_at 
+    text key_id 
   }
   "core.attachments" |o--o{ etax_submissions : "signed_pdf"
   "core.attachments" |o--o{ etax_submissions : "signed_xml"

@@ -9,6 +9,7 @@ import { formatBaht, formatDate, formatQty, todayInBangkok } from '../../lib/for
 import { useAction, useSave } from '../../lib/useSave'
 import { ApprovalPanel } from '../approvals/ApprovalPanel'
 import { BILLING_KINDS, useBilling } from './billingData'
+import { ETaxCard } from './ETaxCard'
 
 export function BillingPage() {
   const { id = '' } = useParams()
@@ -64,6 +65,7 @@ export function BillingPage() {
               )}
             </section>
           )}
+          <ETaxCard key={b.version} billing={b} />
         </div>
         {b.route && <ApprovalPanel key={b.route.id} route={b.route} />}
       </div>
