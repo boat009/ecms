@@ -745,17 +745,17 @@ func (s *Service) submitOrder(ctx context.Context, tx pgx.Tx, u *auth.User, o *l
 	var others decimal.Decimal
 	if err := tx.QueryRow(ctx, `
 		SELECT coalesce(sum(total_amount), 0) FROM procurement.purchase_orders
-		WHERE vendor_id = $2 AND project_id IS NOT DISTINCT FROM $3 AND id <> $1 AND status NOT IN ('DRAFT','RETURNED','REJECTED','VOIDED','CANCELLED') AND submitted_at > `+splitWindow,
+		WHERE vendor_id = $2 AND project_id IS NOT DISTINCT FROM $3 AND id <> $1 AND status NOT IN ('DRAFT','RETURNED','REJECTED','VOIDED','CANCELLED') AND submitted_at > `+approval.SplitWindow,
 		o.ID, o.VendorID, o.ProjectID).Scan(&others); err != nil {
 		return err
 	}
-	routed, split, err := splitRoute(ctx, tx, o.docType(), o.variant(), o.Total, others)
+	routed, split, err := approval.SplitRoute(ctx, tx, o.docType(), o.variant(), o.Total, others)
 	if err != nil {
 		return err
 	}
 	if split {
 		tags = append(tags, tagSplit)
-		if err := logSplit(ctx, tx, o.docType(), o.ID, o.DocNo, o.ProjectID, o.Total, routed, u.ID); err != nil {
+		if err := approval.LogSplit(ctx, tx, o.docType(), o.ID, o.DocNo, o.ProjectID, o.Total, routed, u.ID); err != nil {
 			return err
 		}
 	}

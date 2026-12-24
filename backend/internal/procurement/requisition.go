@@ -413,7 +413,7 @@ func (s *Service) Submit(w http.ResponseWriter, r *http.Request) error {
 		}
 		if split {
 			tags = append(tags, tagSplit)
-			if err := logSplit(ctx, tx, docSitePR, id, pr.DocNo, &pr.ProjectID, pr.Total, routed, u.ID); err != nil {
+			if err := approval.LogSplit(ctx, tx, docSitePR, id, pr.DocNo, &pr.ProjectID, pr.Total, routed, u.ID); err != nil {
 				return err
 			}
 		}
@@ -439,41 +439,11 @@ func antiSplit(ctx context.Context, tx pgx.Tx, id uuid.UUID, pr lockedPR, varian
 	var others decimal.Decimal
 	if err := tx.QueryRow(ctx, `
 		SELECT coalesce(sum(o.total_amount), 0) FROM procurement.purchase_requisitions o
-		WHERE o.project_id = $2 AND o.wbs_id = $3 AND o.id <> $1 AND o.status IN ('PENDING_APPROVAL','APPROVED','ORDERED') AND o.submitted_at > `+splitWindow,
+		WHERE o.project_id = $2 AND o.wbs_id = $3 AND o.id <> $1 AND o.status IN ('PENDING_APPROVAL','APPROVED','ORDERED') AND o.submitted_at > `+approval.SplitWindow,
 		id, pr.ProjectID, pr.WBSID).Scan(&others); err != nil {
 		return pr.Total, false, err
 	}
-	return splitRoute(ctx, tx, docSitePR, variant, pr.Total, others)
-}
-
-const splitWindow = `now() - make_interval(days => (SELECT (value #>> '{}')::int FROM core.system_control_parameters WHERE key = 'anti_split_window_days'))`
-
-// splitRoute คืนยอดที่ใช้เลือกเส้นทาง split เป็นจริงเมื่อยอดรวมทำให้เส้นทางอนุมัติต่างจากยอดของใบนี้ใบเดียว
-func splitRoute(ctx context.Context, tx pgx.Tx, docType, variant string, amount, others decimal.Decimal) (routed decimal.Decimal, split bool, err error) {
-	alone, err := approval.RuleCode(ctx, tx, docType, variant, amount)
-	if err != nil {
-		return amount, false, err
-	}
-	combined, err := approval.RuleCode(ctx, tx, docType, variant, amount.Add(others))
-	if err != nil || alone == combined {
-		return amount, false, err
-	}
-	var mode string
-	if err := tx.QueryRow(ctx, `SELECT value #>> '{}' FROM core.system_control_parameters WHERE key = 'anti_split_mode'`).Scan(&mode); err != nil {
-		return amount, false, err
-	}
-	if mode == "AUTO_ESCALATE" {
-		return amount.Add(others), true, nil
-	}
-	return amount, true, nil
-}
-
-func logSplit(ctx context.Context, tx pgx.Tx, docType string, id uuid.UUID, docNo string, project *uuid.UUID, amount, routed decimal.Decimal, user uuid.UUID) error {
-	_, err := tx.Exec(ctx, `
-		INSERT INTO core.control_exceptions (exception_type, doc_type, doc_id, project_id, reviewer_role, detail, raised_by)
-		VALUES ('ANTI_SPLIT', $1, $2, $3, 'INTERNAL_AUDIT', $4, $5)`, docType, id, project,
-		map[string]any{"doc_no": docNo, "amount": amount, "routed_amount": routed}, user)
-	return err
+	return approval.SplitRoute(ctx, tx, docSitePR, variant, pr.Total, others)
 }
 
 func (s *Service) onDecided(ctx context.Context, tx pgx.Tx, id uuid.UUID, outcome string, _ uuid.UUID) error {

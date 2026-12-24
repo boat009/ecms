@@ -35,11 +35,15 @@ var forbiddenRoles = map[string][]string{
 // ผู้ถือ token โอนเงินของธนาคารห้ามอนุมัติเอกสารประเภทนี้ (SOD-09)
 var noBankToken = map[string]bool{"VENDOR": true}
 
+// เอกสารที่ผู้อนุมัติต้องระบุเหตุผลแม้อนุมัติ (TOA #20)
+var reasonRequired = map[string]bool{"MATCH_EXCEPTION": true}
+
 var (
 	errNoRule = httpx.NewError(http.StatusUnprocessableEntity, "NO_TOA_RULE", "ไม่พบเส้นทางอนุมัติในตาราง TOA สำหรับเอกสารนี้")
 	errNoOne  = httpx.NewError(http.StatusUnprocessableEntity, "NO_APPROVER", "ไม่มีผู้อนุมัติที่ผ่านกฎ SoD โปรดให้ผู้ดูแลระบบตั้งผู้อนุมัติทดแทน")
 	errMFA    = httpx.NewError(http.StatusForbidden, "MFA_REQUIRED", "การอนุมัติระดับ L2 ขึ้นไปต้องยืนยันตัวตนแบบ MFA")
 	errToken  = httpx.NewError(http.StatusForbidden, "SOD_09", "ผู้ถือ token โอนเงินของธนาคารอนุมัติบัญชีคู่ค้าไม่ได้")
+	errBank   = httpx.NewError(http.StatusForbidden, "SOD_03", "ผู้แก้หรืออนุมัติบัญชีธนาคารของคู่ค้า อนุมัติจ่ายเงินให้คู่ค้ารายนี้ไม่ได้")
 	errNotYou = httpx.NewError(http.StatusForbidden, "NOT_YOUR_TURN", "เอกสารนี้ไม่ได้รอการอนุมัติจากคุณ")
 )
 
@@ -56,6 +60,7 @@ type Submission struct {
 	RoutedAmount  decimal.Decimal // ยอดที่ใช้เลือกเส้นทาง หลังรวมกฎ Anti-Splitting
 	Tags          []string
 	CreatedBy     uuid.UUID
+	Excluded      []uuid.UUID // ผู้ที่ห้ามอนุมัติเอกสารใบนี้ รวมถึงผู้แทนและการส่งต่อ
 }
 
 // Handler ปรับสถานะเอกสารต้นทางเมื่อการอนุมัติจบ ทำงานใน transaction เดียวกับการลงมติ
@@ -123,6 +128,9 @@ func (s *Service) Submit(ctx context.Context, tx pgx.Tx, in Submission) error {
 			delete(dir.Active, id)
 		}
 	}
+	for _, id := range in.Excluded {
+		delete(dir.Active, id)
+	}
 	slots, err := Route(rule, dir, in.CreatedBy, forbiddenRoles[in.DocType])
 	if errors.Is(err, ErrNoApprover) {
 		return errNoOne
@@ -134,13 +142,16 @@ func (s *Service) Submit(ctx context.Context, tx pgx.Tx, in Submission) error {
 	if in.Tags == nil {
 		in.Tags = []string{}
 	}
+	if in.Excluded == nil {
+		in.Excluded = []uuid.UUID{}
+	}
 	var requestID uuid.UUID
 	err = tx.QueryRow(ctx, `
-		INSERT INTO core.approval_requests (doc_type, doc_id, doc_no, round, title, project_id, amount, routed_amount, rule_id, tags, created_by)
-		SELECT $1, $2, $3, coalesce(max(round), 0) + 1, $4, $5, $6, $7, $8, $9, $10
+		INSERT INTO core.approval_requests (doc_type, doc_id, doc_no, round, title, project_id, amount, routed_amount, rule_id, tags, created_by, excluded_users)
+		SELECT $1, $2, $3, coalesce(max(round), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11
 		FROM core.approval_requests WHERE doc_type = $1 AND doc_id = $2
 		RETURNING id`,
-		in.DocType, in.DocID, in.DocNo, in.Title, in.ProjectID, in.Amount, in.RoutedAmount, ruleID, in.Tags, in.CreatedBy).Scan(&requestID)
+		in.DocType, in.DocID, in.DocNo, in.Title, in.ProjectID, in.Amount, in.RoutedAmount, ruleID, in.Tags, in.CreatedBy, in.Excluded).Scan(&requestID)
 	if err != nil {
 		return err
 	}
@@ -254,8 +265,9 @@ func (s *Service) Decide(ctx context.Context, u *auth.User, requestID uuid.UUID,
 		var docType, docNo string
 		var docID uuid.UUID
 		var step int16
-		err := tx.QueryRow(ctx, `SELECT doc_type, doc_id, doc_no, current_step, status FROM core.approval_requests WHERE id = $1 FOR UPDATE`, requestID).
-			Scan(&docType, &docID, &docNo, &step, &status)
+		var excluded bool
+		err := tx.QueryRow(ctx, `SELECT doc_type, doc_id, doc_no, current_step, status, $2 = ANY (excluded_users) FROM core.approval_requests WHERE id = $1 FOR UPDATE`, requestID, u.ID).
+			Scan(&docType, &docID, &docNo, &step, &status, &excluded)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpx.ErrNotFound
 		}
@@ -285,6 +297,12 @@ func (s *Service) Decide(ctx context.Context, u *auth.User, requestID uuid.UUID,
 		}
 		if mfa && !u.MFA {
 			return errMFA
+		}
+		if excluded {
+			return errBank
+		}
+		if in.Decision == Approved && in.Comment == "" && reasonRequired[docType] {
+			return httpx.Invalid(map[string]string{"comment": "โปรดระบุเหตุผลที่อนุมัติ"})
 		}
 		if noBankToken[docType] {
 			var holds bool
@@ -435,7 +453,7 @@ func (s *Service) ProcessSLA(ctx context.Context) (int, error) {
 				  SELECT ur.user_id, 3, 1 FROM iam.roles r JOIN iam.roles boss ON boss.code = r.fallback_role AND boss.function_line = r.function_line
 				  JOIN iam.user_roles ur ON ur.role_code = boss.code AND ur.is_primary WHERE r.code = $3)
 				SELECT c.id FROM candidate c JOIN iam.users u ON u.id = c.id AND u.status = 'ACTIVE'
-				JOIN core.approval_requests r ON r.id = $1 AND r.created_by <> c.id
+				JOIN core.approval_requests r ON r.id = $1 AND r.created_by <> c.id AND c.id <> ALL (r.excluded_users)
 				WHERE NOT EXISTS (SELECT 1 FROM core.approval_slots x WHERE x.request_id = $1 AND c.id IN (x.assigned_to, x.decided_by))
 				ORDER BY c.rank, c.priority, c.id LIMIT 1`, o.RequestID, o.Assigned, o.Role).Scan(&to)
 			if errors.Is(err, pgx.ErrNoRows) {

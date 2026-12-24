@@ -255,7 +255,7 @@ func (s *Service) onRetentionDecided(ctx context.Context, tx pgx.Tx, id uuid.UUI
 		return err
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO finance.ap_invoices (vendor_id, invoice_no, retention_release_id, net_amount, document_date, posting_date, due_date, match_status, created_by)
-		SELECT c.vendor_id, $2, $3, $4, $5, $6, $5, 'MATCHED', $7 FROM subcon.contracts c WHERE c.id = $1`, d.ContractID, d.DocNo, id, d.Amount, today, posting, actor)
+		INSERT INTO finance.ap_invoices (vendor_id, project_id, invoice_no, retention_release_id, net_amount, document_date, posting_date, due_date, match_status, created_by)
+		SELECT c.vendor_id, c.project_id, $2, $3, $4, $5, $6, $5, 'MATCHED', $7 FROM subcon.contracts c WHERE c.id = $1`, d.ContractID, d.DocNo, id, d.Amount, today, posting, actor)
 	return err
 }
